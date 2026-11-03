@@ -171,6 +171,14 @@ init python:
     build.classify('**/#**', None)
     build.classify('**/thumbs.db', None)
 
+    # 只留在本地的东西不进发行版：参考资料、笔记、AI 配置、备份、日志、没用到的旧字体
+    build.classify('Ruina121/**', None)
+    build.classify('docs/**', None)
+    build.classify('backup/**', None)
+    build.classify('CLAUDE*.md', None)
+    build.classify('*.txt', None)
+    build.classify('game/SourceHanSansLite.ttf', None)
+
     ## 若要封装文件，需将其列为“archive”。
 
     # build.classify('game/**.png', 'archive')
