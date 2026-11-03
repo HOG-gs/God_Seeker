@@ -1,0 +1,188 @@
+define ABILITIES = {"Str": 14, "Dex":10, "Con":12, "Int": 15, "Wis":10, "Cha": 16} #伊斯平作为一名初出茅庐的吟游诗人, 这是他的基础能力
+
+#Str: 身体的力量 Dex: 对于身体的掌控力, 敏捷 Con: 耐力与健康, 体质 Int: 逻辑推理和学习能力, 智力 Wis: 对于世界的了解, 经历, Cha: 表演, 社交, 魅力。
+#前三项属性为身体能力, 后三项属性为精神能力。
+
+# 熟练加值：5e 1–4 级为 +2
+define PROFICIENCY = 2
+
+# 5e 的 18 项技能：技能 id -> (所属属性, 是否熟练)
+# 伊斯平熟练：运动、巧手、表演、奥秘
+define SKILLS = {
+    # 力量
+    "athletics":       ("Str", True),    # 运动
+    # 敏捷
+    "acrobatics":      ("Dex", False),   # 特技
+    "sleight_of_hand": ("Dex", True),    # 巧手
+    "stealth":         ("Dex", False),   # 隐匿
+    # 智力
+    "arcana":          ("Int", True),    # 奥秘
+    "history":         ("Int", False),   # 历史
+    "investigation":   ("Int", False),   # 调查
+    "nature":          ("Int", False),   # 自然
+    "religion":        ("Int", False),   # 宗教
+    # 感知
+    "animal_handling": ("Wis", False),   # 驯兽
+    "insight":         ("Wis", False),   # 洞悉
+    "medicine":        ("Wis", False),   # 医药
+    "perception":      ("Wis", False),   # 察觉
+    "survival":        ("Wis", False),   # 求生
+    # 魅力
+    "deception":       ("Cha", False),   # 欺瞒
+    "intimidation":    ("Cha", False),   # 威吓
+    "performance":     ("Cha", True),    # 表演
+    "persuasion":      ("Cha", True),   # 说服
+}
+
+# 检定选项显示用：技能 id -> (中文名, 颜色)；顺序和 SKILLS 一致
+define SKILL_INFO = {
+    # 力量
+    "athletics":       ('运动', '#d9604a'),   # 红
+    # 敏捷
+    "acrobatics":      ('特技', '#e08a3c'),   # 橙
+    "sleight_of_hand": ('巧手', '#c9b458'),   # 黄绿
+    "stealth":         ('隐匿', '#7a7f99'),   # 灰蓝
+    # 智力
+    "arcana":          ('奥秘', '#a87fe0'),   # 紫
+    "history":         ('历史', '#b58a5a'),   # 铜棕
+    "investigation":   ('调查', '#5a8fd9'),   # 蓝
+    "nature":          ('自然', '#6fae4f'),   # 草绿
+    "religion":        ('宗教', '#d4a53c'),   # 金
+    # 感知
+    "animal_handling": ('驯兽', '#a8835c'),   # 皮革棕
+    "insight":         ('洞悉', '#4fb8c9'),   # 青
+    "medicine":        ('医药', '#8fd0a0'),   # 薄荷绿
+    "perception":      ('察觉', '#5fb3a0'),   # 青绿
+    "survival":        ('求生', '#8a9a5b'),   # 橄榄
+    # 魅力
+    "deception":       ('欺瞒', '#9a6fb0'),   # 暗紫
+    "intimidation":    ('威吓', '#b8423a'),   # 暗红
+    "performance":     ('表演', '#e07fa8'),   # 粉
+    "persuasion":      ('说服', '#e0a07f'),   # 杏
+}
+
+# 检定结果提示：roll_check 的结果 id -> (显示文字, 颜色)
+define ROLL_INFO = {
+    "success":         ('成功', '#e8c170'),     # 淡金
+    "cost":            ('勉强成功', '#c08a4a'), # 暗橙
+    "fail":            ('失败', '#8a7a7a'),     # 灰
+    "crit":            ('大成功！', '#ffd76a'), # 亮金：天然 20 且成功
+}
+
+init python:
+    def ability_mod(ability):
+        # 5e 换算：属性值 -> 调整值, // 向下取整, 所以 9 得 -1
+        return (ABILITIES[ability] - 10) // 2
+
+    def skill_mod(skill):
+        ability, proficient = SKILLS[skill]
+        mod = ability_mod(ability)
+        if proficient:
+            mod += PROFICIENCY
+        return mod
+
+    def roll_check(skill, dc, adv=False, dis=False):
+        die_1 = renpy.random.randint(1, 20)
+        die_2 = renpy.random.randint(1, 20)
+
+        if(adv and adv != dis):
+            if(die_2 > die_1):
+                die_1 = die_2
+        if(dis and adv != dis):
+            if(die_2 < die_1):
+                die_1 = die_2
+        
+        total = die_1 + skill_mod(skill)
+
+        diff = total - dc
+        
+        if(diff >= 0):
+            result = "success"
+        elif(diff >= -4):
+            result = "cost"
+        else:
+            result = "fail"
+        
+        return {"result": result, "natural": die_1, "total": total}
+
+    def success_chance(skill, dc, adv=False, dis=False):
+        mod = skill_mod(skill)
+        count = 0
+        for d in range(1, 21):
+            if(d + mod >= dc):
+                count+=1
+            
+        p = count/20
+
+        if(adv and adv != dis):
+            p = 1 - (1 - p) ** 2
+        elif(dis and adv != dis):
+            p = p ** 2
+        
+        return p
+
+    def risk_label(skill, dc, adv=False, dis=False):
+
+        p = success_chance(skill, dc, adv, dis)
+
+        # 从高往低判断, 每档只写下限；正好落在边界上的归高的那档
+        if(p >= 0.85):
+            return "一片明朗"
+        elif(p >= 0.60):
+            return "大致明朗"
+        elif(p >= 0.35):
+            return "明暗参半"
+        elif(p >= 0.10):
+            return "晦暗难辨"
+        else:
+            return "几近漆黑"
+    
+    def check_tag(skill, dc):
+        name, color = SKILL_INFO[skill]
+        risk = risk_label(skill, dc)
+        name_part = "{color=" + color + "}" + name + "{/color}"
+        risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
+        return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
+
+# 通用检定流程：掷骰；没完全成功时, 可以花 1 点灵感用同一项技能重掷一次。
+# 用法：call do_check("history", 12), 结果在 _return 里, 和 roll_check 的返回值一样。
+# 攀爬、紧急情况等不允许重掷的检定, 传 can_reroll=False, 或直接用 roll_check。
+# 不需要“勉强成功”的检定传 partial=False, 中间档会并入失败, 结果提示也显示失败。
+label do_check(skill, dc, can_reroll=True, partial=True):
+    $ check_roll = roll_check(skill, dc)
+    if not partial and check_roll["result"] == "cost":
+        $ check_roll["result"] = "fail"
+    call check_result(skill, check_roll)
+    if check_roll["result"] != "success" and can_reroll and inspiration > 0:
+        # 勉强成功也能重掷, 但提示语不能说“不如意”
+        if check_roll["result"] == "cost":
+            $ reroll_prompt = "差一点就成了。"
+        else:
+            $ reroll_prompt = "结果并不如意。"
+        menu:
+            "[reroll_prompt]"
+
+            "花 1 点灵感, 再试一次（剩余 [inspiration] 点）":
+                $ inspiration -= 1
+                $ check_roll = roll_check(skill, dc)
+                if not partial and check_roll["result"] == "cost":
+                    $ check_roll["result"] = "fail"
+                call check_result(skill, check_roll)
+
+            "就这样吧":
+                pass
+    return check_roll
+
+# 显示一行检定结果, 例如“🎲[历史] 勉强成功”。只显示档位, 不显示点数。
+# 以后加骰子动画和音效, 只改这里（见规格“掷骰演出”）。
+label check_result(skill, check):
+    # 天然 20 不自动成功, 所以要同时是成功才算大成功
+    if check["natural"] == 20 and check["result"] == "success":
+        $ result_key = "crit"
+    else:
+        $ result_key = check["result"]
+    $ result_text, result_color = ROLL_INFO[result_key]
+    $ skill_name = SKILL_INFO[skill][0]
+    $ line = "{image=gui/icons/dice.png}[" + skill_name + "] {color=" + result_color + "}" + result_text + "{/color}"
+    "[line]"
+    return
