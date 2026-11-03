@@ -16,6 +16,7 @@ label cave_intro:
     
     call screen left_panel(choosing=True)
     show screen left_panel
+    $ current_node = "cave_mouth"
     $ current_place = "洞穴口"
     "你虽然接手过一些任务, 但是像今天这样的, 还是第一次。你活动了一下握盾的手, 但愿身手还没有生疏。"
     "“但愿那个传说是真的……”你低声念叨着, 迈步走进黑暗。"
@@ -36,7 +37,7 @@ label cave_menu:
     menu:
         "你要做什么？"
 
-        # 大类一直显示, 玩家可以反复回来看
+        # 大类一直显示, 玩家可以反复回来看；换地点直接点左边地图（菜单出现时地图才能点）
         # 翻页规则：每个选项进去的第一行都是 nvl clear；同一个选项的结果文字在一页里累积
         "石碑":
             nvl clear
@@ -51,12 +52,9 @@ label cave_menu:
             "你握紧火把, 走进更深的黑暗。"
             # 洞穴通道第一次出现在地图上
             $ revealed.add("cave_path")
+            $ current_node = "cave_path"
             $ current_place = "洞穴通道"
             jump cave_path
-
-        "回到地图":
-            nvl clear
-            jump go_map
 
         "转身离开山洞":
             nvl clear
@@ -291,10 +289,6 @@ label cave_path:
             nvl clear
             "（待写）"
             jump cave_path
-
-        "回到地图":
-            nvl clear
-            jump go_map
 
 
 
