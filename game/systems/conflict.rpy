@@ -6,7 +6,6 @@
 
 define PLAYER_AC = 15
 define PLAYER_DAMAGE = (1, 8, 2)
-
 define ENEMIES = {
     # 外厅：第一场冲突, 基础怪
     "tainted_bones": {
@@ -21,9 +20,18 @@ define ENEMIES = {
             (1, "骨架松动"),
             (0, "散架"),
         ],
+        "intents": {
+        "strike": {
+            "text": "它高举手臂，下颌咔哒作响。",
+            "extra_damage": 0,
+            },
+        "charge": {
+            "text": "它骨节一节一节绷紧，身形下移，双手后垂。",
+            "extra_damage": 6,
+            },
+        },
     },
 }
-
 
 init python:
     def roll_damage(damage, crit=False):
@@ -59,11 +67,13 @@ label battle_round:
     if enemy_block_down > 0:
         $ enemy_block_down -= 1
 
-    $ stage_name = enemy_stage()
-    "残骨现在：[stage_name]"
-    "行动点：[ap]"
+    "本回合你所拥有的行动点：[ap]"
+    $ enemy_intent = renpy.random.choice(list(ENEMIES[enemy_id]["intents"].keys()))
+    $ intent_text = ENEMIES[enemy_id]["intents"][enemy_intent]["text"]
+    "[intent_text]"
     $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"])
 
+label battle_menu:
     menu:
         "攻击 [tag_attack]":
             $ ap -= 1
@@ -75,21 +85,26 @@ label battle_round:
 
         "防御":
             $ ap -= 1
-            # 待润色：防御的两种描写, 占位草案
-            menu:
-                "稳住架势":
-                    $ enemy_disadv = True
-                    "你压低重心, 举盾盯住它的动作。"
-
-                "保留体力":
-                    # 剩下的 1 点带到下回合, 这回合就不能再用了
-                    $ ap -= 1
-                    $ ap_carry = 1
-                    "你退开半步, 调整呼吸, 把力气留给下一回合。"
+                
+            $ enemy_disadv = True
+            "你压低重心, 举盾盯住它的动作。"
 
         "等待":
-            # 待润色：等待的描写, 占位草案
-            "你握紧盾牌, 等它先动。"
+            # 这回合没用上应对, 下回合多 1 点；battle_react 用掉应对时会清零
+            $ ap_carry = 1
+            "你站定身体, 等待时机。"
+
+        "查看敌人":
+            nvl clear
+            $ enemy_name = ENEMIES[enemy_id]["name"]
+            "[enemy_name]"
+            # 待润色：防御姿态的描写, 占位草案
+            if enemy_block_down == 0:
+                "它的手臂抬在身前, 普通攻击很可能被挡开。"
+            else:
+                "它的手臂还垂着, 防备露出了空隙。"
+            "[intent_text]"
+            jump battle_menu
 
     if enemy_hp <= 0:
         "它被击倒了，邪恶的气息逐渐消散"
@@ -102,14 +117,27 @@ label battle_round:
         $ enemy_roll = min(enemy_roll, renpy.random.randint(1, 20))
         $ enemy_disadv = False
     $ enemy_roll += ENEMIES[enemy_id]["attack"]
+
     if enemy_roll >= PLAYER_AC:
-        $ hp -= roll_damage(ENEMIES[enemy_id]["damage"])
-        "骨手重重砸在你身上。"  
-        if hp <= 0:
-            "你眼前一黑，倒了下去。"  
-            return "lose"
+        "注意了！骨手朝你砸了过来！"
+        $ enemy_damage = roll_damage(ENEMIES[enemy_id]["damage"])
+        $ extra_damage = ENEMIES[enemy_id]["intents"][enemy_intent]["extra_damage"]
+        if extra_damage > 0:
+            $ enemy_damage += renpy.random.randint(1, extra_damage)
+        if ap >= 1:
+            call battle_react(enemy_damage)
+            $ enemy_damage = _return
+
+        if enemy_damage > 0:
+            $ hp -= enemy_damage
+            "骨手重重砸在你身上。"
+            "你受伤了。"
+            "当心，伊斯平！"
+            if hp <= 0:
+                "你眼前一黑，倒了下去。"
+                return "lose"
     else:
-        "骨手擦着你的肩膀挥了过去。"  
+        "骨手擦着你的肩膀挥了过去。"
 
     jump battle_round
 
@@ -122,6 +150,41 @@ label battle_attack(strong = False):
             $ damage //= 2
             $ enemy_block_down = 2
             "它抬起手臂，挡下了大半力道。"
+        $ old_stage = enemy_stage()
         $ enemy_hp -= damage
+        $ new_stage = enemy_stage()
+        # 待润色：以后换成每个阶段专门的描写
+        if new_stage != old_stage and enemy_hp > 0:
+            "它现在看起来：[new_stage]"
     return
 
+label battle_react(damage):
+    $ react_dc = 10 + ENEMIES[enemy_id]["attack"]
+
+    menu:
+        "伊斯平，你将如何应对？"
+
+        "格挡":
+            $ ap-=1
+            $ ap_carry = 0
+            call do_check("athletics", react_dc, can_reroll=False, partial=False)
+            $ check = _return
+            if check["result"] == "success":
+                $ damage //= 2
+                "你举起盾牌挡住了部分冲击力。"
+                "你受到的伤害减半了! "
+
+        "闪避":
+            $ ap-=1
+            $ ap_carry = 0
+            call do_check("acrobatics", react_dc, can_reroll=False, partial=False)
+            $ check = _return
+            if check["result"] == "success":
+                $ damage = 0
+                "好闪！"   
+                "你闪过了攻击，没有受到任何伤害！"     
+
+        "不应对":
+            pass
+
+    return damage

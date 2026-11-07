@@ -13,6 +13,6 @@ default ap = 0
 default ap_carry = 0
 default enemy_disadv = False
 default enemy_block_down = 0
-
+default enemy_intent = None
 
 

@@ -1313,6 +1313,10 @@ screen nvl(dialogue, items=None):
                 vbox:
                     use nvl_dialogue(dialogue)
                     spacing 12
+
+                    if items:
+                        null height 36
+
                     for i in items:
 
                         textbutton i.caption:
