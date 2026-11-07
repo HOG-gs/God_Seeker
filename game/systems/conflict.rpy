@@ -23,10 +23,16 @@ define ENEMIES = {
         "intents": {
         "strike": {
             "text": "它高举手臂，下颌咔哒作响。",
+            "attack_text": "注意了！骨手朝你砸了过来！",
+            "hit_text": "骨手重重砸在你身上。",
+            "miss_text": "骨手擦着你的肩膀挥了过去。",
             "extra_damage": 0,
             },
         "charge": {
             "text": "它骨节一节一节绷紧，身形下移，双手后垂。",
+            "attack_text": "它朝着你猛冲而来！",
+            "hit_text": "它的整副骨架撞在你身上。",
+            "miss_text": "它擦着你冲了过去, 骨节在地上拖拽出声。好险！",
             "extra_damage": 6,
             },
         },
@@ -57,6 +63,7 @@ label battle(eid):
     $ ap_carry = 0
     $ enemy_disadv = False
     $ enemy_block_down = 0
+    $ enemy_stunned = False
     "黑色的诡谲雾气包裹了枯骨，它站起。。"
 
 label battle_round:
@@ -70,6 +77,8 @@ label battle_round:
     "本回合你所拥有的行动点：[ap]"
     $ enemy_intent = renpy.random.choice(list(ENEMIES[enemy_id]["intents"].keys()))
     $ intent_text = ENEMIES[enemy_id]["intents"][enemy_intent]["text"]
+    if enemy_stunned:
+        $ intent_text = "它还没从刚才那一撞里稳住身形。"
     "[intent_text]"
     $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"])
 
@@ -109,6 +118,10 @@ label battle_menu:
     if enemy_hp <= 0:
         "它被击倒了，邪恶的气息逐渐消散"
         return "win"
+    if enemy_stunned:
+        $ enemy_stunned = False
+        "它撞空后还没稳住身形，这回合没有动作。"
+        jump battle_round
 
     # 敌人回合：目前只会打击。敌人掷骰不走 do_check, 那是玩家的检定流程
     $ enemy_roll = renpy.random.randint(1, 20)
@@ -118,8 +131,13 @@ label battle_menu:
         $ enemy_disadv = False
     $ enemy_roll += ENEMIES[enemy_id]["attack"]
 
+    $ intent = ENEMIES[enemy_id]["intents"][enemy_intent]
+    $ attack_text = intent["attack_text"]
+    $ hit_text = intent["hit_text"]
+    $ miss_text = intent["miss_text"]
+
     if enemy_roll >= PLAYER_AC:
-        "注意了！骨手朝你砸了过来！"
+        "[attack_text]"
         $ enemy_damage = roll_damage(ENEMIES[enemy_id]["damage"])
         $ extra_damage = ENEMIES[enemy_id]["intents"][enemy_intent]["extra_damage"]
         if extra_damage > 0:
@@ -130,14 +148,14 @@ label battle_menu:
 
         if enemy_damage > 0:
             $ hp -= enemy_damage
-            "骨手重重砸在你身上。"
+            "[hit_text]"
             "你受伤了。"
             "当心，伊斯平！"
             if hp <= 0:
                 "你眼前一黑，倒了下去。"
                 return "lose"
     else:
-        "骨手擦着你的肩膀挥了过去。"
+        "[miss_text]"
 
     jump battle_round
 
@@ -181,6 +199,8 @@ label battle_react(damage):
             $ check = _return
             if check["result"] == "success":
                 $ damage = 0
+                if enemy_intent == "charge":
+                    $ enemy_stunned = True
                 "好闪！"   
                 "你闪过了攻击，没有受到任何伤害！"     
 
