@@ -36,6 +36,7 @@ define ENEMIES = {
             "extra_damage": 6,
             },
         },
+        "talk_label": "bones_talk",
     },
 }
 
@@ -64,6 +65,8 @@ label battle(eid):
     $ enemy_disadv = False
     $ enemy_block_down = 0
     $ enemy_stunned = False
+    $ enemy_hesitant = False
+    $ talk_used = set()
     "黑色的诡谲雾气包裹了枯骨，它站起。。"
 
 label battle_round:
@@ -84,15 +87,15 @@ label battle_round:
 
 label battle_menu:
     menu:
-        "攻击 [tag_attack]":
+        "攻击 [tag_attack]" if ap >= 1:
             $ ap -= 1
             call battle_attack
 
-        "强力攻击 [tag_attack]":
+        "强力攻击 [tag_attack]" if ap >= 2:
             $ ap -= 2
             call battle_attack(strong=True)
 
-        "防御":
+        "防御" if ap >= 1:
             $ ap -= 1
                 
             $ enemy_disadv = True
@@ -102,6 +105,14 @@ label battle_menu:
             # 这回合没用上应对, 下回合多 1 点；battle_react 用掉应对时会清零
             $ ap_carry = 1
             "你站定身体, 等待时机。"
+
+        "说话" if ap >= 1:
+            call battle_talk
+            # 话题可以直接结束冲突, 比如念出祷文
+            if _return == "pacified":
+                return "pacified"
+            if ap >= 1:
+                jump battle_menu
 
         "查看敌人":
             nvl clear
@@ -121,6 +132,11 @@ label battle_menu:
     if enemy_stunned:
         $ enemy_stunned = False
         "它撞空后还没稳住身形，这回合没有动作。"
+        jump battle_round
+    if enemy_hesitant:
+        $ enemy_hesitant = False
+        # 待润色：迟疑的描写, 占位草案
+        "它迟疑着, 这回合没有出手。"
         jump battle_round
 
     # 敌人回合：目前只会打击。敌人掷骰不走 do_check, 那是玩家的检定流程
@@ -208,3 +224,59 @@ label battle_react(damage):
             pass
 
     return damage
+
+label battle_talk:
+    $ ap -= 1
+    call expression ENEMIES[enemy_id]["talk_label"]
+    # 不写 _return 的话, 这里的 return 会把话题的结果清成 None
+    return _return
+
+label bones_talk:
+    menu:
+        "注意你的言辞，伊斯平。"
+
+        "闲聊":
+            "喂喂喂，听得见吗？"
+            "你tm是某个法师的奇怪造物？"
+            "它空洞的眼眶没有任何反应。"
+
+        "尝试从笔记中找找有什么好说的":
+            "你灵光一现，感觉笔记本中或许有点有用的。"
+            call screen notebook(pick=True)
+            $ picked = _return
+
+            # 合上笔记什么也没说, 退回行动点
+            if picked is None:
+                "其实根本没有灵光罢，伊斯平。"
+                $ ap += 1
+            elif picked == "prayer_first" or picked == "prayer_lightbearer":
+
+                nvl clear
+                "你翻到抄下的那段文字, 一字一句地念了出来。"
+                "[PRAYER_1]"
+                "你用极快的语速说完了这一切，真恨自己没有第二张嘴！"
+                # 规格：知道祷文和这里的来历, 才能让它跪回原地
+                if has_clue("pilgrim_shrine"):
+
+                    "它停住了，全身骨架微微颤抖。"
+                    "它慢慢跪回原处, 黑色的雾气从骨缝里散去。"
+                    "呼，好险好险。"
+                    return "pacified"
+
+                "它的骨手微微颤抖, 又重新抬了起来。"
+            elif picked == "pilgrim_shrine":
+                "这里过去有很多人来过，对罢。"
+                "他们应该做了很多事情，石头都磨平了！"
+                # 每场只生效一次, 不然每回合花 1 点就能让它一直不出手
+                if "shrine" in talk_used:
+                    "它这次没有对你的话语作出任何反应。"
+                else:
+                    $ talk_used.add("shrine")
+                    $ enemy_hesitant = True
+                    "它的动作慢了下来。"
+            else:
+
+                "你念叨了几句笔记上的内容。它没有任何反应。"
+                "伊斯平，你真的以为随便乱选就有用？"
+
+    return

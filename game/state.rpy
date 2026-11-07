@@ -15,5 +15,7 @@ default enemy_disadv = False
 default enemy_block_down = 0
 default enemy_intent = None
 default enemy_stunned = False
+default enemy_hesitant = False
+default talk_used = set() # 这场冲突里用过的一次性话题
 
 

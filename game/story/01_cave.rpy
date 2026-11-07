@@ -39,6 +39,13 @@ label cave_menu:
 
         # 大类一直显示, 玩家可以反复回来看；换地点直接点左边地图（菜单出现时地图才能点）
         # 翻页规则：每个选项进去的第一行都是 nvl clear；同一个选项的结果文字在一页里累积
+        # 临时测试入口, 提交前删掉
+        "(测试)打残骨":
+            nvl clear
+            call battle("tainted_bones")
+            "战斗结果：[_return]"
+            jump cave_menu
+
         "石碑":
             nvl clear
             jump cave_stele
@@ -261,35 +268,105 @@ label cave_carving_menu:
 
 
 # ---------- 洞穴通道 ----------
-# 检定还没写, 先用占位文字跑通流程。
+# 四种走法都通向外厅。唱歌留在通道里, 其他三种走完就离开这里。
+# 蝙蝠被惊动后记在 visited 里, 外厅冲突再用它决定残骨是否提前苏醒。
 
 label cave_path:
     "你向着洞穴深处望去, 一片漆黑。"
 
+    $ tag_performance = check_tag("performance", 12)
+    $ tag_athletics = check_tag("athletics", 12)
+    $ tag_stealth = check_tag("stealth", 12)
+
     menu:
         "你要做什么？"
 
-        "试着对里面唱歌":          # 之后：表演检定
+        "试着对里面唱歌 [tag_performance]" if "path_sang" not in visited:
             nvl clear
-            "（待写：表演检定）"
-            jump cave_path
+            $ visited.add("path_sang")
+            jump cave_path_sing
 
-        "直接走进去":              # 不检定
+        "一股脑冲进去 [tag_athletics]":
             nvl clear
-            "你深吸一口气, 走了进去。"
-            "（未完待续：外厅）"
-            return
+            call do_check("athletics", 12)
+            $ check = _return
 
-        "试着伏下身子, 慢慢摸进去":  # 之后：隐匿检定
+            if check["result"] == "fail":
+                "你脚下一滑, 肩膀重重撞在石壁上。"
+                $ hp -= 3
+            else:
+                "你鼓起劲不断向前，直到空间缓缓变大，光亮出现。"
+            jump cave_path_end
+
+        "试着伏下身子, 慢慢摸进去 [tag_stealth]" if "bats_disturbed" not in visited:
             nvl clear
-            "（待写：隐匿检定）"
-            jump cave_path
+            call do_check("stealth", 12)
+            $ check = _return
+            # 待润色：潜行失败的描写, 占位草案
+            if check["result"] == "fail":
+                "一块碎石从你手边滚了下去, 头顶的蝙蝠群被惊动了。"
+                $ visited.add("bats_disturbed")
+            jump cave_path_end
 
-        "点燃火把, 照亮前方的路径":
+        "直接走过去":
             nvl clear
-            "（待写）"
-            jump cave_path
+            jump cave_path_end
 
+# 唱歌：成功就能接着唱, 失败或自己停下就结束；第一次成功时拿到线索。
+# 不管怎么结束, 蝙蝠都已经被歌声惊动了。
+#这里尝试加入吐槽视角，代表帕拉丁(版权原因)正在看着
+
+label cave_path_sing:
+    # 灵感重掷只留给第一次；后面失败了就唱到这里
+    call do_check("performance", 12, can_reroll=path_sing_count == 0, partial=False)
+    $ check = _return
+    if check["result"] != "success":
+        "你的歌声嘈杂，太难听了伊斯平！看样子有什么生物被你惊动了！"
+        jump cave_path_sing_end
+
+    $ path_sing_count += 1
+
+    if path_sing_count == 1:
+        "嘿，嘿，哟，嘿！"
+        "你开始对着空洞洞的前方哼着毫无意义的前奏。"
+        "你的歌声顺着通道滑进黑暗, 回声却在左侧拐了个弯。"
+        "唔姆，唔姆。左边的墙好像有点不对劲啊，伊斯平。"
+
+        $ gain_clue("left_echo")
+        $ sing_prompt = "还要继续歌唱吗？"
+
+    elif path_sing_count == 2:
+        "你是对你的歌喉很自信吗？已经唱到主歌了。"
+        $ sing_prompt = "还要继续唱吗？"
+
+    elif path_sing_count == 3:
+        "嘿，吼，呼呼，"
+        "已经到副歌了，你忘了你是来做什么的吗？"
+        $ sing_prompt = "要伴随着歌声开始跳舞吗?"
+    else:
+        "你将学到的吟游诗人技艺全力施展，已经没有生物可以阻止你了。"
+        # 正式版：这里可以放一个成就
+        jump cave_path_sing_end
+
+    menu:
+        "[sing_prompt]"
+
+        "继续 [tag_performance]":
+            nvl clear
+            jump cave_path_sing
+
+        "到此为止":
+            nvl clear
+
+label cave_path_sing_end:
+    "头顶忽然炸开一阵翅膀拍打的声音, 蝙蝠群惊飞起来, 朝更深处涌去。"
+    $ visited.add("bats_disturbed")
+    jump cave_path
+
+label cave_path_end:
+    "你深吸一口气, 走了进去。"
+    "（未完待续：外厅）"
+    return
 
 
 # ---------- 离开：直接结束游戏 ----------
