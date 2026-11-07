@@ -1,10 +1,21 @@
 default visited = set()      # 调查过的点
 default clues = []           # 拿到的线索
-default injury = 0           # 0 完好 1 受伤 2 重伤 3 倒下
+default hp = HP_MAX          # 当前生命, 玩家看不到数字, 只看到伤势档位
 default inspiration = 3      # 3 灵感点数
 default map_open = False         # 右栏有菜单在等选择时为 True, 由 map_menu 自动开关
 default current_node = None      # 当前所在的地图节点 id；开场还在洞外时为 None
 default current_place = "洞前"   # 当前地点, 状态栏显示
 default revealed = {"cave_mouth"} #地图上的第二个节点
+default enemy_id = None # 对应敌方单位
+default enemy_hp = 0 # 对应敌方生命值
+default path_sing_count = 0 # 洞穴通道唱成功了几次
+default ap = 0
+default ap_carry = 0
+default enemy_disadv = False
+default enemy_block_down = 0
+default enemy_intent = None
+default enemy_stunned = False
+default enemy_hesitant = False
+default talk_used = set() # 这场冲突里用过的一次性话题
 
 

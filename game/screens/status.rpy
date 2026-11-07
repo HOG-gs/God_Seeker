@@ -1,7 +1,7 @@
 # 右栏顶部状态栏：当前地点、伤势、灵感。
 # 写法和 left_panel 一样：一个 frame, 里面的文字各自按位置摆放。
 
-# 伤势档位 -> (文字, 颜色), 下标就是 injury 的值（0 完好 … 3 倒下）
+# 伤势档位 -> (文字, 颜色), 由具体hp比例而定
 define INJURY_INFO = [
     ("完好", "#8fb87a"),   # 绿
     ("受伤", "#d9a04a"),   # 橙
@@ -11,6 +11,9 @@ define INJURY_INFO = [
 
 # 灵感上限, 用来画空心的菱形
 define INSPIRATION_MAX = 3
+
+# 生命上限；以后的成长就是提高它, 显示仍是四档
+define HP_MAX = 12
 
 screen status_bar():
     # 盖在 NVL 窗口上面, 不然会被右栏背景挡住
@@ -35,7 +38,7 @@ screen status_bar():
             yalign 0.5
             spacing 48
 
-            $ injury_text, injury_color = INJURY_INFO[injury]
+            $ injury_text, injury_color = INJURY_INFO[injury_level(hp,HP_MAX)]
             text injury_text color injury_color
 
             # 剩几点画几个实心, 用掉的画空心
@@ -45,3 +48,14 @@ screen status_bar():
 
     # 状态栏底部一条暗金细线, 和右栏正文分开
     add Solid("#3a3226") xpos 960 ypos 72 xsize 960 ysize 3
+
+init python:
+    def injury_level(hp, hp_max):
+        if hp <= 0:
+            return 3
+        elif hp <= hp_max / 3:
+            return 2
+        elif hp <= hp_max * 2 / 3:
+            return 1
+        else:
+            return 0

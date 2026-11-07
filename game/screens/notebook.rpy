@@ -1,6 +1,8 @@
 # 笔记本（线索日志）：盖住右栏, 左边地图不动。
 # 两层页面：current 为 None 时是列表页, 点了某条线索就进它的详情页, “返回”回到列表。
-screen notebook():
+# pick=True 时是选择模式（写法同 left_panel 的 choosing）：用 call screen 打开,
+# 详情页多一个“就说这个”, 返回线索 id；合上返回 None。
+screen notebook(pick=False):
     # 当前在看的线索 id；只属于这个 screen, 合上就清空, 下次打开回到列表页
     default current = None
 
@@ -20,7 +22,7 @@ screen notebook():
             xalign 1.0
             xoffset -40
             ypos 30
-            action Hide("notebook")
+            action If(pick, Return(None), Hide("notebook"))
 
         # ---------- 列表页 ----------
         if current is None:
@@ -65,3 +67,6 @@ screen notebook():
                 if "text" in CLUES[current]:
                     text CLUES[current]["text"] color "#e8c170":
                         xsize 880
+
+                if pick:
+                    textbutton "就说这个" action Return(current)
