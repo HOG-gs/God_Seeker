@@ -1,5 +1,6 @@
 default visited = set()      # 调查过的点
 default clues = []           # 拿到的线索
+default inventory = {}       # 背包里的道具：{道具 id: 数量}
 default hp = HP_MAX          # 当前生命, 玩家看不到数字, 只看到伤势档位
 default inspiration = 3      # 3 灵感点数
 default map_open = False         # 右栏有菜单在等选择时为 True, 由 map_menu 自动开关
