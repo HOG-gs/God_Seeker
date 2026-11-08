@@ -221,8 +221,7 @@ label cave_carving_menu:
                     "有几道笔画的边缘还很锋利, 石屑都没被水冲掉。有人不久前来过, 顺着旧刻痕描了一遍。"
                     $ gain_clue("forerunner")
                     if check["natural"] == 20:
-                        # 待润色：大成功的额外细节, 占位草案
-                        "描过的笔画底下沾着一点煤灰, 和地上那堆篝火的颜色一样。"
+                        "描过的笔画底下沾着一点煤灰, 似乎和地上那堆篝火的颜色一样。"
             else:
                 "划痕太多太乱, 你看得眼睛发酸, 也没看出什么。"
             jump cave_carving_menu
@@ -246,8 +245,7 @@ label cave_carving_menu:
                     "你已经认得这行字了, 这回顺着整面墙比对下去。"
                     "同样的字句在墙上重复了很多遍, 笔迹各不相同。不止一个人在这里刻下过它。"
                     if check["natural"] == 20:
-                        # 待润色：大成功的额外细节, 占位草案
-                        "越往下的刻痕越旧, 越往上的越新, 像是一代又一代的人, 踮着脚往高处刻。"
+                        "越往下的刻痕越旧, 而越往上的越新, 这里似乎来过很多人。"
             elif check["result"] == "cost":
                 "你拼出了几个字, 却连不成句子。"
             else:
@@ -272,12 +270,21 @@ label cave_carving_menu:
 # 蝙蝠被惊动后记在 visited 里, 外厅冲突再用它决定残骨是否提前苏醒。
 
 label cave_path:
-    "你向着洞穴深处望去, 一片漆黑。"
+
+    if "path_passed" in visited:
+        "通道里很安静。"
+    elif "bats_disturbed" in visited:
+        "蝙蝠在通道里乱飞, 翅膀不停擦过你的火把, 挡住了去路。"
+    else:
+        "你向着洞穴深处望去, 一片漆黑。"
+        "火光照到头顶, 密密麻麻的蝙蝠倒挂在石缝里, 缩着不敢靠近。"
 
     $ tag_performance = check_tag("performance", 12)
     $ tag_athletics = check_tag("athletics", 12)
     $ tag_stealth = check_tag("stealth", 12)
 
+    # 蝙蝠只会被惊动一次：没惊动时直接走就安全（火把让它们不敢靠近）；
+    # 唱歌惊动之后, 只能跑过去或者潜行。走过一次以后就不用再选了。
     menu:
         "你要做什么？"
 
@@ -286,29 +293,52 @@ label cave_path:
             $ visited.add("path_sang")
             jump cave_path_sing
 
-        "一股脑冲进去 [tag_athletics]":
+        "举着火把走进去" if "path_passed" not in visited and "bats_disturbed" not in visited:
+            nvl clear
+            "你举着火把, 贴着石壁往里走。头顶的蝙蝠动了动, 并没有理会你。"
+            jump cave_path_end
+
+        "一股脑冲进去 [tag_athletics]" if "path_passed" not in visited and "bats_disturbed" in visited:
             nvl clear
             call do_check("athletics", 12)
             $ check = _return
 
             if check["result"] == "fail":
+                "笨手笨脚！"
                 "你脚下一滑, 肩膀重重撞在石壁上。"
                 $ hp -= 3
+                # 摔了一跤, 这导致之后的战斗处于后手
+                $ bones_first = True
             else:
                 "你鼓起劲不断向前，直到空间缓缓变大，光亮出现。"
+            # 不管成没成功, 蝙蝠都跟着你涌进了外厅
+            "蝙蝠群追着你的火光, 你们一同涌向深处。"
+            $ bones_state = "awake"
             jump cave_path_end
 
-        "试着伏下身子, 慢慢摸进去 [tag_stealth]" if "bats_disturbed" not in visited:
+        "试着伏下身子, 慢慢摸进去 [tag_stealth]" if "path_passed" not in visited and "bats_disturbed" in visited:
             nvl clear
             call do_check("stealth", 12)
             $ check = _return
-            # 待润色：潜行失败的描写, 占位草案
             if check["result"] == "fail":
-                "一块碎石从你手边滚了下去, 头顶的蝙蝠群被惊动了。"
-                $ visited.add("bats_disturbed")
+                "伊斯平，小心！"
+                "一块碎石从你手边滚了下去，又或者你猜到了树枝, 蝙蝠群尖叫着朝深处涌去。"
+                $ bones_state = "awake"
+                $ bones_first = True
+            else:
+                "你伏低身子,一小步一小步，贴着地面从洞穴中摸了过去。"
             jump cave_path_end
 
-        "直接走过去":
+        # 蝙蝠乱飞时也可以先不过去, 回岩厅；以后再来还是要跑或者潜行
+        "先不过去了, 退回岩厅" if "path_passed" not in visited and "bats_disturbed" in visited:
+            nvl clear
+            $ current_node = "cave_mouth"
+            $ current_place = "洞穴口"
+            "你护着火把退了回去。"
+            "退缩也改变不了什么了，伊斯平。"
+            jump cave_menu
+
+        "继续往里走" if "path_passed" in visited:
             nvl clear
             jump cave_path_end
 
@@ -356,14 +386,20 @@ label cave_path_sing:
             jump cave_path_sing
 
         "到此为止":
+            "伊斯平，蝙蝠可分不清噪音和乐音啊。"
             nvl clear
 
 label cave_path_sing_end:
     "头顶忽然炸开一阵翅膀拍打的声音, 蝙蝠群惊飞起来, 朝更深处涌去。"
     $ visited.add("bats_disturbed")
+    # 已经走过通道、残骨还跪着：蝙蝠直接涌进外厅, 把它吵醒
+    if "path_passed" in visited and bones_state == "dormant":
+        $ bones_state = "awake"
+        "你听到深处传来一阵骨头碰撞的声响。"
     jump cave_path
 
 label cave_path_end:
+    $ visited.add("path_passed")
     "你深吸一口气, 走了进去。"
     "（未完待续：外厅）"
     return
