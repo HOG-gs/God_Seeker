@@ -44,6 +44,7 @@ screen status_bar():
             # 剩几点画几个实心, 用掉的画空心
             text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170"
 
+            textbutton "背包" action Show("bag")
             textbutton "笔记" action Show("notebook")
 
     # 状态栏底部一条暗金细线, 和右栏正文分开
