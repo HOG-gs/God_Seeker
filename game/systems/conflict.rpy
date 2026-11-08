@@ -187,7 +187,6 @@ label battle_attack(strong = False):
         $ old_stage = enemy_stage()
         $ enemy_hp -= damage
         $ new_stage = enemy_stage()
-        # 待润色：以后换成每个阶段专门的描写
         if new_stage != old_stage and enemy_hp > 0:
             "它现在看起来：[new_stage]"
     return
