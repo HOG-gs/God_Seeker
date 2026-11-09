@@ -137,9 +137,10 @@ init python:
         else:
             return "几近漆黑"
     
-    def check_tag(skill, dc):
+    # sight：这次要不要用眼睛, 含义见 systems/light.rpy
+    def check_tag(skill, dc, sight=None):
         name, color = SKILL_INFO[skill]
-        risk = risk_label(skill, dc)
+        risk = risk_label(skill, dc, dis=dark_penalty(skill, sight))
         name_part = "{color=" + color + "}" + name + "{/color}"
         risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
         return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
@@ -148,8 +149,10 @@ init python:
 # 用法：call do_check("history", 12), 结果在 _return 里, 和 roll_check 的返回值一样。
 # 攀爬、紧急情况等不允许重掷的检定, 传 can_reroll=False, 或直接用 roll_check。
 # 不需要“勉强成功”的检定传 partial=False, 中间档会并入失败, 结果提示也显示失败。
-label do_check(skill, dc, can_reroll=True, partial=True):
-    $ check_roll = roll_check(skill, dc)
+# sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
+label do_check(skill, dc, can_reroll=True, partial=True, sight=None):
+    $ check_dis = dark_penalty(skill, sight)
+    $ check_roll = roll_check(skill, dc, dis=check_dis)
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
     call check_result(skill, check_roll)
@@ -162,9 +165,9 @@ label do_check(skill, dc, can_reroll=True, partial=True):
         menu (keep_page=True):
             "[reroll_prompt]"
 
-            "花 1 点灵感, 再试一次（剩余 [inspiration] 点）":
+            "花 1 点灵感，再试一次（剩余 [inspiration] 点）":
                 $ inspiration -= 1
-                $ check_roll = roll_check(skill, dc)
+                $ check_roll = roll_check(skill, dc, dis=check_dis)
                 if not partial and check_roll["result"] == "cost":
                     $ check_roll["result"] = "fail"
                 call check_result(skill, check_roll)
@@ -174,7 +177,7 @@ label do_check(skill, dc, can_reroll=True, partial=True):
     return check_roll
 
 # 显示一行检定结果, 例如“🎲[历史] 勉强成功”。只显示档位, 不显示点数。
-# 以后加骰子动画和音效, 只改这里（见规格“掷骰演出”）。
+# 以后加骰子动画和音效, 只改这里（见 docs/spec/06-idea-pool.md 的“掷骰演出”）。
 label check_result(skill, check):
     # 天然 20 不自动成功, 所以要同时是成功才算大成功
     if check["natural"] == 20 and check["result"] == "success":

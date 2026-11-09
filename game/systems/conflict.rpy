@@ -1,4 +1,4 @@
-# 冲突框架：规则见 docs/team/冲突框架 M2 草稿.md
+# 冲突框架：规则见 docs/spec/02-systems.md 第 6 节
 
 # 敌人表：id -> 名字、生命、AC、攻击加值、伤害、阶段表。预兆、话题、败北 label 等用到时再加。
 # damage 是 (骰子个数, 骰子面数, 固定加值), (1, 6, 2) 就是 1d6+2。
@@ -32,7 +32,7 @@ define ENEMIES = {
             "text": "它骨节一节一节绷紧，身形下移，双手后垂。",
             "attack_text": "它朝着你猛冲而来！",
             "hit_text": "它的整副骨架撞在你身上。",
-            "miss_text": "它擦着你冲了过去, 骨节在地上拖拽出声。好险！",
+            "miss_text": "它擦着你冲了过去，骨节在地上拖拽出声。好险！",
             "extra_damage": 6,
             },
         },
@@ -67,7 +67,7 @@ label battle(eid):
     $ enemy_stunned = False
     $ enemy_hesitant = False
     $ talk_used = set()
-    "黑色的诡谲雾气包裹了枯骨，它站起。。"
+    "黑色的诡谲雾气包裹了枯骨，它站起……"
 
 label battle_round:
     nvl clear
@@ -83,7 +83,7 @@ label battle_round:
     if enemy_stunned:
         $ intent_text = "它还没从刚才那一撞里稳住身形。"
     "[intent_text]"
-    $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"])
+    $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"], sight=True)
 
 label battle_menu:
     menu (keep_page=True):
@@ -99,12 +99,12 @@ label battle_menu:
             $ ap -= 1
                 
             $ enemy_disadv = True
-            "你压低重心, 举盾盯住它的动作。"
+            "你压低重心，举盾盯住它的动作。"
 
         "等待":
             # 这回合没用上应对, 下回合多 1 点；battle_react 用掉应对时会清零
             $ ap_carry = 1
-            "你站定身体, 等待时机。"
+            "你站定身体，等待时机。"
 
         "说话" if ap >= 1:
             call battle_talk
@@ -120,14 +120,14 @@ label battle_menu:
             "[enemy_name]"
             # 待润色：防御姿态的描写, 占位草案
             if enemy_block_down == 0:
-                "它的手臂抬在身前, 普通攻击很可能被挡开。"
+                "它的手臂抬在身前，普通攻击很可能被挡开。"
             else:
-                "它的手臂还垂着, 防备露出了空隙。"
+                "它的手臂还垂着，防备露出了空隙。"
             "[intent_text]"
             jump battle_menu
 
     if enemy_hp <= 0:
-        "它被击倒了，邪恶的气息逐渐消散"
+        "它被击倒了，邪恶的气息逐渐消散。"
         return "win"
     if enemy_stunned:
         $ enemy_stunned = False
@@ -136,7 +136,7 @@ label battle_menu:
     if enemy_hesitant:
         $ enemy_hesitant = False
         # 待润色：迟疑的描写, 占位草案
-        "它迟疑着, 这回合没有出手。"
+        "它迟疑着，这回合没有出手。"
         jump battle_round
 
     # 敌人回合：目前只会打击。敌人掷骰不走 do_check, 那是玩家的检定流程
@@ -176,7 +176,7 @@ label battle_menu:
     jump battle_round
 
 label battle_attack(strong = False):
-    call do_check("athletics", ENEMIES[enemy_id]["ac"], partial=False)
+    call do_check("athletics", ENEMIES[enemy_id]["ac"], partial=False, sight=True)
     $ check = _return
     if check["result"] == "success":
         $ damage = roll_damage(PLAYER_DAMAGE, crit=check["natural"] == 20)
@@ -200,17 +200,16 @@ label battle_react(damage):
         "格挡":
             $ ap-=1
             $ ap_carry = 0
-            call do_check("athletics", react_dc, can_reroll=False, partial=False)
+            call do_check("athletics", react_dc, can_reroll=False, partial=False, sight=True)
             $ check = _return
             if check["result"] == "success":
                 $ damage //= 2
-                "你举起盾牌挡住了部分冲击力。"
-                "你受到的伤害减半了! "
+                "你举起盾牌挡住了部分冲击力。你受到的伤害减半了！"
 
         "闪避":
             $ ap-=1
             $ ap_carry = 0
-            call do_check("acrobatics", react_dc, can_reroll=False, partial=False)
+            call do_check("acrobatics", react_dc, can_reroll=False, partial=False, sight=True)
             $ check = _return
             if check["result"] == "success":
                 $ damage = 0
@@ -251,18 +250,17 @@ label bones_talk:
             elif picked == "prayer_first" or picked == "prayer_lightbearer":
 
                 nvl clear
-                "你翻到抄下的那段文字, 一字一句地念了出来。"
+                "你翻到抄下的那段文字，一字一句地念了出来。"
                 "[PRAYER_1]"
                 "你用极快的语速说完了这一切，真恨自己没有第二张嘴！"
                 # 规格：知道祷文和这里的来历, 才能让它跪回原地
                 if has_clue("pilgrim_shrine"):
 
-                    "它停住了，全身骨架微微颤抖。"
-                    "它慢慢跪回原处, 黑色的雾气从骨缝里散去。"
+                    "它停住了，全身骨架微微颤抖。它慢慢跪回原处，黑色的雾气从骨缝里散去。"
                     "呼，好险好险。"
                     return "pacified"
 
-                "它的骨手微微颤抖, 又重新抬了起来。"
+                "它的骨手微微颤抖，又重新抬了起来。"
             elif picked == "pilgrim_shrine":
                 "这里过去有很多人来过，对罢。"
                 "他们应该做了很多事情，石头都磨平了！"

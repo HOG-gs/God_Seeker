@@ -1,41 +1,41 @@
-# 洞穴口（岩厅）：开场、石碑、石壁刻痕、离开山洞。
+# 洞穴口（岩厅）：开场、石碑、石壁（含攀爬）、篝火、离开山洞。
 # 地图节点：cave_mouth，入口 label：mouth_menu（开场 mouth_intro 走完后落到这里）。
-# 通向：洞穴通道（path_enter）。
+# 通向：洞穴通道（path_enter）、洞顶（top_enter, 爬上去才出现）。
 # 写的 visited 标记：mouth.stele.looked / history_failed / religion_failed，mouth.moss.searched，
-#   mouth.wall.seen，mouth.carving.seen / perception_tried / investigation_tried
+#   mouth.wall.seen，mouth.carving.seen / perception_tried / investigation_tried，
+#   mouth.camp.seen，mouth.fire.searched，mouth.pack.searched / investigation_tried，mouth.ash.survival_tried，
+#   mouth.staff.looked / taken，mouth.water.perception_tried / traced
+# 读写的变量：torch_lit、light_shown、inspiration、hp
 # 给出的线索：lightbearer_symbol、pilgrim_shrine、prayer_first、prayer_lightbearer、forerunner
-# 给出的道具：old_coins
+# 给出的道具：old_coins、wood、rations、coins、pilgrim_staff
 
 label mouth_intro:
     scene black
 
-    "洞口灌出的风又湿又冷, 你不由得打了个寒战。"
-    "渔村节庆的篝火和歌声仿佛还在昨天。你拢紧了斗篷。"
-    "你叫伊斯平, 是一名吟游诗人。"
-    "有人穷尽一生, 只为讲好一个属于自己的故事。"
-    "而你想要的更多：你要找到世界上更多的故事, 再把它们传唱到更远的地方去。"
+    "洞口灌出的风又湿又冷，你不由得打了个寒战。渔村节庆的篝火和歌声仿佛还在昨天。你拢紧了斗篷。"
+    "你叫伊斯平，是一名吟游诗人。有人穷尽一生，只为讲好一个属于自己的故事。而你想要的更多：你要找到世界上更多的故事，再把它们传唱到更远的地方去。"
     # 地图第一次出现：和提示同时淡入, 玩家一眼就知道它能点。之后一直挂着
     show screen left_panel
     with dissolve
-    "(点击左侧地图的互动点以继续前行){nw}"
+    "（点击左侧地图的互动点以继续前行）{nw}"
     window show
     
     call screen left_panel(choosing=True)
     show screen left_panel
     $ enter_location("cave_mouth")
-    "你虽然接手过一些任务, 但是像今天这样的, 还是第一次。你活动了一下握盾的手, 但愿身手还没有生疏。"
-    "“但愿那个传说是真的……”你低声念叨着, 迈步走进黑暗。"
+    "你虽然接手过一些任务，但是像今天这样的，还是第一次。你活动了一下握盾的手，但愿身手还没有生疏。"
+    "“希望那个传说是真的……”你低声念叨着，迈步走进黑暗。"
 
     # 开场独白结束, 翻页进入岩厅
     nvl clear
 
+    # 火把亮起：左边地图变亮, 状态栏同时出现光亮图标
+    $ torch_lit = True
+    $ light_shown = True
+    with dissolve
+
     # 进洞后的总览：玩家能看到的东西都在这里提一句, 菜单里的大类和它一一对应。
-    "火把照亮了一片不大的岩厅。"
-    "洞口立着一块半人高的石碑, 碑脚积着苔藓。"
-    "石壁上布满刻痕, 几道黑色的裂纹从更深处爬出来。"
-    "地上有一堆熄灭的篝火, 旁边倒着一根木杖。"
-    "头顶不时传来翅膀扑动的声音, 水珠一滴一滴落下。"
-    "再往前, 通道没入一片你的火光照不到的黑暗。"
+    "火把照亮了一片不大的岩厅。洞口立着一块半人高的石碑，碑脚积着苔藓。石壁上布满刻痕。地上有一堆熄灭的篝火，旁边插着一根手杖。头顶不时传来翅膀扑动的声音，水珠一滴一滴落下。再往前，通道没入一片你的火光照不到的黑暗。"
 
 # 每次调查完都回到这里, 所以总览描述不放在这个 label 里, 只说一句提示。
 label mouth_menu:
@@ -50,8 +50,15 @@ label mouth_menu:
         "石壁":
             jump mouth_wall
 
+        "篝火":
+            jump mouth_camp
+
         "往洞穴深处走":
-            "你握紧火把, 走进更深的黑暗。"
+            if torch_lit:
+                "你握紧火把，走进更深的黑暗。"
+            else:
+                
+                "你扶着石壁，尝试摸进更深，更深邃的黑暗。"
             # 进入通道, 它也随之出现在地图上
             $ enter_location("cave_path")
             jump path_enter
@@ -63,26 +70,27 @@ label mouth_menu:
 # ---------- 石碑 ----------
 # 选项不消失：第一次看给完整描述和线索, 再看只给一句回顾。
 
+# 标题只在进来时说一次（{nw} 不用多点一下）；结果回到 _menu, 下面直接接选项, 不翻页。石壁、篝火、手杖同样
 label mouth_stele:
-    menu:
-        "你走到石碑前。"
+    "你走到石碑前。{nw}"
 
+label mouth_stele_menu:
+    menu:
         "端详碑上的图案":
             if "mouth.stele.looked" in visited:
                 if has_clue("lightbearer_symbol"):
-                    "那个被称作“驭光者”的图案。那道光芒依旧向上托举着, 上方的龙形模糊不清。"
+                    "那个被称作“驭光者”的图案。那道光芒依旧向上托举着，上方的龙形模糊不清。"
                 else:
-                    "那道向上托举的光芒还在, 上方的龙形依旧模糊不清。"
+                    "那道向上托举的光芒还在，上方的龙形依旧模糊不清。"
             else:
                 $ visited.add("mouth.stele.looked")
-                "碑面上方刻着一道喷发的光芒, 向上托举着什么。"
-                "你的目光顺着光芒往上, 是一个被磨得不成样子的图案, 隐约是一条龙的形状。"
+                "碑面上方刻着一道喷发的光芒，向上托举着什么。你的目光顺着光芒往上，是一个被磨得不成样子的图案，隐约是一条龙的形状。"
 
             # 历史或宗教还有一个能试, 才进入回想；否则直接回石碑菜单
             if (not has_clue("lightbearer_symbol") and "mouth.stele.history_failed" not in visited) or (not has_clue("pilgrim_shrine") and "mouth.stele.religion_failed" not in visited):
                 jump mouth_stele_symbol
             else:
-                jump mouth_stele
+                jump mouth_stele_menu
 
         "拨开碑脚的苔藓":
 
@@ -92,18 +100,18 @@ label mouth_stele:
                 $ visited.add("mouth.moss.searched")
                 "苔藓下面压着几枚锈蚀的铜币。"
                 "嘿嘿嘿，还有意外收获。"
-                "那是几枚陈旧的钱币，甚至有些锈迹已经与苔藓黏在了一起。你废了一点力气才全部拿出来。"
-                "它们实在是太过陈旧，你只能从圆形的外表辨认出来它们作为钱币的身份。很显然，在这个时代是完全没有任何用了。"
+                "那是几枚陈旧的钱币，甚至有些锈迹已经与苔藓黏在了一起。你费了一点力气才全部拿出来。它们实在是太过陈旧，你只能从圆形的外表辨认出来它们作为钱币的身份。很显然，在这个时代是完全没有任何用了。"
                 "真可惜！"
                 $ gain_item("old_coins", 3)
-            jump mouth_stele
+            jump mouth_stele_menu
 
         "先不看了":
             jump mouth_menu
 
 label mouth_stele_symbol:
     $ tag_history = check_tag("history", 12)
-    $ tag_religion = check_tag("religion", 12)
+    # 看图案刻的高度, 要用眼睛；回想靠的是记忆, 不用
+    $ tag_religion = check_tag("religion", 12, sight=True)
 
 
     menu:
@@ -112,56 +120,107 @@ label mouth_stele_symbol:
             call do_check("history", 12)
             $ check = _return
             if check["result"] == "success":
-                '你想起了曾经读过的一本古籍残页, 书上称它为"驭光者"'
+                "你想起了曾经读过的一本古籍残页，书上称它为“驭光者”。"
                 "或许这个图案和这个名字有什么关联？"
                 $ gain_clue("lightbearer_symbol")
                 if check["natural"] == 20:
-                    "你想起了一个书页角落的名字, 艾{w}恩{w}葛朗德"
+                    "你想起了一个书页角落的名字，艾{w}恩{w}葛朗德。"
             elif check["result"] == "cost":
-                '"光", 在你的脑中一闪而过'
+                "“光”，在你的脑中一闪而过。"
                 $ visited.add("mouth.stele.history_failed")
             else:
-                "绞尽脑汁, 但是你什么也没想起来"
+                "绞尽脑汁，但是你什么也没想起来。"
                 $ visited.add("mouth.stele.history_failed")
-            jump mouth_stele
+            jump mouth_stele_menu
 
         "琢磨这块碑是做什么用的 [tag_religion]" if not has_clue("pilgrim_shrine") and "mouth.stele.religion_failed" not in visited:
-            call do_check("religion", 12)
+            call do_check("religion", 12, sight=True)
             $ check = _return
             if check["result"] == "success":
-                "图案刻的高度, 正好是一个跪着的人抬头能看到的位置。"
-                "似乎被用作进行某种仪式。"
+                "图案刻的高度，正正好好是一个跪着的人抬头能看到的位置。似乎被用作进行某种仪式。"
                 $ gain_clue("pilgrim_shrine")
                 if check["natural"] == 20:
-                    "灵光一现, 你得到了一个名字, 艾{w}恩{w}葛朗德"
+                    "灵光一现，你得到了一个名字，艾{w}恩{w}葛朗德。"
             elif check["result"] == "cost":
                 "碑前那块地面看起来比别处平整得多。"
                 $ visited.add("mouth.stele.religion_failed")
             else:
-                "你对古人的仪式所知太少, 看不出什么名堂"
+                "你对古人的仪式所知太少，看不出什么名堂。"
                 $ visited.add("mouth.stele.religion_failed")
-            jump mouth_stele
+            jump mouth_stele_menu
         "不去想了":
             jump mouth_stele
 
 
 # ---------- 石壁 ----------
-# 目前只有刻痕；裂纹、水痕、向上爬之后再加。
+# 刻痕, 以及顺着水痕发现平台、爬上洞顶。
 
 label mouth_wall:
     if "mouth.wall.seen" not in visited:
         $ visited.add("mouth.wall.seen")
-        "石面粗糙潮湿, 一道道水痕从高处淌下来。"
-        "齐胸的高度刻满了划痕, 几道黑色的裂纹从洞穴深处爬过来, 钻进划痕之间。"
+        "石面粗糙潮湿，一道道水痕从高处淌下来。齐胸的高度刻满了划痕。"
+
+    "你站在石壁前。{nw}"
+
+label mouth_wall_menu:
+    $ tag_perception = check_tag("perception", 12)
+    $ tag_athletics = check_tag("athletics", 12, sight=True)
 
     menu:
-        "你站在石壁前。"
-
         "尝试辨认墙上的刻痕":
             jump mouth_carving
 
+        # 察觉成功才看得到平台, 才能爬。只能试一次, 黑暗时看不清, 也不算试过。待润色
+        "顺着水痕向上看 [tag_perception]" if "mouth.water.perception_tried" not in visited:
+            if not torch_lit:
+                "太黑了，你只听得见水滴落下的声音。"
+                "如果点起火把的话……"
+            else:
+                $ visited.add("mouth.water.perception_tried")
+                call do_check("perception", 12, partial=False)
+                $ check = _return
+                if check["result"] == "success":
+                    $ visited.add("mouth.water.traced")
+                    "水滴把地上砸出了一个浅坑。于是，你顺着石壁上的水痕往上看。在左上方火光快照不到的地方，有一块突出来的黑影。像是个平台。这堵墙凹凸不平，也许能爬上去。"
+                    "这值得一试吗？伊斯平。"
+                else:
+
+                    "水痕一路往上，没入火光照不到的地方。看不清楚就算了，伊斯平。"
+            jump mouth_wall_menu
+
+        "爬上去 [tag_athletics]" if "mouth.water.traced" in visited and "cave_top" not in revealed:
+            jump mouth_climb
+
         "先不看了":
             jump mouth_menu
+
+# 攀爬不能花灵感重掷。失败可以再试, 摔下来有一次特技机会不受伤。
+# 这里的伤最多扣到 1, 不会在冲突外倒下。
+label mouth_climb:
+    call do_check("athletics", 12, can_reroll=False, sight=True)
+    $ check = _return
+    if check["result"] == "fail":
+        "你爬到一半，突然脚下一滑，整个人往下掉。"
+        call do_check("acrobatics", 10, can_reroll=False, partial=False)
+        $ check = _return
+        if check["result"] == "success":
+            "你在半空扭过身，顺势在落地时滚了一圈。这实在是太帅了，甚至想要唱上两句。"
+            "令吾惊叹。"
+        else:
+            $ hp = max(hp - 3, 1)
+            "可恶。"
+            "你结结实实地摔在地上，后背疼得发麻。"
+        jump mouth_wall_menu
+
+    if check["result"] == "cost":
+        $ hp = max(hp - 1, 1)
+        "有时候可以不用这么强行。"
+        "你总算爬了上去，代价是你的手掌和膝盖都磨出了口子。但是问题不大。"
+    else:
+        "你扒着石缝一路往上，比想象中轻松。"
+        "伊斯平，看样子你的锻炼没有白费！"
+    $ enter_location("cave_top")
+    jump top_enter
 
 
 # 刻痕分两步：
@@ -174,9 +233,9 @@ label mouth_wall:
 label mouth_carving:
     if "mouth.carving.seen" not in visited:
         $ visited.add("mouth.carving.seen")
-        "划痕深浅不一, 有些已经被水磨平了, 乍看像是随手乱刻的。"
+        "划痕深浅不一，有些已经被水磨平了，乍看像是随手乱刻的。"
     elif has_clue("prayer_first"):
-        "划痕没有任何变化, 你现在已经能背诵出来了。"
+        "划痕没有任何变化，你现在已经能背诵出来了。"
     else:
         "还是那片杂乱的划痕。"
 
@@ -194,24 +253,32 @@ label mouth_carving_menu:
             if check["result"] == "success":
                 if not has_clue("prayer_first"):
                     # 先读出祷文
-                    "你把火把斜举到石壁一侧。光贴着石面照过去, 深一些的笔画投下了细细的影子。"
-                    "杂乱的划痕里, 浮出了一行字。"
+                    if torch_lit:
+                        "你把火把斜举到石壁一侧。光贴着石面照过去，深一些的笔画投下了细细的影子。"
+                    else:
+                        # 待润色
+                        "你把脸贴近石壁，借着洞口漏进来的一点微光，看深一些的笔画投下的细影。"
+                    "杂乱的划痕里，浮出了一行字。"
                     "[PRAYER_1]"
-                    "你把这句话默念了几遍, 记住了。"
+                    "你把这句话默念了几遍，记住了。"
                     $ gain_clue("prayer_first")
                     if check["natural"] == 20:
-                        "有几道笔画的边缘还很锋利, 石屑都没被水冲掉。有人不久前来过, 顺着旧刻痕描了一遍。"
+                        "有几道笔画的边缘还很锋利，石屑都没被水冲掉。有人不久前来过，顺着旧刻痕描了一遍。"
                         # 篝火那边也能得到同一条线索, gain_clue 自己会查重
                         $ gain_clue("forerunner")
                 else:
                     # 已经读出祷文：察觉的补充角度是新刻痕
-                    "你已经认得这行字了, 这回把火把凑近, 看的是刻痕本身。"
-                    "有几道笔画的边缘还很锋利, 石屑都没被水冲掉。有人不久前来过, 顺着旧刻痕描了一遍。"
+                    if torch_lit:
+                        "你已经认得这行字了，这回把火把凑近，看的是刻痕本身。"
+                    else:
+                        # 待润色
+                        "你已经认得这行字了，这回用手指顺着摸过去，再凑近了看。"
+                    "有几道笔画的边缘还很锋利，石屑都没被水冲掉。有人不久前来过，顺着旧刻痕描了一遍。"
                     $ gain_clue("forerunner")
                     if check["natural"] == 20:
-                        "描过的笔画底下沾着一点煤灰, 似乎和地上那堆篝火的颜色一样。"
+                        "描过的笔画底下沾着一点煤灰，似乎和地上那堆篝火的颜色一样。"
             else:
-                "划痕太多太乱, 你看得眼睛发酸, 也没看出什么。"
+                "划痕太多太乱，你看得眼睛发酸，也没看出什么。"
             jump mouth_carving_menu
 
         "试着读出这些字 [tag_investigation]" if "mouth.carving.investigation_tried" not in visited:
@@ -221,34 +288,165 @@ label mouth_carving_menu:
             if check["result"] == "success":
                 if not has_clue("prayer_first"):
                     # 先读出祷文
-                    "你顺着划痕的间距一笔一笔拼下去。这不是乱刻的, 是一行用古体写下的字。"
+                    "你顺着划痕的间距一笔一笔拼下去。这不是乱刻的，是一行用古体写下的字。"
                     "[PRAYER_1]"
-                    "你把这句话默念了几遍, 记住了。"
+                    "你把这句话默念了几遍，记住了。"
                     $ gain_clue("prayer_first")
                     if check["natural"] == 20:
-                        "同样的字句在墙上重复了很多遍, 笔迹各不相同。不止一个人在这里刻下过它。"
+                        "同样的字句在墙上重复了很多遍，笔迹各不相同。不止一个人在这里刻下过它。"
                 else:
                     # 已经读出祷文：调查的补充角度是刻的人很多
-                    "你已经认得这行字了, 这回你尝试顺着整面墙比对下去。"
-                    "事实上，同样的字句在墙上重复了很多遍, 笔迹各不相同。看样子，不止一个人在这里刻下过它。"
+                    "你已经认得这行字了，这回你尝试顺着整面墙比对下去。事实上，同样的字句在墙上重复了很多遍，笔迹各不相同。看样子，不止一个人在这里刻下过它。"
                     if check["natural"] == 20:
-                        "越往下的刻痕越旧, 而越往上的越新, 这一面墙似乎有些年月了。"
+                        "越往下的刻痕越旧，而越往上的越新，这一面墙似乎有些年月了。"
                         "传说或许是真的？可恶，我还以为我是第一个，或者至少是第二个！"
             elif check["result"] == "cost":
-                "你拼出了几个字, 却连不成句子。"
+                "你拼出了几个字，却连不成句子。"
             else:
                 "这些划痕在你眼里始终只是划痕。"
             jump mouth_carving_menu
 
         # 线索解锁：读出了字句, 又认得石碑上的“驭光者”图案
-        "{color=#e8c170}【已知】{/color}对照石碑上那个“驭光者”的图案, 再读一遍" if has_clue("prayer_first") and has_clue("lightbearer_symbol") and not has_clue("prayer_lightbearer"):
-            "你忽然注意到, 这行字的开头, 刻着和石碑上一样的那道光芒。"
+        "{color=#e8c170}【已知】{/color}对照石碑上那个“驭光者”的图案，再读一遍" if has_clue("prayer_first") and has_clue("lightbearer_symbol") and not has_clue("prayer_lightbearer"):
+            "你忽然注意到，这行字的开头，刻着和石碑上一样的那道光芒。"
             "其实，这段文字，和刚刚那个图案有一些联系？"
             $ gain_clue("prayer_lightbearer")
             jump mouth_carving_menu
 
         "不看了":
             jump mouth_wall
+
+
+# ---------- 篝火 ----------
+# 先行者留下的营地：翻火堆、翻包裹、判断身份、判断去向。绷带不在这里, 在进去的那个人身上。
+# 木材用途：1 份点火把（systems/light.rpy）, 2 份添柴休息（systems/rest.rpy）。
+# 这一节的文字都是占位草案, 待润色。
+
+label mouth_camp:
+    if "mouth.camp.seen" not in visited:
+        $ visited.add("mouth.camp.seen")
+        "火焰看起来早已烧尽，不过似乎还有能用的柴火。在篝火的旁边，是一根手杖。手杖插入了松软的土地，一个捆好的包裹倚靠在手杖上，将手杖带着倾斜。"
+
+    "你蹲在篝火旁。{nw}"
+
+label mouth_camp_menu:
+    $ tag_investigation = check_tag("investigation", 12)
+    $ tag_survival = check_tag("survival", 12)
+
+    menu:
+        "翻找火堆":
+            if "mouth.fire.searched" in visited:
+                "火堆里已经没什么能用的了。除非你只是单纯想在眼睛里撒点灰。"
+            else:
+                $ visited.add("mouth.fire.searched")
+                "你拨开灰，抽出几根没烧透的木柴。"
+                "还算干燥。这人生火的手艺还真不错，可惜人是不知道走哪去了。"
+                "物尽其用！"
+                $ gain_item("wood", 3)
+            jump mouth_camp_menu
+
+        # 拿走之后就不在这里了, 想看可以翻背包
+        "手杖" if "mouth.staff.taken" not in visited:
+            jump mouth_staff
+
+        "翻找包裹":
+            if "mouth.pack.searched" in visited:
+                "包裹已经被你翻空了。"
+            else:
+                # 手杖可能已经被拔走了
+                if "mouth.staff.taken" in visited:
+                    "你解开绳结。准备将包裹打开。"
+                else:
+                    "你解开绳结，将包裹和手杖分离。准备将包裹打开。"
+                # 选择留在同一页；不打开也没有后果, 以后还能回来
+                menu (keep_page=True):
+                    "这或许是别人留下的物资。伊斯平，你确定要这么干吗？"
+
+                    "打开它":
+                        $ visited.add("mouth.pack.searched")
+                        "里面有一包干粮，几件叠好的衣物，还有一些零碎。衣物的底下放着几枚通用钱币。"
+                        # 两次 gain_item 中间隔一句话, 否则第二条通知会盖掉第一条
+                        $ gain_item("rations")
+                        "赚大了！"
+                        $ gain_item("coins", 5)
+                        "翻别人的东西不太礼貌，不过，谁说这是“别人”的了？或者说，不看怎么知道？"
+
+                    "还是算了":
+                        if "mouth.staff.taken" in visited:
+                            "你把绳结重新系好，放回原处。"
+                        else:
+                            "你把绳结重新系好，让包裹靠回手杖上。"
+
+            jump mouth_camp_menu
+
+        # 翻过包裹才出现, 只能试一次
+        "看看这些东西能说明什么 [tag_investigation]" if "mouth.pack.searched" in visited and "mouth.pack.investigation_tried" not in visited:
+            $ visited.add("mouth.pack.investigation_tried")
+            call do_check("investigation", 12)
+            $ check = _return
+            if check["result"] == "success":
+                "皮带修补过很多次，衣物叠得整整齐齐。零碎里夹着一张纸，上面拓着几行字。你能看出来，笔画和石壁上的刻痕很像。"
+                "伊斯平，你觉得呢？"
+            elif check["result"] == "cost":
+                "皮带修补过很多次，衣物叠得整整齐齐。至少看得出这家伙经常出远门。"
+            else:
+                "几件旧衣物和一些零碎，扔在地上都没人要！"
+            jump mouth_camp_menu
+
+        # 只能试一次；余温不卡检定, 失败也能摸到
+        "查看灰烬和脚印 [tag_survival]" if "mouth.ash.survival_tried" not in visited:
+            $ visited.add("mouth.ash.survival_tried")
+            call do_check("survival", 12)
+            $ check = _return
+            if check["result"] == "success":
+                "你摸了摸灰烬，灰底下还有余温，最多是几个小时前的事。旁边有一排淡淡的黑色脚印，似乎向深处走去了。"
+
+                $ gain_clue("forerunner")
+            elif check["result"] == "cost":
+                "灰底下还有余温，大概也就是几个小时前的事情？"
+            else:
+                "你只摸到灰底下还有余温。"
+            jump mouth_camp_menu
+
+        "添柴休息（用掉 2 份木材）" if has_item("wood", 2):
+            $ lose_item("wood", 2)
+            "你把木柴架好，重新生起火，靠着石壁坐了下来。火光暖烘烘的。你甚至想就这么来一段。"
+            "还是算了罢。"
+            call short_rest
+            "歇了一阵，你觉得好多了。"
+            jump mouth_camp_menu
+
+        "先不看了":
+            jump mouth_menu
+
+
+# 手杖：篝火里的小类, 写法同石碑。只有描写, 不给线索和道具。待润色
+label mouth_staff:
+    "你站到手杖跟前。{nw}"
+
+label mouth_staff_menu:
+    menu:
+        "端详杖身":
+            if "mouth.staff.looked" in visited:
+                "一根饱经风霜的手杖，看样子它和它的主人都经历了很多。"
+            else:
+                $ visited.add("mouth.staff.looked")
+                "木头被手磨得发亮，握的地方甚至都凹下去一小段，正好能放下四根手指。杖头缠着褪色的布条，上面端包着铁，已经磨歪了，这样的设计，显然不是为了战斗。似乎是专门为了僧侣和朝圣者设计的手杖，让他们能在漫长的旅途中稳住脚步。"
+            jump mouth_staff_menu
+
+        # 拔出来就进背包, 回到篝火后“手杖”这一项不再出现。待润色
+        "试着把它拔出来":
+            $ visited.add("mouth.staff.taken")
+            "你握住杖身，往上一提，带来一些土，轻轻松松就出来了。"
+            "舒服。"
+            if "mouth.pack.searched" not in visited:
+                "靠在上面的包裹滑到了地上。"
+            "可惜，伊斯平，这又不是什么传说中的圣剑。"
+            $ gain_item("pilgrim_staff")
+            jump mouth_camp_menu
+
+        "先不看了":
+            jump mouth_camp
 
 
 # ---------- 离开：直接结束游戏 ----------
@@ -258,8 +456,8 @@ label mouth_leave:
         "真的要就这样离开吗？"
 
         "还真是":
-            "你在洞口站了很久, 最后还是转过身去。"
-            "也许有些传说, 就该一直只是传说。"
+            "你在洞口站了很久，最后还是转过身去。"
+            "也许有些传说，就该一直只是传说。"
             "【结局：未曾踏入】"
             return
 

@@ -3,10 +3,11 @@
 # 地图节点表：id -> 名字、在左栏里的坐标、点击后跳到的 label、相邻的节点。坐标见规格“山洞神殿的空间布局”。
 # 节点出不出现由 revealed 集合控制（state.rpy）；只能前往和当前节点相邻的节点。
 # links 两边都要写：A 连 B, B 也要连 A。
+# label 是走进来时的入口；hub 是人已经在这里、只想回到菜单时跳的地方（比如点完火把）。
 define MAP_NODES = {
-    "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "links": ["cave_path", "cave_top"]},
-    "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "links": ["cave_mouth"]},
-    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "links": ["cave_mouth"]},
+    "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "hub": "mouth_menu", "links": ["cave_path", "cave_top"]},
+    "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "hub": "top_menu", "links": ["cave_mouth"]},
+    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth"]},
 }
 
 # 菜单包装：右栏有菜单在等玩家选的时候, map_open 为 True, 地图节点才能点。
@@ -59,6 +60,30 @@ screen left_panel(choosing=False):
                     # 当前所在的地点一直高亮
                     selected current_node == nid
                     text_style "map_node_text"
+
+        # 黑暗时整张地图压暗。Solid 不接收点击, 节点照样能点。放在最后才能盖住节点
+        if not torch_lit:
+            add Solid("#00000090")
+
+        # 光亮按钮：开场火把亮起时才出现（mouth_intro）。放在压暗层后面, 黑暗时才看得清。图标是占位
+        # 亮着点一下灭火把；黑着点一下花 1 份木材点火把。和地图节点一样, 只在菜单等选择时能点
+        if light_shown:
+            if torch_lit:
+                textbutton "{image=gui/icons/torch_lit.png}光亮":
+                    xpos 40
+                    ypos 24
+                    text_color "#e8c170"
+                    text_hover_color "#ffd76a"
+                    action Jump("put_out_torch")
+                    sensitive map_open and renpy.call_stack_depth() == 0
+            else:
+                textbutton "{image=gui/icons/torch_out.png}黑暗":
+                    xpos 40
+                    ypos 24
+                    text_color "#8a7a7a"
+                    text_hover_color "#ffd76a"
+                    action If(has_item("wood"), Jump("light_torch"), Notify("没有木材了"))
+                    sensitive map_open and renpy.call_stack_depth() == 0
 
 
 # 地图节点的文字颜色：

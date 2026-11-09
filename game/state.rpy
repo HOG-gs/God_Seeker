@@ -1,6 +1,8 @@
 default visited = set()      # 调查过的点
 default clues = []           # 拿到的线索
 default inventory = {}       # 背包里的道具：{道具 id: 数量}
+default torch_lit = False     # 火把亮着为 True；熄了就是黑暗。开场还没点, 到“火把照亮”那句才亮（systems/light.rpy）
+default light_shown = False   # 开场点亮火把后为 True, 状态栏才出现光亮图标
 default bag_unlocked = False # 拿到过第一件道具后为 True, 状态栏才出现“背包”
 default hp = HP_MAX          # 当前生命, 玩家看不到数字, 只看到伤势档位
 default inspiration = 3      # 3 灵感点数
