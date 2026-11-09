@@ -321,10 +321,10 @@ define gui.unscrollable = "hide"
 define config.history_length = 250
 
 ## 历史屏幕条目的高度，或设置为 None 以使高度变量自适应。
-define gui.history_height = 210
+define gui.history_height = None
 
 ## 在历史记录屏幕条目之间添加额外的空间。
-define gui.history_spacing = 0
+define gui.history_spacing = 16
 
 ## 所指定叙述角色的标签的坐标、宽度和对齐方式。
 define gui.history_name_xpos = 233

@@ -159,7 +159,7 @@ label do_check(skill, dc, can_reroll=True, partial=True):
             $ reroll_prompt = "差一点就成了。"
         else:
             $ reroll_prompt = "结果并不如意。"
-        menu:
+        menu (keep_page=True):
             "[reroll_prompt]"
 
             "花 1 点灵感, 再试一次（剩余 [inspiration] 点）":

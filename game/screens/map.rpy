@@ -4,9 +4,9 @@
 # 节点出不出现由 revealed 集合控制（state.rpy）；只能前往和当前节点相邻的节点。
 # links 两边都要写：A 连 B, B 也要连 A。
 define MAP_NODES = {
-    "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "cave_menu", "links": ["cave_path", "cave_top"]},
-    "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "cave_top",  "links": ["cave_mouth"]},
-    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "cave_path", "links": ["cave_mouth"]},
+    "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "links": ["cave_path", "cave_top"]},
+    "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "links": ["cave_mouth"]},
+    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "links": ["cave_mouth"]},
 }
 
 # 菜单包装：右栏有菜单在等玩家选的时候, map_open 为 True, 地图节点才能点。
@@ -14,12 +14,27 @@ define MAP_NODES = {
 # 读旁白、看检定结果时没有菜单, 地图自然锁着。
 init -1 python:
     def map_menu(items):
+        args, kwargs = renpy.get_menu_args()
+        keep_page = kwargs.pop("keep_page", False)
         store.map_open = True
         try:
-            return nvl_menu(items)
+            rv = nvl_menu(items)
         finally:
             # 玩家选了选项, 或者点了地图节点跳走, 都会走到这里把开关关掉
             store.map_open = False
+
+        # 走到这里说明玩家正常选了选项（点地图节点会直接跳走, 到不了这里）
+        # 把选中的选项写进历史。说明文字那一项的 action 是 None, 要跳过
+        for label, action in items:
+            if action is not None and action.value == rv:
+                # 历史界面不替换 [变量], 所以写入前先换好
+                narrator.add_history("nvl", None, "◆ " + renpy.substitute(label))
+                break
+
+        if keep_page != True:
+            nvl_clear()
+
+        return rv
 
 # 左栏：现在是占位, 以后在这里画地区地图
 screen left_panel(choosing=False):
@@ -39,10 +54,10 @@ screen left_panel(choosing=False):
                 textbutton node["name"]:
                     pos node["pos"]
                     anchor (0.5, 0.5)
-                    action If(choosing, Return(nid), [Function(nvl_clear), SetVariable("current_node", nid), SetVariable("current_place", node["name"]), Jump(node["label"])])
+                    action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
                     sensitive choosing or (map_open and renpy.call_stack_depth() == 0 and nid in MAP_NODES[current_node]["links"])
                     # 当前所在的地点一直高亮
-                    selected current_place == node["name"]
+                    selected current_node == nid
                     text_style "map_node_text"
 
 

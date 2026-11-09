@@ -86,7 +86,7 @@ label battle_round:
     $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"])
 
 label battle_menu:
-    menu:
+    menu (keep_page=True):
         "攻击 [tag_attack]" if ap >= 1:
             $ ap -= 1
             call battle_attack
@@ -194,7 +194,7 @@ label battle_attack(strong = False):
 label battle_react(damage):
     $ react_dc = 10 + ENEMIES[enemy_id]["attack"]
 
-    menu:
+    menu (keep_page=True):
         "伊斯平，你将如何应对？"
 
         "格挡":
@@ -231,7 +231,7 @@ label battle_talk:
     return _return
 
 label bones_talk:
-    menu:
+    menu (keep_page=True):
         "注意你的言辞，伊斯平。"
 
         "闲聊":

@@ -20,6 +20,7 @@ define ITEMS = {
 init python:
     def gain_item(iid, count=1):
         inventory[iid] = inventory.get(iid, 0) + count
+        store.bag_unlocked = True
         renpy.notify("获得了：" + ITEMS[iid]["title"] + " ×" + str(count))
 
     # count 是“至少要有几个”, 比如生火要两份木材就写 has_item("wood", 2)

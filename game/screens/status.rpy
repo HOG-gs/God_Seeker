@@ -44,8 +44,15 @@ screen status_bar():
             # 剩几点画几个实心, 用掉的画空心
             text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170"
 
-            textbutton "背包" action Show("bag")
-            textbutton "笔记" action Show("notebook")
+            # 按钮渐进出现：拿到第一件道具才有背包，拿到第一条线索才有笔记本。
+            # 背包用单独的开关, 道具用完了按钮也不会再消失；线索不会失去, 直接看 clues
+            if bag_unlocked:
+                textbutton "背包" action Show("bag")
+            if clues:
+                textbutton "笔记" action Show("notebook")
+            # 只在开发模式下出现
+            if config.developer:
+                textbutton "调试" action Show("debug_menu")
 
     # 状态栏底部一条暗金细线, 和右栏正文分开
     add Solid("#3a3226") xpos 960 ypos 72 xsize 960 ysize 3
