@@ -7,7 +7,8 @@
 define MAP_NODES = {
     "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "hub": "mouth_menu", "links": ["cave_path", "cave_top"]},
     "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "hub": "top_menu", "links": ["cave_mouth"]},
-    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth"]},
+    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth", "cave_hall"]},
+    "cave_hall":  {"name": "外厅",     "pos": (480, 540), "label": "hall_enter", "hub": "hall_menu", "links": ["cave_path"]},
 }
 
 # 菜单包装：右栏有菜单在等玩家选的时候, map_open 为 True, 地图节点才能点。

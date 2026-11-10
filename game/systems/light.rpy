@@ -28,7 +28,7 @@ label light_torch:
     "你拉开了与黑暗的距离。"
     jump expression MAP_NODES[current_node]["hub"]
 
-# 自己灭火把, 然后回到当前地点。再点要花 1 份木材。待润色
+# 自己灭火把, 然后回到当前地点。再点要花 1 份木材。
 # 用法：点左栏的“光亮”按钮（left_panel）。
 # 读写：torch_lit
 label put_out_torch:

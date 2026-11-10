@@ -1,6 +1,6 @@
 # 洞穴通道：蝙蝠、唱歌、四种走法。
 # 地图节点：cave_path，入口 label：path_enter。
-# 通向：外厅（未完成，path_end 暂时结束游戏）；也能退回洞穴口（mouth_menu）。
+# 通向：外厅（hall_enter）；也能退回洞穴口（mouth_menu）。
 # 写的 visited 标记：path.passed、path.bats.disturbed、path.sing.tried
 # 写的变量：bones_state、bones_first、path_sing_count、hp、torch_lit
 # 给出的线索：left_echo
@@ -17,7 +17,6 @@ label path_enter:
         if torch_lit:
             "蝙蝠在通道里乱飞，翅膀不停擦过你的火把，挡住了去路。"
         else:
-            # 待润色
             "你什么也看不见，只听到蝙蝠在黑暗里乱飞，翅膀不时擦过你的脸。"
     elif torch_lit:
         "你向着洞穴深处望去，一片漆黑。火光照到头顶，密密麻麻的蝙蝠倒挂在石缝里，缩着不敢靠近。"
@@ -60,7 +59,6 @@ label path_enter:
             if torch_lit:
                 "蝙蝠群追着你的火光，你们一同涌向深处。"
             else:
-                # 待润色
                 "蝙蝠群在黑暗里裹着你，你们一同涌向深处。"
             $ bones_state = "awake"
             jump path_end
@@ -157,5 +155,5 @@ label path_sing_end:
 label path_end:
     $ visited.add("path.passed")
     "你深吸一口气，走了进去。"
-    "（未完待续：外厅）"
-    return
+    $ enter_location("cave_hall")
+    jump hall_enter

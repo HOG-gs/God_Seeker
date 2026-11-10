@@ -58,16 +58,30 @@ init python:
             if enemy_hp >= floor:
                 return name
 
-label battle(eid):
+# 用法：call battle("tainted_bones")
+# 参数：eid 敌人 id；enemy_first 敌人先手（你这回合来不及应对）；
+#       free_round 你先完整动一回合，它这回合不行动；start_hp 起始生命，不填就是表里的值
+# 返回：_return = "win" / "lose" / "pacified"。所有结局都经过 battle_end（收回激励之语给的临时灵感）。
+# 登场的文字写在场景里, 这里不写（每个敌人、每种开局都不一样）。
+label battle(eid, enemy_first=False, free_round=False, start_hp=None):
     $ enemy_id = eid
-    $ enemy_hp = ENEMIES[eid]["hp"]
+    $ enemy_hp = ENEMIES[eid]["hp"] if start_hp is None else start_hp
     $ ap_carry = 0
     $ enemy_disadv = False
     $ enemy_block_down = 0
     $ enemy_stunned = False
     $ enemy_hesitant = False
+    $ enemy_skip = free_round
+    $ enemy_mocked = False
+    $ battle_temp_insp = 0
     $ talk_used = set()
-    "黑色的诡谲雾气包裹了枯骨，它站起……"
+    if enemy_first:
+        # 敌人先动：没有行动点, 所以这一下来不及应对
+        $ ap = 0
+        $ enemy_intent = renpy.random.choice(list(ENEMIES[enemy_id]["intents"].keys()))
+        $ intent_text = ENEMIES[enemy_id]["intents"][enemy_intent]["text"]
+        "[intent_text]"
+        jump battle_enemy_phase
 
 label battle_round:
     nvl clear
@@ -110,7 +124,11 @@ label battle_menu:
             call battle_talk
             # 话题可以直接结束冲突, 比如念出祷文
             if _return == "pacified":
-                return "pacified"
+                $ battle_result = "pacified"
+                jump battle_end
+            # 恶言相向可能直接把它打倒, 交给敌人回合开头判定胜利
+            if enemy_hp <= 0:
+                jump battle_enemy_phase
             if ap >= 1:
                 jump battle_menu
 
@@ -118,7 +136,6 @@ label battle_menu:
             nvl clear
             $ enemy_name = ENEMIES[enemy_id]["name"]
             "[enemy_name]"
-            # 待润色：防御姿态的描写, 占位草案
             if enemy_block_down == 0:
                 "它的手臂抬在身前，普通攻击很可能被挡开。"
             else:
@@ -126,17 +143,26 @@ label battle_menu:
             "[intent_text]"
             jump battle_menu
 
+        # 逃跑：新概念，第一个实例由你来写（规则见外厅草稿：逃回通道，残骨保持醒着）
+
+# 敌人回合：先手时从这里开始
+label battle_enemy_phase:
     if enemy_hp <= 0:
         "它被击倒了，邪恶的气息逐渐消散。"
-        return "win"
+        $ battle_result = "win"
+        jump battle_end
     if enemy_stunned:
         $ enemy_stunned = False
         "它撞空后还没稳住身形，这回合没有动作。"
         jump battle_round
+    if enemy_skip:
+        $ enemy_skip = False
+        "它还没站稳，这回合还不能行动。"
+        "抓住机会，伊斯平。"
+        jump battle_round
     if enemy_hesitant:
         $ enemy_hesitant = False
-        # 待润色：迟疑的描写, 占位草案
-        "它迟疑着，这回合没有出手。"
+        "它迟疑着，这回合并没有出手。"
         jump battle_round
 
     # 敌人回合：目前只会打击。敌人掷骰不走 do_check, 那是玩家的检定流程
@@ -145,6 +171,10 @@ label battle_menu:
     if enemy_disadv:
         $ enemy_roll = min(enemy_roll, renpy.random.randint(1, 20))
         $ enemy_disadv = False
+    # 恶言相向：下一次攻击 -1d4
+    if enemy_mocked:
+        $ enemy_roll -= renpy.random.randint(1, 4)
+        $ enemy_mocked = False
     $ enemy_roll += ENEMIES[enemy_id]["attack"]
 
     $ intent = ENEMIES[enemy_id]["intents"][enemy_intent]
@@ -169,11 +199,19 @@ label battle_menu:
             "当心，伊斯平！"
             if hp <= 0:
                 "你眼前一黑，倒了下去。"
-                return "lose"
+                $ battle_result = "lose"
+                jump battle_end
     else:
         "[miss_text]"
 
     jump battle_round
+
+# 战斗结束：激励之语给的灵感只在这场战斗里有效, 没用掉的收回
+label battle_end:
+    if battle_temp_insp > 0:
+        $ inspiration = max(inspiration - battle_temp_insp, 0)
+        $ battle_temp_insp = 0
+    return battle_result
 
 label battle_attack(strong = False):
     call do_check("athletics", ENEMIES[enemy_id]["ac"], partial=False, sight=True)
@@ -223,11 +261,53 @@ label battle_react(damage):
 
     return damage
 
+# 说话：花 1 点行动点, 不结束回合。可以交谈（敌人的话题）或者唱歌语；“算了”退回行动点
 label battle_talk:
     $ ap -= 1
-    call expression ENEMIES[enemy_id]["talk_label"]
-    # 不写 _return 的话, 这里的 return 会把话题的结果清成 None
-    return _return
+    menu (keep_page=True):
+        "说点什么，还是来一段？"
+
+        "交谈":
+            call expression ENEMIES[enemy_id]["talk_label"]
+            # 不写 _return 的话, 这里的 return 会把话题的结果清成 None
+            return _return
+
+        "歌语":
+            call battle_song
+            return _return
+
+        "算了":
+            $ ap += 1
+            return None
+
+# 歌语。
+# 恶言相向：敌人做一次 d20 豁免, 难度 12（具体用哪项属性以后再定）；没过就受 1d4 伤害, 下一次攻击 -1d4。
+# 激励之语：灵感 +1, 只在这场战斗里有效, 战斗结束时没用掉的收回（battle_end）。
+label battle_song:
+    menu (keep_page=True):
+        "来一段？"
+
+        "恶言相向":
+            "你扯着嗓子唱了一段难听得要死的小调。"
+            "人神共愤！"
+            $ enemy_save = renpy.random.randint(1, 20)
+            if enemy_save >= 12:
+                "它对你的歌声毫无反应。"
+            else:
+                $ old_stage = enemy_stage()
+                $ enemy_hp -= renpy.random.randint(1, 4)
+                $ enemy_mocked = True
+                "它的骨架一阵发颤，动作也乱了几分。"
+                $ new_stage = enemy_stage()
+                if new_stage != old_stage and enemy_hp > 0:
+                    "它现在看起来：[new_stage]"
+
+        "激励之语":
+            $ inspiration += 1
+            $ battle_temp_insp += 1
+            "你给自己哼了两句打气的调子，脑子一下清醒了不少。"
+
+    return None
 
 label bones_talk:
     menu (keep_page=True):

@@ -13,7 +13,7 @@ default revealed = {"cave_mouth"} #地图上的第二个节点
 default enemy_id = None # 对应敌方单位
 default enemy_hp = 0 # 对应敌方生命值
 default path_sing_count = 0 # 洞穴通道唱成功了几次
-default bones_state = "dormant" # 外厅残骨："dormant" 跪着, "awake" 已经醒了
+default bones_state = "dormant" # 外厅残骨："dormant" 是骨堆, "awake" 醒了, "pacified" 被祷文劝回去, "destroyed" 被打碎
 default bones_first = False # 残骨醒着时, 进外厅是不是它先手
 default ap = 0
 default ap_carry = 0
@@ -22,6 +22,12 @@ default enemy_block_down = 0
 default enemy_intent = None
 default enemy_stunned = False
 default enemy_hesitant = False
+default enemy_skip = False # 你先动一回合时, 敌人这回合不行动
+default enemy_mocked = False # 被恶言相向打中, 下一次攻击 -1d4
+default battle_temp_insp = 0 # 激励之语给的、这场战斗里还没用掉的灵感
+default battle_result = None # 这场战斗的结果, battle_end 返回它
 default talk_used = set() # 这场冲突里用过的一次性话题
+default hall_answers = {} # 外厅推理问卷的答案：{题目 id: 答案 id}，每次进问卷都清空
+
 
 

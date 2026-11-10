@@ -138,6 +138,13 @@ init python:
             return "几近漆黑"
     
     # sight：这次要不要用眼睛, 含义见 systems/light.rpy
+    # 被动检定：不掷骰, 10 + 调整值对比难度；要用眼睛又在黑暗里时减 5（5e 的劣势）
+    def passive_check(skill, dc, sight=None):
+        score = 10 + skill_mod(skill)
+        if dark_penalty(skill, sight):
+            score -= 5
+        return score >= dc
+
     def check_tag(skill, dc, sight=None):
         name, color = SKILL_INFO[skill]
         risk = risk_label(skill, dc, dis=dark_penalty(skill, sight))
@@ -167,6 +174,9 @@ label do_check(skill, dc, can_reroll=True, partial=True, sight=None):
 
             "花 1 点灵感，再试一次（剩余 [inspiration] 点）":
                 $ inspiration -= 1
+                # 先用掉激励之语给的临时灵感（只在战斗里会有）
+                if battle_temp_insp > 0:
+                    $ battle_temp_insp -= 1
                 $ check_roll = roll_check(skill, dc, dis=check_dis)
                 if not partial and check_roll["result"] == "cost":
                     $ check_roll["result"] = "fail"

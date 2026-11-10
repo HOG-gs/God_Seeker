@@ -5,7 +5,6 @@
 # 读写的变量：inspiration、inventory（壁龛供奉）
 # 给出的线索：pilgrim_path
 # 给出的道具：wood
-# 这一节的文字都是占位草案, 待润色。
 
 label top_enter:
     if "top.seen" not in visited:
@@ -30,14 +29,15 @@ label top_menu:
                 "特地凿在这么高的地方，这当初的人还真是虔诚。"
             jump top_menu
 
-        # 翻过壁龛才出现。从背包里选一件放进去；效果只有古旧的钱币。待润色
+        # 翻过壁龛才出现。从背包里选一件放进去；效果只有古旧的钱币。
         "在壁龛里放点什么" if "top.niche.searched" in visited and inventory:
             call screen bag(pick=True)
             $ picked = _return
             if picked is None:
-                "你想了想，又把背包合上了。"
+                "你想了想，还是把背包合上了。"
             elif picked != "old_coins":
-                "你把它放进壁龛，等了一会儿。但是什么也没有发生。你又把它拿了回来。"
+                "你把它放进壁龛，等了一会儿。但是什么也没有发生。"
+                "啧。"
                 "好好想想，伊斯平。"
             elif inspiration >= INSPIRATION_MAX:
                 "你拿着钱币比划了一下，又收了回去。"
