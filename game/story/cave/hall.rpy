@@ -5,7 +5,7 @@
 #   hall.prayer.perception_tried / investigation_tried，hall.pack.searched，hall.dagger.taken，hall.deduced
 # 读写的变量：bones_state、bones_first、torch_lit、hp
 # 给出的线索：prayer_second、pilgrim_notes、hall_deduction、skeleton
-# 给出的道具：bandage、dagger
+# 给出的道具：bandage、dagger、bone_key（打碎残骨，或劝回去之后砸碎骨堆）
 # 骨堆触发冲突的三种方式：上去翻翻（残骨先手）、凑近仔细看看（察觉成功时你先动一回合）、
 #   冲上去砸碎骨堆（残骨残血登场）。残骨醒着进来时一进门就开打。
 # 待你来写（新概念）：推理问卷 hall_deduce、战斗里的逃跑。
@@ -163,18 +163,23 @@ label hall_bones_pacified:
 
         "砸碎骨堆" if "hall.bones.smashed" not in visited:
             $ visited.add("hall.bones.smashed")
-            "你把骨堆砸得粉碎。什么也没有发生。"
+            "你把骨堆砸得粉碎。"
+            # 劝回去之后再砸碎, 也能拿到钥匙（打碎它的那条路在 hall_after_battle）
+            "碎骨里露出一把钥匙。"
+            $ gain_item("bone_key")
             jump hall_menu
 
         "先不看了":
             jump hall_menu
 
-# 战斗之后：赢了打碎，劝回去就跪着。败北的场景还没设计
+# 战斗之后：赢了打碎（掉出钥匙），劝回去就跪着。输了在 hall_fight 里重打
 label hall_after_battle:
     if _return == "win":
         $ bones_state = "destroyed"
         "今天真是活久见了，就连骨头都能站起来打人，我真得记下来。"
         $ gain_clue("skeleton")
+        "散落的碎骨里，有什么东西闪了一下。是一把钥匙。"
+        $ gain_item("bone_key")
     elif _return == "pacified":
         $ bones_state = "pacified"
     jump hall_menu
