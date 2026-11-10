@@ -3,6 +3,10 @@ define ABILITIES = {"Str": 14, "Dex":10, "Con":12, "Int": 15, "Wis":10, "Cha": 1
 #Str: 身体的力量 Dex: 对于身体的掌控力, 敏捷 Con: 耐力与健康, 体质 Int: 逻辑推理和学习能力, 智力 Wis: 对于世界的了解, 经历, Cha: 表演, 社交, 魅力。
 #前三项属性为身体能力, 后三项属性为精神能力。
 
+# 力竭（5e 2024 简化）：每级所有检定 -2, 最多 3 级, 篝火短休去掉 1 级
+define EXHAUSTION_PENALTY = 2
+define EXHAUSTION_MAX = 3
+
 # 熟练加值：5e 1–4 级为 +2
 define PROFICIENCY = 2
 
@@ -79,7 +83,14 @@ init python:
         mod = ability_mod(ability)
         if proficient:
             mod += PROFICIENCY
+        # 力竭：每级所有检定 -2（预感、被动检定、战斗里的检定都算）
+        mod -= EXHAUSTION_PENALTY * exhaustion
         return mod
+
+    # 力竭 +n 级, 最多 EXHAUSTION_MAX 级。去掉力竭见篝火短休（systems/rest.rpy）
+    def gain_exhaustion(n=1):
+        store.exhaustion = min(exhaustion + n, EXHAUSTION_MAX)
+        renpy.notify("力竭 +" + str(n))
 
     def roll_check(skill, dc, adv=False, dis=False):
         die_1 = renpy.random.randint(1, 20)
@@ -155,9 +166,10 @@ init python:
 # 通用检定流程：掷骰；没完全成功时, 可以花 1 点灵感用同一项技能重掷一次。
 # 用法：call do_check("history", 12), 结果在 _return 里, 和 roll_check 的返回值一样。
 # 攀爬、紧急情况等不允许重掷的检定, 传 can_reroll=False, 或直接用 roll_check。
-# 不需要“勉强成功”的检定传 partial=False, 中间档会并入失败, 结果提示也显示失败。
+# 默认不保留“勉强成功”：中间档并入失败, 结果提示也显示失败。
+# 剧本里写了勉强成功的分支时才传 partial=True, 免得勉强成功被当成成功, 或者提示和剧情对不上。
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
-label do_check(skill, dc, can_reroll=True, partial=True, sight=None):
+label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
     $ check_dis = dark_penalty(skill, sight)
     $ check_roll = roll_check(skill, dc, dis=check_dis)
     if not partial and check_roll["result"] == "cost":

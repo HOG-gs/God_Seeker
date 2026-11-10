@@ -1,7 +1,7 @@
 # 短休（比喻, 不是 D&D 规则）：只做恢复。代价和文字由场景自己写。
 # 用法：call short_rest
-# 效果：伤势恢复一级, 灵感回满, 火把重新点燃
-# 读写：hp、inspiration、torch_lit
+# 效果：伤势恢复一级, 灵感回满, 火把重新点燃, 力竭去掉一级
+# 读写：hp、inspiration、torch_lit、exhaustion
 # 用休息推进故事是长期规划, 现在不做。
 
 init python:
@@ -17,6 +17,7 @@ init python:
 
 label short_rest:
     $ recover_injury()
+    $ exhaustion = max(exhaustion - 1, 0)
     $ inspiration = INSPIRATION_MAX
     $ torch_lit = True
     return

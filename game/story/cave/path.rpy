@@ -43,7 +43,7 @@ label path_enter:
             jump path_end
 
         "一股脑冲进去 [tag_athletics]" if "path.passed" not in visited and "path.bats.disturbed" in visited:
-            call do_check("athletics", 12, sight=True)
+            call do_check("athletics", 12, partial=False, sight=True)
             $ check = _return
 
             if check["result"] == "fail":
@@ -64,7 +64,7 @@ label path_enter:
             jump path_end
 
         "试着伏下身子，慢慢摸进去 [tag_stealth]" if "path.passed" not in visited and "path.bats.disturbed" in visited:
-            call do_check("stealth", 12)
+            call do_check("stealth", 12, partial=False)
             $ check = _return
             if check["result"] == "fail":
                 "伊斯平，小心！"
@@ -87,6 +87,24 @@ label path_enter:
 
         "继续往里走" if "path.passed" in visited:
             jump path_end
+
+        # 隐藏侧道：唱歌听出左边的回声才有。蝙蝠乱飞时也能推（草稿里选的 A）
+        "顺着回声去推左边的墙" if has_clue("left_echo") and "path.side.opened" not in visited:
+            $ visited.add("path.side.opened")
+            "你摸到左边的石壁上有一道笔直的缝。用肩膀一顶，一块石板嗡嗡地向里转开了。"
+            "后面是一条只容一人通过的窄道，弯弯曲曲地往上去了。"
+            "运气真好！"
+            $ enter_location("cave_side")
+            jump side_enter
+
+        "走进左边的侧道" if "path.side.opened" in visited:
+            $ enter_location("cave_side")
+            jump side_enter
+
+        # 不用地图的人也能回去；蝙蝠乱飞、还没走过时用上面那个“先不过去了”
+        "往回走，回到岩厅" if not ("path.passed" not in visited and "path.bats.disturbed" in visited):
+            $ enter_location("cave_mouth")
+            jump mouth_menu
 
 # 唱歌：成功就能接着唱, 失败或自己停下就结束；第一次成功时拿到线索。
 # 不管怎么结束, 蝙蝠都已经被歌声惊动了。

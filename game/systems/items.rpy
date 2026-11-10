@@ -48,6 +48,16 @@ init python:
         store.bag_unlocked = True
         renpy.notify("获得了：" + ITEMS[iid]["title"] + " ×" + str(count))
 
+    # 一次拿到好几样：只弹一条提示, 不然后一条会盖掉前一条。
+    # 用法：gain_items({"bandage": 1, "rations": 2})
+    def gain_items(items):
+        names = []
+        for iid, count in items.items():
+            inventory[iid] = inventory.get(iid, 0) + count
+            names.append(ITEMS[iid]["title"] + " ×" + str(count))
+        store.bag_unlocked = True
+        renpy.notify("获得了：" + "、".join(names))
+
     # count 是“至少要有几个”, 比如生火要两份木材就写 has_item("wood", 2)
     def has_item(iid, count=1):
         return inventory.get(iid, 0) >= count

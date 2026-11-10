@@ -40,6 +40,8 @@ screen debug_menu():
                 hbox:
                     spacing 36
                     textbutton "回满伤势和灵感" action [SetVariable("hp", HP_MAX), SetVariable("inspiration", INSPIRATION_MAX)]
+                    textbutton "力竭 +1" action Function(gain_exhaustion)
+                    textbutton "力竭清零" action SetVariable("exhaustion", 0)
                     textbutton "伤势 -3" action SetVariable("hp", hp - 3)
 
                 # ---------- 光亮 ----------

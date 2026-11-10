@@ -16,10 +16,13 @@ label top_enter:
 
 label top_menu:
     $ tag_perception = check_tag("perception", 12)
+    $ hub_niche = hub_text("top.niche")
+    $ hub_branches = hub_text("top.branches")
 
     menu:
 
-        "壁龛":
+        "[hub_niche]":
+            $ visited.add("top.niche.visited")
             if "top.niche.searched" in visited:
                 "壁龛里什么都没有了。"
                 "但是你好像能做点什么……"
@@ -31,7 +34,7 @@ label top_menu:
 
         # 翻过壁龛才出现。从背包里选一件放进去；效果只有古旧的钱币。
         "在壁龛里放点什么" if "top.niche.searched" in visited and inventory:
-            call screen bag(pick=True)
+            call screen belongings(pick=True, only="items")
             $ picked = _return
             if picked is None:
                 "你想了想，还是把背包合上了。"
@@ -49,7 +52,8 @@ label top_menu:
                 "这是什么戏法，开什么玩笑！"
             jump top_menu
 
-        "枯枝":
+        "[hub_branches]":
+            $ visited.add("top.branches.visited")
             if "top.branches.searched" in visited:
                 "只剩下一些一碰就碎的渣子。"
             else:
@@ -61,7 +65,7 @@ label top_menu:
         # 只能试一次；灵感重掷就是第二次机会
         "俯瞰岩厅 [tag_perception]" if "top.view.perception_tried" not in visited:
             $ visited.add("top.view.perception_tried")
-            call do_check("perception", 12)
+            call do_check("perception", 12, partial=False)
             $ check = _return
             if check["result"] == "success":
                 "你在下面的时候完全没发现，不过从这里看就很明显了。地面上有一道浅浅的磨痕，从洞口经过石碑，一直通向深处。"

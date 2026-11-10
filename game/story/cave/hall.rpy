@@ -55,7 +55,7 @@ label hall_enter:
 
     if "hall.seen" not in visited:
         $ visited.add("hall.seen")
-        "通道在这里豁然开阔。你的火光甚至够不到穹顶，只照出脚下一圈平整的石板。在你的右手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。入口左侧的墙根下，散着一小堆骨头。"
+        "通道在这里豁然开阔。你的火光甚至够不到穹顶，只照出脚下一圈平整的石板。在你的右手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。入口左侧的墙根下，散着一小堆骨头。正前方，一条通路没入了黑暗。"
 
     # 被动察觉：每次进来都判定, 直到察觉到为止。不掷骰, 有火把时 10 对 10 刚好通过, 黑暗时察觉不到
     if bones_state == "dormant" and "hall.bones.sensed" not in visited and passive_check("perception", 10):
@@ -67,30 +67,53 @@ label hall_menu:
         $ hall_title = "外厅里安静得只听得见火把的哔剥声。"
     else:
         $ hall_title = "外厅里安静得只听得见你自己的呼吸。"
+    $ hub_bones = hub_text("hall.bones")
+    $ hub_body = hub_text("hall.body")
+    $ hub_around = hub_text("hall.around")
+    $ hub_wall = hub_text("hall.wall")
+    $ hub_gap = hub_text("hall.gap")
+    $ hub_forward = hub_text("hall.forward")
 
     menu:
         "[hall_title]"
 
-        "骨堆" if bones_state in ("dormant", "pacified"):
+        "[hub_bones]" if bones_state in ("dormant", "pacified"):
             jump hall_bones
 
-        "那个人":
+        "[hub_body]":
             jump hall_body
 
-        "四周":
+        "[hub_around]":
             jump hall_around
 
         # 两种读法都试过、还没读出来时就不再出现
-        "石壁" if not has_clue("prayer_second") and not ("hall.prayer.perception_tried" in visited and "hall.prayer.investigation_tried" in visited):
+        "[hub_wall]" if not has_clue("prayer_second") and not ("hall.prayer.perception_tried" in visited and "hall.prayer.investigation_tried" in visited):
             jump hall_prayer
+
+        # 四处看看时看过“那道窄口”才出现；挤进去是坍塌通道（collapse.rpy）
+        "[hub_gap]" if "hall.clue.gap" in visited:
+            $ enter_location("cave_collapse")
+            jump collapse_enter
+
+        # 往里走到通路尽头才看到封印门, 地图上的封印门也是这时才出现（seal.rpy）
+        "[hub_forward]":
+            $ visited.add("hall.forward.visited")
+            $ enter_location("cave_seal")
+            jump seal_enter
 
         "我想我知道这里发生了什么" if hall_clue_count() >= 3 and "hall.deduced" not in visited:
             jump hall_deduce
+
+        # 不用地图的人也能回去
+        "往回走，回到洞穴通道":
+            $ enter_location("cave_path")
+            jump path_enter
 
 
 # ---------- 骨堆 ----------
 
 label hall_bones:
+    $ visited.add("hall.bones.visited")
     if bones_state == "pacified":
         jump hall_bones_pacified
     if "hall.deduced.bones" in visited:
@@ -182,10 +205,14 @@ label hall_after_battle:
         $ gain_item("bone_key")
     elif _return == "pacified":
         $ bones_state = "pacified"
+    elif _return == "flee":
+        "呼，几十年后，未来的伊斯平会感谢我的。"
+        $ enter_location("cave_path")
+        jump path_enter
     jump hall_menu
 
 # 和残骨打一场。暂定：输了就回到这场战斗开始时重打（生命和灵感都回到开打前），直到赢或劝回去。
-# 参数和 battle 一样；返回 "win" 或 "pacified"
+# 参数和 battle 一样；返回 "win"、"pacified" 或 "flee"（逃跑不重打，直接回外厅处理）
 label hall_fight(enemy_first=False, free_round=False, start_hp=None):
     $ hall_fight_hp = hp
     $ hall_fight_inspiration = inspiration
@@ -215,6 +242,7 @@ label hall_look(skill):
     return False
 
 label hall_body:
+    $ visited.add("hall.body.visited")
     if "hall.body.seen" in visited:
         "他还是那样趴着，头朝地，手伸向窄口。"
         "死不瞑目啊……"
@@ -283,6 +311,7 @@ label hall_body_menu:
 
 
 label hall_around:
+    $ visited.add("hall.around.visited")
     "你环顾四周。{nw}"
 
 label hall_around_menu:
@@ -339,6 +368,7 @@ label hall_around_menu:
 # 察觉、调查各试一次, 互不影响；读出来就给 prayer_second, 两个选项都不再出现。
 
 label hall_prayer:
+    $ visited.add("hall.wall.visited")
     if "hall.prayer.seen" not in visited:
         $ visited.add("hall.prayer.seen")
         "这面石壁上刻满了划痕。"
@@ -368,7 +398,7 @@ label hall_prayer_menu:
 
         "试着读出这些字 [tag_investigation]" if "hall.prayer.investigation_tried" not in visited:
             $ visited.add("hall.prayer.investigation_tried")
-            call do_check("investigation", 12)
+            call do_check("investigation", 12, partial=True)
             if _return["result"] == "success":
                 "你顺着笔画一个字一个字地拼下去，你意识到这些文字用的是和洞口那面墙一样的古体。"
                 "[PRAYER_2]"

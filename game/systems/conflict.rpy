@@ -143,7 +143,12 @@ label battle_menu:
             "[intent_text]"
             jump battle_menu
 
-        # 逃跑：新概念，第一个实例由你来写（规则见外厅草稿：逃回通道，残骨保持醒着）
+        "逃跑！":
+            "该使用必胜法了，伊斯平！"
+            $ battle_result = "flee"
+            jump battle_end
+
+
 
 # 敌人回合：先手时从这里开始
 label battle_enemy_phase:
@@ -307,6 +312,10 @@ label battle_song:
             $ battle_temp_insp += 1
             "你给自己哼了两句打气的调子，脑子一下清醒了不少。"
 
+        # 不唱了：退回“说话”花掉的行动点
+        "算了":
+            $ ap += 1
+
     return None
 
 label bones_talk:
@@ -320,7 +329,7 @@ label bones_talk:
 
         "尝试从笔记中找找有什么好说的":
             "你灵光一现，感觉笔记本中或许有点有用的。"
-            call screen notebook(pick=True)
+            call screen belongings(pick=True, tab="notes")
             $ picked = _return
 
             # 合上笔记什么也没说, 退回行动点
@@ -353,7 +362,11 @@ label bones_talk:
                     "它的动作慢了下来。"
             else:
 
-                "你念叨了几句笔记上的内容。它没有任何反应。"
+                "你随意念叨了几句笔记上的内容。它没有任何反应。"
                 "伊斯平，你真的以为随便乱选就有用？"
+
+        # 不说了：退回“说话”花掉的行动点
+        "算了":
+            $ ap += 1
 
     return

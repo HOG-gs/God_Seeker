@@ -38,6 +38,10 @@ screen status_bar():
             yalign 0.5
             spacing 48
 
+            # 力竭：有才显示
+            if exhaustion > 0:
+                text "力竭 [exhaustion]" color "#c08a4a"
+
             $ injury_text, injury_color = INJURY_INFO[injury_level(hp,HP_MAX)]
             text injury_text color injury_color
 
@@ -47,9 +51,9 @@ screen status_bar():
             # 按钮渐进出现：拿到第一件道具才有背包，拿到第一条线索才有笔记本。
             # 背包用单独的开关, 道具用完了按钮也不会再消失；线索不会失去, 直接看 clues
             if bag_unlocked:
-                textbutton "背包" action Show("bag")
+                textbutton "背包" action Show("belongings", tab="items")
             if clues:
-                textbutton "笔记" action Show("notebook")
+                textbutton "笔记" action Show("belongings", tab="notes")
             # 只在开发模式下出现
             if config.developer:
                 textbutton "调试" action Show("debug_menu")

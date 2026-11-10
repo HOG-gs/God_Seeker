@@ -7,14 +7,27 @@
 define MAP_NODES = {
     "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "hub": "mouth_menu", "links": ["cave_path", "cave_top"]},
     "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "hub": "top_menu", "links": ["cave_mouth"]},
-    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth", "cave_hall"]},
-    "cave_hall":  {"name": "外厅",     "pos": (480, 540), "label": "hall_enter", "hub": "hall_menu", "links": ["cave_path"]},
+    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth", "cave_hall", "cave_side"]},
+    "cave_hall":  {"name": "外厅",     "pos": (480, 540), "label": "hall_enter", "hub": "hall_menu", "links": ["cave_path", "cave_seal", "cave_collapse"]},
+    "cave_seal":  {"name": "封印门",   "pos": (480, 380), "label": "seal_enter", "hub": "seal_menu", "links": ["cave_hall"]},
+    "cave_collapse": {"name": "坍塌通道", "pos": (740, 540), "label": "collapse_enter", "hub": "collapse_menu", "links": ["cave_hall"]},
+    "cave_side":  {"name": "隐藏侧道", "pos": (220, 540), "label": "side_enter", "hub": "side_enter", "links": ["cave_path"]},
 }
 
 # 菜单包装：右栏有菜单在等玩家选的时候, map_open 为 True, 地图节点才能点。
 # 所有 menu: 语句最后都会调到这里（script.rpy 里 define menu = map_menu）, 所以不用在每个菜单前手动开关。
 # 读旁白、看检定结果时没有菜单, 地图自然锁着。
 init -1 python:
+    # 当前这个 menu 有没有写说明文字（菜单里第一行那种不带冒号的字）
+    def menu_has_caption():
+        node = renpy.game.script.lookup(renpy.game.context().current)
+        if not isinstance(node, renpy.ast.Menu):
+            return False
+        for label, condition, block in node.items:
+            if block is None and label:
+                return True
+        return False
+
     def map_menu(items):
         args, kwargs = renpy.get_menu_args()
         keep_page = kwargs.pop("keep_page", False)
@@ -35,6 +48,11 @@ init -1 python:
 
         if keep_page != True:
             nvl_clear()
+        elif menu_has_caption() and store.nvl_list:
+            # 不翻页的菜单（战斗里那种）：说明文字在 Ren'Py 里是菜单前的一句旁白,
+            # 选完会一直留在这一页上, 一层层子菜单叠下去会把选项挤到底下。
+            # 所以选完把它从这一页撤掉；历史里还在。
+            store.nvl_list.pop()
 
         return rv
 

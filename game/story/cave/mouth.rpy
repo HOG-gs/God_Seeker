@@ -35,22 +35,26 @@ label mouth_intro:
     with dissolve
 
     # 进洞后的总览：玩家能看到的东西都在这里提一句, 菜单里的大类和它一一对应。
-    "火把照亮了一片不大的岩厅。洞口立着一块半人高的石碑，碑脚积着苔藓。石壁上布满刻痕。地上有一堆熄灭的篝火，旁边插着一根手杖。头顶不时传来翅膀扑动的声音，水珠一滴一滴落下。再往前，通道没入一片你的火光照不到的黑暗。"
+    "火把照亮了一片不大的岩厅。洞口立着一块半人高的石碑，碑脚积着苔藓。石壁上布满刻痕。地上有一堆熄灭的篝火，旁边插着一根手杖。远处不时传来翅膀扑动的声音，水珠一滴一滴落下。再往前，通道没入一片你的火光照不到的黑暗。"
 
 # 每次调查完都回到这里, 所以总览描述不放在这个 label 里, 只说一句提示。
 label mouth_menu:
+    $ hub_stele = hub_text("mouth.stele")
+    $ hub_wall = hub_text("mouth.wall")
+    $ hub_camp = hub_text("mouth.camp")
+
     menu:
         "你要做什么？"
 
         # 大类一直显示, 玩家可以反复回来看；换地点直接点左边地图（菜单出现时地图才能点）
         # 翻页规则：选完自动翻页（见 map_menu）；同一个选项的结果文字在一页里累积
-        "石碑":
+        "[hub_stele]":
             jump mouth_stele
 
-        "石壁":
+        "[hub_wall]":
             jump mouth_wall
 
-        "篝火":
+        "[hub_camp]":
             jump mouth_camp
 
         "往洞穴深处走":
@@ -72,6 +76,7 @@ label mouth_menu:
 
 # 标题只在进来时说一次（{nw} 不用多点一下）；结果回到 _menu, 下面直接接选项, 不翻页。石壁、篝火、手杖同样
 label mouth_stele:
+    $ visited.add("mouth.stele.visited")
     "你走到石碑前。{nw}"
 
 label mouth_stele_menu:
@@ -117,7 +122,7 @@ label mouth_stele_symbol:
     menu:
         # 两个检定各管各的：历史读出称号, 宗教读出用途；各自成功或失败后消失
         "回想在哪里见过它 [tag_history]" if not has_clue("lightbearer_symbol") and "mouth.stele.history_failed" not in visited:
-            call do_check("history", 12)
+            call do_check("history", 12, partial=True)
             $ check = _return
             if check["result"] == "success":
                 "你想起了曾经读过的一本古籍残页，书上称它为“驭光者”。"
@@ -134,7 +139,7 @@ label mouth_stele_symbol:
             jump mouth_stele_menu
 
         "琢磨这块碑是做什么用的 [tag_religion]" if not has_clue("pilgrim_shrine") and "mouth.stele.religion_failed" not in visited:
-            call do_check("religion", 12, sight=True)
+            call do_check("religion", 12, sight=True, partial=True)
             $ check = _return
             if check["result"] == "success":
                 "图案刻的高度，正正好好是一个跪着的人抬头能看到的位置。似乎被用作进行某种仪式。"
@@ -156,6 +161,7 @@ label mouth_stele_symbol:
 # 刻痕, 以及顺着水痕发现平台、爬上洞顶。
 
 label mouth_wall:
+    $ visited.add("mouth.wall.visited")
     if "mouth.wall.seen" not in visited:
         $ visited.add("mouth.wall.seen")
         "石面粗糙潮湿，一道道水痕从高处淌下来。齐胸的高度刻满了划痕。"
@@ -197,7 +203,7 @@ label mouth_wall_menu:
 # 攀爬不能花灵感重掷。失败可以再试, 摔下来有一次特技机会不受伤。
 # 这里的伤最多扣到 1, 不会在冲突外倒下。
 label mouth_climb:
-    call do_check("athletics", 12, can_reroll=False, sight=True)
+    call do_check("athletics", 12, can_reroll=False, sight=True, partial=True)
     $ check = _return
     if check["result"] == "fail":
         "你爬到一半，突然脚下一滑，整个人往下掉。"
@@ -282,7 +288,7 @@ label mouth_carving_menu:
 
         "试着读出这些字 [tag_investigation]" if "mouth.carving.investigation_tried" not in visited:
             $ visited.add("mouth.carving.investigation_tried")
-            call do_check("investigation", 12)
+            call do_check("investigation", 12, partial=True)
             $ check = _return
             if check["result"] == "success":
                 if not has_clue("prayer_first"):
@@ -321,6 +327,7 @@ label mouth_carving_menu:
 # 木材用途：1 份点火把（systems/light.rpy）, 2 份添柴休息（systems/rest.rpy）。
 
 label mouth_camp:
+    $ visited.add("mouth.camp.visited")
     if "mouth.camp.seen" not in visited:
         $ visited.add("mouth.camp.seen")
         "火焰看起来早已烧尽，不过似乎还有能用的柴火。在篝火的旁边，是一根手杖。手杖插入了松软的土地，一个捆好的包裹倚靠在手杖上，将手杖带着倾斜。"
@@ -328,6 +335,7 @@ label mouth_camp:
     "你蹲在篝火旁。{nw}"
 
 label mouth_camp_menu:
+    $ hub_staff = hub_text("mouth.staff")
     $ tag_investigation = check_tag("investigation", 12)
     $ tag_survival = check_tag("survival", 12)
 
@@ -344,7 +352,7 @@ label mouth_camp_menu:
             jump mouth_camp_menu
 
         # 拿走之后就不在这里了, 想看可以翻背包
-        "手杖" if "mouth.staff.taken" not in visited:
+        "[hub_staff]" if "mouth.staff.taken" not in visited:
             jump mouth_staff
 
         "翻找包裹":
@@ -380,7 +388,7 @@ label mouth_camp_menu:
         # 翻过包裹才出现, 只能试一次
         "看看这些东西能说明什么 [tag_investigation]" if "mouth.pack.searched" in visited and "mouth.pack.investigation_tried" not in visited:
             $ visited.add("mouth.pack.investigation_tried")
-            call do_check("investigation", 12)
+            call do_check("investigation", 12, partial=True)
             $ check = _return
             if check["result"] == "success":
                 $ visited.add("mouth.pack.rubbing_seen")
@@ -395,7 +403,7 @@ label mouth_camp_menu:
         # 只能试一次；余温不卡检定, 失败也能摸到
         "查看灰烬和脚印 [tag_survival]" if "mouth.ash.survival_tried" not in visited:
             $ visited.add("mouth.ash.survival_tried")
-            call do_check("survival", 12)
+            call do_check("survival", 12, partial=True)
             $ check = _return
             if check["result"] == "success":
                 "你摸了摸灰烬，灰底下还有余温，最多是几个小时前的事。旁边有一排淡淡的黑色脚印，似乎向深处走去了。"
@@ -421,6 +429,7 @@ label mouth_camp_menu:
 
 # 手杖：篝火里的小类, 写法同石碑。只有描写, 不给线索和道具。
 label mouth_staff:
+    $ visited.add("mouth.staff.visited")
     "你站到手杖跟前。{nw}"
 
 label mouth_staff_menu:
