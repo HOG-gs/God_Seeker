@@ -51,6 +51,7 @@ label path_enter:
                 "你脚下一滑，肩膀重重撞在石壁上。"
                 # 冲突外的伤最多扣到 1, 不会在这里倒下
                 $ hp = max(hp - 3, 1)
+                $ play_sfx("map_hurt.mp3")
                 # 摔了一跤, 这导致之后的战斗处于后手
                 $ bones_first = True
             else:
@@ -91,15 +92,14 @@ label path_enter:
         # 隐藏侧道：唱歌听出左边的回声才有。蝙蝠乱飞时也能推（草稿里选的 A）
         "顺着回声去推左边的墙" if has_clue("left_echo") and "path.side.opened" not in visited:
             $ visited.add("path.side.opened")
+            $ play_sfx("door_open.mp3")
             "你摸到左边的石壁上有一道笔直的缝。用肩膀一顶，一块石板嗡嗡地向里转开了。"
             "后面是一条只容一人通过的窄道，弯弯曲曲地往上去了。"
             "运气真好！"
-            $ enter_location("cave_side")
-            jump side_enter
+            jump side_up
 
         "走进左边的侧道" if "path.side.opened" in visited:
-            $ enter_location("cave_side")
-            jump side_enter
+            jump side_up
 
         # 不用地图的人也能回去；蝙蝠乱飞、还没走过时用上面那个“先不过去了”
         "往回走，回到岩厅" if not ("path.passed" not in visited and "path.bats.disturbed" in visited):
@@ -111,6 +111,8 @@ label path_enter:
 #这里尝试加入吐槽视角，代表帕拉丁(版权原因)正在看着
 
 label path_sing:
+    # 唱歌时音乐停下：洞里只剩伊斯平的歌声（继续唱时再停一次也没关系）
+    $ music_hush()
     # 灵感重掷只留给第一次；后面失败了就唱到这里
     call do_check("performance", 12, can_reroll=path_sing_count == 0, partial=False)
     $ check = _return
@@ -152,6 +154,7 @@ label path_sing:
             nvl clear
 
 label path_sing_end:
+    $ play_sfx("bats.mp3")
     "头顶忽然炸开一阵翅膀拍打的声音，蝙蝠群惊飞起来，朝更深处涌去。"
     $ visited.add("path.bats.disturbed")
     if torch_lit:
@@ -168,6 +171,8 @@ label path_sing_end:
     if "path.passed" in visited and bones_state == "dormant":
         $ bones_state = "awake"
         "你听到深处传来一阵骨头碰撞的声响。"
+    # 唱完、蝙蝠闹完：洞穴曲慢慢回来
+    $ music_resume()
     jump path_enter
 
 label path_end:

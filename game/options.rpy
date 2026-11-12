@@ -178,6 +178,13 @@ init python:
     build.classify('CLAUDE*.md', None)
     build.classify('*.txt', None)
     build.classify('game/SourceHanSansLite.ttf', None)
+    build.classify('音效与音乐/**', None)
+    build.classify('project.json', None)
+    build.classify('game/saves/**', None)
+    build.classify('game/cache/**', None)
+
+    # 源码不进发行版：只带编译好的 .rpyc, 所以打包版里没有任何注释（也看不到源码）
+    build.classify('game/**.rpy', None)
 
     ## 若要封装文件，需将其列为“archive”。
 

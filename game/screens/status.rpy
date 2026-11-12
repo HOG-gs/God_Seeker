@@ -31,32 +31,36 @@ screen status_bar():
             xpos 40
             yalign 0.5
 
-        # 右边：伤势和灵感, 横着排
+        # 右边：伤势和灵感, 横着排。
+        # 东西多了（力竭、环位、调试都出现时）会压到左边的地点名, 所以这一排字号小一点、间距窄一点
         hbox:
             xalign 1.0
             xoffset -40
             yalign 0.5
-            spacing 48
+            spacing 28
 
             # 力竭：有才显示
             if exhaustion > 0:
-                text "力竭 [exhaustion]" color "#c08a4a"
+                text "力竭 [exhaustion]" color "#c08a4a" size 28
+
+            # 环位：学会过神术才显示。和灵感一样, 剩几个画几个实心, 用掉的画空心
+            if known_spells:
+                text "环位 " + "●" * spell_slots + "○" * (SPELL_SLOTS_MAX - spell_slots) color "#e8c170" size 28
 
             $ injury_text, injury_color = INJURY_INFO[injury_level(hp,HP_MAX)]
-            text injury_text color injury_color
+            text injury_text color injury_color size 28
 
             # 剩几点画几个实心, 用掉的画空心
-            text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170"
+            text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170" size 28
 
-            # 按钮渐进出现：拿到第一件道具才有背包，拿到第一条线索才有笔记本。
-            # 背包用单独的开关, 道具用完了按钮也不会再消失；线索不会失去, 直接看 clues
-            if bag_unlocked:
-                textbutton "背包" action Show("belongings", tab="items")
-            if clues:
-                textbutton "笔记" action Show("belongings", tab="notes")
+            # 随身物品：道具、笔记、咒文合在一个按钮里。拿到第一件道具或第一条线索才出现。
+            # 背包用单独的开关, 道具用完了按钮也不会再消失；线索不会失去, 直接看 clues。
+            # 有道具就先停在道具页, 只有线索时停在笔记页
+            if bag_unlocked or clues:
+                textbutton "随身物品" action Show("belongings", tab="items" if bag_unlocked else "notes") text_size 28
             # 只在开发模式下出现
             if config.developer:
-                textbutton "调试" action Show("debug_menu")
+                textbutton "调试" action Show("debug_menu") text_size 28
 
     # 状态栏底部一条暗金细线, 和右栏正文分开
     add Solid("#3a3226") xpos 960 ypos 72 xsize 960 ysize 3

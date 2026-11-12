@@ -170,7 +170,8 @@ init python:
 # 剧本里写了勉强成功的分支时才传 partial=True, 免得勉强成功被当成成功, 或者提示和剧情对不上。
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
 label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
-    $ check_dis = dark_penalty(skill, sight)
+    # 劣势：黑暗里看不清, 或者被恐惧之容吓住了（史东战）
+    $ check_dis = dark_penalty(skill, sight) or player_feared
     $ check_roll = roll_check(skill, dc, dis=check_dis)
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
@@ -185,6 +186,7 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
             "[reroll_prompt]"
 
             "花 1 点灵感，再试一次（剩余 [inspiration] 点）":
+                $ play_sfx("inspiration.mp3")
                 $ inspiration -= 1
                 # 先用掉激励之语给的临时灵感（只在战斗里会有）
                 if battle_temp_insp > 0:
@@ -209,5 +211,8 @@ label check_result(skill, check):
     $ result_text, result_color = ROLL_INFO[result_key]
     $ skill_name = SKILL_INFO[skill][0]
     $ line = "{image=gui/icons/dice.png}[" + skill_name + "] {color=" + result_color + "}" + result_text + "{/color}"
+    # 骰子声只在战斗外响：战斗里检定太频繁
+    if not in_battle:
+        $ play_sfx("dice.mp3")
     "[line]"
     return

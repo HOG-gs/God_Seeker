@@ -3,6 +3,9 @@
 !/game/
 !/.gitignore
 
+# 音乐和音效不进仓库：素材的规约多半不允许把原始文件再分发（打包进游戏里没问题）
+/game/audio/
+
 # Directories that Ren'Py changes files in.
 /game/saves
 /game/cache

@@ -1,6 +1,11 @@
 # 道具表：id -> 名字、描述, 以及可选的 text（道具上写着的原文, 背包里单独显示）。写法仿照 CLUES。
 # 道具可以堆叠：inventory 是 {道具 id: 数量} 的字典（state.rpy）, 数量变成 0 就把这一项删掉。
 define ITEMS = {
+    # 开场就带着（mouth_intro）。侧殿学会初光时第一次发光, 之后是施法媒介
+    "pendant": {
+        "title": "白金吊坠",
+        "desc": "一个白金吊坠，中心空洞，外环有一圈看不懂的刻痕。",
+    },
 
     "bandage": {
         "title": "绷带",
@@ -10,30 +15,48 @@ define ITEMS = {
         "title": "木材",
         "desc": "几根还算干燥的木柴，差不多也够了。",
     },
-    # 还没有用途, 先占位
+    # 篝火休息时吃一份, 才能治伤、缓解力竭、回环位（mouth.rpy 的添柴休息）
     "rations": {
         "title": "干粮",
         "desc": "硬得能当石头使的面饼和几条肉干。别人的，但现在是你的了。",
     },
-    # 还没有用途, 先占位
+    # 先行者的包裹里。还没有用途
     "coins": {
         "title": "通用钱币",
         "desc": "去哪都需要它！越多越好！",
     },
-    # 还没有用途, 先占位。
+    # 篝火旁拔出来的手杖。用途：撬开封印门（seal.rpy）
     "pilgrim_staff": {
         "title": "手杖",
         "desc": "一根被磨得发亮的手杖，杖头缠着褪色的布条，看样子不是为了打斗而设计，而是专门为了僧侣和朝圣者设计的手杖。",
     },
-    # 外厅尸体腰间。先占位, 还没有用途。
+    # 外厅尸体腰间。还没有用途
     "dagger": {
         "title": "匕首",
         "desc": "一把旧匕首，连着皮鞘。刃口保养得不错，可惜再也没有出鞘的机会了。",
     },
-    # 残骨身上的钥匙。用途：封印门（M3）
+    # 残骨身上的钥匙。用途：打开封印门（seal.rpy）
     "bone_key": {
         "title": "钥匙",
         "desc": "一把从碎骨里捡出来的旧钥匙，沉甸甸的，齿口磨得很圆。",
+    },
+    # 墓室供龛的陪葬品（tomb.rpy）。还没有用途, 正篇里当第一桶金
+    "silver_chalice": {
+        "title": "银圣杯",
+        "desc": "一只发黑的银杯，杯沿镶着几颗小宝石。擦一擦应该还能卖个好价钱。但是这可是古代的宝贝！",
+    },
+    "ancient_gold": {
+        "title": "古金币",
+        "desc": "金子就是金子啊，造型什么的没关系！",
+    },
+    "crown_ring": {
+        "title": "王冠金戒指",
+        "desc": "一枚刻着王冠的金戒指，内圈磨得很光滑。小心，不要随便把戒指戴在手上！",
+    },
+    # 史东的巨剑：安息结局他交给你, 击倒结局你可以从地上拿。还没有用途
+    "stone_greatsword": {
+        "title": "史东的家传巨剑",
+        "desc": "一柄沉重的巨剑，剑格上刻着的纹章已经看不清。黑暗褪去以后，剑身干净得像新的一样。传说中，此剑的剑刃永远不会磨损。",
     },
     "old_coins": {
     "title": "古旧的钱币",
@@ -42,10 +65,21 @@ define ITEMS = {
 }
 
 
+# 拿到时放硬币声的道具（钱和陪葬品）；其他道具放布袋声
+define COIN_ITEMS = {"old_coins", "coins", "ancient_gold", "silver_chalice", "crown_ring"}
+
 init python:
+    # 拿到道具的声音：里面有一样是钱或陪葬品就放硬币声, 否则放布袋声
+    def item_sfx(iids):
+        for iid in iids:
+            if iid in COIN_ITEMS:
+                return "coins.mp3"
+        return "item.mp3"
+
     def gain_item(iid, count=1):
         inventory[iid] = inventory.get(iid, 0) + count
         store.bag_unlocked = True
+        play_sfx(item_sfx([iid]))
         renpy.notify("获得了：" + ITEMS[iid]["title"] + " ×" + str(count))
 
     # 一次拿到好几样：只弹一条提示, 不然后一条会盖掉前一条。
@@ -56,6 +90,7 @@ init python:
             inventory[iid] = inventory.get(iid, 0) + count
             names.append(ITEMS[iid]["title"] + " ×" + str(count))
         store.bag_unlocked = True
+        play_sfx(item_sfx(items))
         renpy.notify("获得了：" + "、".join(names))
 
     # count 是“至少要有几个”, 比如生火要两份木材就写 has_item("wood", 2)

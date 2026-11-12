@@ -28,6 +28,8 @@ style gui_text:
 
 style button:
     properties gui.button_properties("button")
+    # 点任何按钮的声音：选项、随身物品、地图、主菜单都从这里继承（systems/audio.rpy 的说明）
+    activate_sound "audio/sfx/click.ogg"
 
 style button_text is gui_text:
     properties gui.text_properties("button")

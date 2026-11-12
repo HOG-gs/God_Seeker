@@ -7,13 +7,17 @@
 #   mouth.staff.looked / taken，mouth.water.perception_tried / traced
 # 读写的变量：torch_lit、light_shown、inspiration、hp
 # 给出的线索：lightbearer_symbol、pilgrim_shrine、prayer_first、prayer_lightbearer、forerunner
-# 给出的道具：old_coins、wood、rations、coins、pilgrim_staff
+# 给出的道具：pendant（开场就有）、old_coins、wood、rations、coins、pilgrim_staff
 
 label mouth_intro:
     scene black
 
     "洞口灌出的风又湿又冷，你不由得打了个寒战。渔村节庆的篝火和歌声仿佛还在昨天。你拢紧了斗篷。"
     "你叫伊斯平，是一名吟游诗人。有人穷尽一生，只为讲好一个属于自己的故事。而你想要的更多：你要找到世界上更多的故事，再把它们传唱到更远的地方去。"
+    "你带着小时候一个老头送给你的奇特吊坠。你一直把它当作护身符带在身上，希望它能给你带来好运。"
+    # 吊坠一开始就在随身物品里, 不弹“获得了”的提示
+    $ inventory["pendant"] = 1
+    $ bag_unlocked = True
     # 地图第一次出现：和提示同时淡入, 玩家一眼就知道它能点。之后一直挂着
     show screen left_panel
     with dissolve
@@ -214,6 +218,7 @@ label mouth_climb:
             "令吾惊叹。"
         else:
             $ hp = max(hp - 3, 1)
+            $ play_sfx("map_hurt.mp3")
             "可恶。"
             "我的背！"
             "你结结实实地摔在地上，甚至感觉不到自己的后背了。"
@@ -221,6 +226,7 @@ label mouth_climb:
 
     if check["result"] == "cost":
         $ hp = max(hp - 1, 1)
+        $ play_sfx("map_hurt.mp3")
         "有时候可以不用这么强行。"
         "你总算爬了上去，代价是你的手掌和膝盖都磨出了口子。但是问题不大。"
     else:
@@ -293,7 +299,7 @@ label mouth_carving_menu:
             if check["result"] == "success":
                 if not has_clue("prayer_first"):
                     # 先读出祷文
-                    "你顺着划痕的间距一笔一笔拼下去。这不是乱刻的，是一行用古体写下的字。"
+                    "你顺着划痕的间距一笔一笔拼下去。这好像是一行用古体写下的字。"
                     "[PRAYER_1]"
                     "你把这句话默念了几遍，记住了。"
                     $ gain_clue("prayer_first")
@@ -415,12 +421,23 @@ label mouth_camp_menu:
                 "你只摸到灰底下还有余温。"
             jump mouth_camp_menu
 
+        # 休息：只有篝火只回灵感（和火把）；配上干粮才治伤、缓解力竭、回环位（systems/rest.rpy）
+        "添柴休息，吃点干粮（用掉 2 份木材、1 份干粮）" if has_item("wood", 2) and has_item("rations"):
+            $ lose_item("wood", 2)
+            $ lose_item("rations")
+            "你把木柴架好，重新生起火，靠着石壁坐了下来。火光暖烘烘的。你甚至想就这么来一段。"
+            "还是算了罢。"
+            "你掏出干粮，就着火啃了几口。硬是硬了点，总算填饱了肚子。"
+            call short_rest(fed=True)
+            "歇了一阵，你觉得好多了。"
+            jump mouth_camp_menu
+
         "添柴休息（用掉 2 份木材）" if has_item("wood", 2):
             $ lose_item("wood", 2)
             "你把木柴架好，重新生起火，靠着石壁坐了下来。火光暖烘烘的。你甚至想就这么来一段。"
             "还是算了罢。"
             call short_rest
-            "歇了一阵，你觉得好多了。"
+            "歇了一阵，精神是回来了，可肚子还空着，身上的伤也还在。"
             jump mouth_camp_menu
 
         "先不看了":

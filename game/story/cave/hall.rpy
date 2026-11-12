@@ -1,6 +1,6 @@
 # 外厅：先行者死在这里；残骨一开始只是入口左侧的一小堆骨头。
 # 地图节点：cave_hall，入口 label：hall_enter，中枢：hall_menu。设计见外厅草稿（Claude Docs）。
-# 通向：洞穴通道。窄口里的塌方通道先不做。
+# 通向：洞穴通道、坍塌通道（窄口, collapse.rpy）、封印门（往前走, seal.rpy）。
 # 写的 visited 标记：hall.seen，hall.bones.sensed / looked / arcana_tried / smashed，hall.clue.<线索>，
 #   hall.prayer.perception_tried / investigation_tried，hall.pack.searched，hall.dagger.taken，hall.deduced
 # 读写的变量：bones_state、bones_first、torch_lit、hp
@@ -8,7 +8,6 @@
 # 给出的道具：bandage、dagger、bone_key（打碎残骨，或劝回去之后砸碎骨堆）
 # 骨堆触发冲突的三种方式：上去翻翻（残骨先手）、凑近仔细看看（察觉成功时你先动一回合）、
 #   冲上去砸碎骨堆（残骨残血登场）。残骨醒着进来时一进门就开打。
-# 待你来写（新概念）：推理问卷 hall_deduce、战斗里的逃跑。
 
 # 推理线索：看过的记成 visited 里的 "hall.clue.<名字>"，看过 3 条出现推理入口
 define HALL_CLUES = ["ring", "posture", "head", "hands", "dagger", "torch", "footprints", "drag", "blood", "gap", "pile"]
@@ -47,15 +46,30 @@ init python:
 
 
 label hall_enter:
+    # 从封印门那边下来的人已经走过前面那条通路, “往前走”直接用第二种说法
+    if last_node == "cave_seal":
+        $ visited.add("hall.forward.visited")
+
     # 残骨已经醒了（惊动过蝙蝠）：没有菜单, 一进门就开打。在通道里摔过或潜行失败时它先手
     if bones_state == "awake":
-        "你冲进外厅时，入口左侧传来了响动。是骨堆，一股紫黑色的烟雾包裹了骨堆，接着动了起来，晃晃悠悠地拼成了人形。"
+        # 被封印门那边的动静吵醒的（撬门、从里面拉铁闩）：你从深处回来, 它已经站起来了
+        if "hall.bones.seal_woken" in visited:
+            "你一走进外厅，就发现地上的骨头立刻复生了。紫黑色的烟雾裹着它，它疯狂地朝你扑了过来！"
+        else:
+            "你冲进外厅时，入口左侧传来了响动。是骨堆，一股紫黑色的烟雾包裹了骨堆，接着动了起来，晃晃悠悠地拼成了人形。"
         call hall_fight(enemy_first=bones_first)
         jump hall_after_battle
 
     if "hall.seen" not in visited:
         $ visited.add("hall.seen")
-        "通道在这里豁然开阔。你的火光甚至够不到穹顶，只照出脚下一圈平整的石板。在你的右手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。入口左侧的墙根下，散着一小堆骨头。正前方，一条通路没入了黑暗。"
+        # 第一眼看见尸体：音乐停下, 读完这一段再换成不安的曲子（推理完才回到洞穴曲, 见 area_music）
+        $ music_hush()
+        # 从封印门那边下来（走小门进的神殿, 还没来过外厅）：方向反过来
+        if last_node == "cave_seal":
+            "通路在这里豁然开阔。你的火光甚至够不到穹顶，只照出脚下一圈平整的石板。左手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。正前方是一条往下的通道，通道口右侧的墙根下，散着一小堆骨头。"
+        else:
+            "通道在这里豁然开阔。你的火光甚至够不到穹顶，只照出脚下一圈平整的石板。在你的右手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。入口左侧的墙根下，散着一小堆骨头。正前方，一条通路没入了黑暗。"
+        $ music_resume()
 
     # 被动察觉：每次进来都判定, 直到察觉到为止。不掷骰, 有火把时 10 对 10 刚好通过, 黑暗时察觉不到
     if bones_state == "dormant" and "hall.bones.sensed" not in visited and passive_check("perception", 10):
@@ -63,6 +77,9 @@ label hall_enter:
         "有那么一瞬间，你觉得那堆骨头动了动。"
 
 label hall_menu:
+    # 每回到外厅菜单都对一下 BGM（同一首在放就不动）：读档、Shift+R 重载时人已经站在外厅里,
+    # 不经过 enter_location, 曲子不会自己换
+    $ area_music("cave_hall")
     if torch_lit:
         $ hall_title = "外厅里安静得只听得见火把的哔剥声。"
     else:
@@ -207,24 +224,35 @@ label hall_after_battle:
         $ bones_state = "pacified"
     elif _return == "flee":
         "呼，几十年后，未来的伊斯平会感谢我的。"
+        # 从哪边进来就往哪边逃：从封印门那边下来的, 逃回封印门
+        if last_node == "cave_seal":
+            $ enter_location("cave_seal")
+            jump seal_menu
         $ enter_location("cave_path")
         jump path_enter
+
+    # 一进门就开打的话, 初见描写被跳过了, 打完再补上。骨头已经打碎或跪回去了, 这里不再提
+    if "hall.seen" not in visited:
+        $ visited.add("hall.seen")
+        # 和第一次进门一样：看清尸体时停下, 读完换成不安的曲子
+        $ music_hush()
+        if last_node == "cave_seal":
+            "你这才看清外厅的样子。火光够不到穹顶，只照出脚下一圈平整的石板。左手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。正前方是一条往下的通道。"
+        else:
+            "你这才看清外厅的样子。火光够不到穹顶，只照出脚下一圈平整的石板。右手边的石壁上有一道窄口，被碎石堵了大半。窄口前趴着一个人，一动不动，其周围是还未干透的鲜血。正前方，一条通路没入了黑暗。"
+        $ music_resume()
     jump hall_menu
 
-# 和残骨打一场。暂定：输了就回到这场战斗开始时重打（生命和灵感都回到开打前），直到赢或劝回去。
-# 参数和 battle 一样；返回 "win"、"pacified" 或 "flee"（逃跑不重打，直接回外厅处理）
+# 和残骨打一场。开打前自动存档一次；输了就游戏结束, 玩家读档（读最近的自动档就回到开打前）。
+# 参数和 battle 一样；返回 "win"、"pacified" 或 "flee"（逃跑直接回外厅处理）
 label hall_fight(enemy_first=False, free_round=False, start_hp=None):
-    $ hall_fight_hp = hp
-    $ hall_fight_inspiration = inspiration
-
-# 重打时跳到这里。不能跳回 hall_fight 本身：带参数的 label 被 jump 时参数会变回默认值
-label hall_fight_retry:
+    $ renpy.force_autosave(block=True)
+    $ play_music(MUSIC_BATTLE, fade=0.5)
     call battle("tainted_bones", enemy_first=enemy_first, free_round=free_round, start_hp=start_hp)
     if _return == "lose":
-        $ hp = hall_fight_hp
-        $ inspiration = hall_fight_inspiration
-        "（战斗重新开始。）"
-        jump hall_fight_retry
+        jump game_over
+    # 打完（或逃走）回到洞穴的 BGM
+    $ area_music(current_node)
     return _return
 
 
@@ -512,6 +540,8 @@ label hall_deduce:
         "没错，就是这样。":
             $ visited.add("hall.deduced")
             $ gain_clue("hall_deduction")
+            # 案子破了：不安的曲子换回洞穴曲
+            $ music_resume()
             # 推出是骨头动的手：之后再走近骨堆, 伊斯平会犯嘀咕
             if hall_answers["chaser"] == "bones":
                 $ visited.add("hall.deduced.bones")

@@ -43,6 +43,7 @@ screen debug_menu():
                     textbutton "力竭 +1" action Function(gain_exhaustion)
                     textbutton "力竭清零" action SetVariable("exhaustion", 0)
                     textbutton "伤势 -3" action SetVariable("hp", hp - 3)
+                    textbutton "学会初光（环位补满）" action Function(learn_spell, "dawn")
 
                 # ---------- 光亮 ----------
                 text ("火把：亮着" if torch_lit else "火把：熄了") color "#e8c170"
