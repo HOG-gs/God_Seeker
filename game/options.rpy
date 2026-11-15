@@ -35,6 +35,8 @@ define gui.about = _p("""
 ## 且不能包含空格、冒号或分号。
 
 define build.name = "GodSeeker"
+# 发行包和里面文件夹的名字：Godseeker_demo_V2-pc.zip、Godseeker_demo_V2-mac.zip。出新版本时改这里的 V 几
+define build.directory_name = "Godseeker_demo_V2"
 
 
 ## 音效和音乐 #######################################################################
@@ -179,6 +181,12 @@ init python:
     build.classify('*.txt', None)
     build.classify('game/SourceHanSansLite.ttf', None)
     build.classify('音效与音乐/**', None)
+    build.classify('跑团内容/**', None)
+    build.classify('*.zip', None)
+    # 安卓的签名密钥和设置：绝不能打进发行版
+    build.classify('*.keystore', None)
+    build.classify('.android.json', None)
+    build.classify('android.json', None)
     build.classify('project.json', None)
     build.classify('game/saves/**', None)
     build.classify('game/cache/**', None)
