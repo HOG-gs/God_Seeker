@@ -52,5 +52,5 @@ default battle_revive = False # 这场战斗允许吊坠复活（史东战, 没�
 default revive_used = False # 这场已经复活过一次了
 default in_battle = False # 正在战斗中（battle 开头设上, battle_end 清掉）。战斗里的检定不响骰子声
 default map_locked = False # 结局演出中：地图和火把按钮都不能点, 免得走开或者跳回地点入口（inner_down / inner_rest 设上）
-
-
+default story_stage = 0          # 主线进度，只会往上加
+define STAGE_SEAL_OPEN = 40      # 给数字起个名字

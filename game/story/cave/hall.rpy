@@ -80,7 +80,13 @@ label hall_menu:
     # 每回到外厅菜单都对一下 BGM（同一首在放就不动）：读档、Shift+R 重载时人已经站在外厅里,
     # 不经过 enter_location, 曲子不会自己换
     $ area_music("cave_hall")
-    if torch_lit:
+    # 剧情阶段：封印门开了以后, 深处有风吹出来, 外厅不再是死寂的
+    if story_stage >= STAGE_SEAL_OPEN:
+        if torch_lit:
+            $ hall_title = "一股冷风从封印门那边吹过来。"
+        else:
+            $ hall_title = "黑暗里，一股冷风从封印门那边吹过来。"
+    elif torch_lit:
         $ hall_title = "外厅里安静得只听得见火把的哔剥声。"
     else:
         $ hall_title = "外厅里安静得只听得见你自己的呼吸。"

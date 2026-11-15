@@ -232,6 +232,8 @@ label tomb_seal:
     menu:
         "拉开铁闩":
             $ visited.add("seal.opened")
+            # 从里面拉开也算封印门开了, 和 seal_open 一样推进主线
+            $ story_stage = max(story_stage, STAGE_SEAL_OPEN)
             $ revealed.add("cave_seal")
             $ play_sfx(["door_lock.mp3", "door_open.mp3"])
             # 在外面见过这扇门的人才认得门外的路

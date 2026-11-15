@@ -156,6 +156,12 @@ screen belongings(pick=False, tab="items", only=None):
                         text "{} · {} 环".format(entry["school"], entry["level"]) color "#9a8a6a":
                             xsize 850
 
+                    # 线索多一行：性质和来源（暗一点）, 比如“原文 · 洞穴口的石壁”。两个都可选, 有哪个显示哪个
+                    $ clue_tags = [entry[k] for k in ("kind", "source") if k in entry]
+                    if clue_tags:
+                        text " · ".join(clue_tags) color "#9a8a6a":
+                            xsize 850
+
                     if "rules" in entry:
                         text entry["rules"]:
                             xsize 850

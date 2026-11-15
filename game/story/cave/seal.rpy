@@ -91,6 +91,8 @@ label seal_prayer:
 
 label seal_open:
     $ visited.add("seal.opened")
+    # 主线推进到“封印门开了”。用 max 只升不降：已经走得更远的进度不会被拉回来
+    $ story_stage = max(story_stage, STAGE_SEAL_OPEN)
     $ seal_runes = 0
     # 门开了：洞穴曲慢慢回来
     $ music_resume()
