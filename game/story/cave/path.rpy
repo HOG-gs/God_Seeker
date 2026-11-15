@@ -61,7 +61,9 @@ label path_enter:
                 "蝙蝠群追着你的火光，你们一同涌向深处。"
             else:
                 "蝙蝠群在黑暗里裹着你，你们一同涌向深处。"
-            $ bones_state = "awake"
+            # 骨堆还在沉睡才会被吵醒；已经打碎、劝回去的（比如先走侧道、从封印门那边来过外厅）不会再站起来
+            if bones_state == "dormant":
+                $ bones_state = "awake"
             jump path_end
 
         "试着伏下身子，慢慢摸进去 [tag_stealth]" if "path.passed" not in visited and "path.bats.disturbed" in visited:
@@ -70,7 +72,8 @@ label path_enter:
             if check["result"] == "fail":
                 "伊斯平，小心！"
                 "一块碎石从你手边滚了下去，又或者你踩到了树枝，蝙蝠群尖叫着朝深处涌去。"
-                $ bones_state = "awake"
+                if bones_state == "dormant":
+                    $ bones_state = "awake"
                 $ bones_first = True
             else:
                 "你伏低身子，一小步一小步，贴着地面从洞穴中摸了过去。"

@@ -999,7 +999,7 @@ label battle_talk:
         "咏唱" if "dawn" in known_spells and not dawn_chanted:
             call screen belongings(pick=True, only="spells")
             $ picked = _return
-            if picked is None:
+            if not isinstance(picked, str):
                 $ ap += 1
                 return None
             $ chant_text = SPELLS[picked]["text"]
@@ -1079,7 +1079,7 @@ label bones_talk:
             $ picked = _return
 
             # 合上笔记什么也没说, 退回行动点
-            if picked is None:
+            if not isinstance(picked, str):
                 "其实根本没有灵光罢，伊斯平。"
                 $ ap += 1
             elif picked == "prayer_first" or picked == "prayer_lightbearer":

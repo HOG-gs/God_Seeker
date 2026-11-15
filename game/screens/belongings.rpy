@@ -27,7 +27,8 @@ screen belongings(pick=False, tab="items", only=None):
             xalign 1.0
             xoffset -40
             ypos 30
-            action If(pick, Return(None), Hide("belongings"))
+            # 选东西时合上 = 什么也没选。不能写 Return(None)：Ren'Py 会把它变成 True, 调用的地方就分不清了
+            action If(pick, Return(False), Hide("belongings"))
 
         # ---------- 列表页 ----------
         if current is None:

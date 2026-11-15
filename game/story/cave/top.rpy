@@ -36,7 +36,7 @@ label top_menu:
         "在壁龛里放点什么" if "top.niche.searched" in visited and inventory:
             call screen belongings(pick=True, only="items")
             $ picked = _return
-            if picked is None:
+            if not isinstance(picked, str):
                 "你想了想，还是把背包合上了。"
             elif picked != "old_coins":
                 "你把它放进壁龛，等了一会儿。但是什么也没有发生。"

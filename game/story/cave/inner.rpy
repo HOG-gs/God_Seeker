@@ -112,6 +112,8 @@ label inner_enter:
 
 # 第一题：吾是谁？玩家自己打字（和侧殿念咒文同一个输入框）
 label inner_q_name:
+    # 问答中锁住地图和火把：中途走开或者点火把, 回来会把初见和问答从头再演一遍。问完（inner_attitude）解锁
+    $ map_locked = True
     call screen spell_input("你要如何称呼他？", ok_text="说")
     $ said = _return
     # 点了“返回”时不是字符串, 当成什么也没说
@@ -185,6 +187,7 @@ label inner_q_how:
 
 label inner_attitude:
     $ visited.add("inner.met")
+    $ map_locked = False
     # 冒犯过他：问答一结束就翻脸。按冒犯的方式说不同的话, 免得前面刚答对名字、这里突然翻脸显得没头没尾
     if stone_rude:
         $ stone_attitude = "hostile"
@@ -309,7 +312,7 @@ label stone_talk:
         "从笔记里找找该说什么" if enemy_waver_step == 0:
             call screen belongings(pick=True, tab="notes")
             $ picked = _return
-            if picked is None:
+            if not isinstance(picked, str):
                 $ ap += 1
                 return None
             if picked != "knight_stone":
@@ -355,6 +358,8 @@ label stone_awaken:
 # ---------- 战后：击倒结局 ----------
 
 label inner_down:
+    # 结局开始：锁住地图和火把按钮, 点了会走出内厅, 或者跳回内厅入口重新开打
+    $ map_locked = True
     nvl clear
     "他单膝跪地，头盔裂开了。“……汝赢了，汝很强。已经很久……没有人赢过吾了。”"
     "说完最后一句，他的盔甲一件件散落在祭坛前，里面是空的。"
@@ -365,6 +370,8 @@ label inner_down:
 # ---------- 战后：安息结局 ----------
 
 label inner_rest:
+    # 结局开始：锁住地图和火把按钮（同 inner_down）
+    $ map_locked = True
     nvl clear
     "他放下了剑，对着你胸口的光跪了下来。“……吾错了。主没有抛弃世界。”“阁下，吾对汝深表歉意。”"
 
@@ -439,5 +446,6 @@ label inner_leave_ending:
     "洞外的风还是那么冷。"
     $ lose_item("pendant")
     "你发现那枚白金吊坠，不知什么时候不见了。"
-    "（Demo 结束：离开结局）"
+    # 提前结束的结局：没拿到巨剑, 也就没有踏上使命（正篇从拿到巨剑的两种结局接下去）。写法和洞口的“未曾踏入”一样
+    "【结局：未曾启程】"
     return

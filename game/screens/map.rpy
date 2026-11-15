@@ -92,7 +92,7 @@ screen left_panel(choosing=False):
                     pos node["pos"]
                     anchor (0.5, 0.5)
                     action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
-                    sensitive choosing or (map_open and renpy.call_stack_depth() == 0 and link_open(current_node, nid))
+                    sensitive choosing or (map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid))
                     # 当前所在的地点一直高亮
                     selected current_node == nid
                     text_style "map_node_text"
@@ -111,7 +111,7 @@ screen left_panel(choosing=False):
                     text_color "#e8c170"
                     text_hover_color "#ffd76a"
                     action Jump("put_out_torch")
-                    sensitive map_open and renpy.call_stack_depth() == 0
+                    sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
             else:
                 textbutton "{image=gui/icons/torch_out.png}黑暗":
                     xpos 40
@@ -119,7 +119,7 @@ screen left_panel(choosing=False):
                     text_color "#8a7a7a"
                     text_hover_color "#ffd76a"
                     action If(has_item("wood"), Jump("light_torch"), Notify("没有木材了"))
-                    sensitive map_open and renpy.call_stack_depth() == 0
+                    sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
 
 
 # 地图节点的文字颜色：

@@ -43,7 +43,7 @@ label seal_menu:
         "你要怎么做呢？":
             call screen belongings(pick=True)
             $ picked = _return
-            if picked is None:
+            if not isinstance(picked, str):
                 jump seal_menu
             elif picked == "bone_key":
                 $ play_sfx(["door_lock.mp3", "door_open.mp3"])
