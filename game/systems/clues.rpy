@@ -100,7 +100,7 @@ define CLUES = {
     },
     "crown_order": {
         "title": "王冠纹章",
-        "note": "这是王冠骑士的纹章，我在卡拉曼的图书馆见过。",
+        "note": "这是王冠骑士的纹章，以前听诗人讲故事的时候提起过。",
     },
     "knight_oath": {
         "title": "墓志铭",
