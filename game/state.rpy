@@ -53,4 +53,6 @@ default revive_used = False # 这场已经复活过一次了
 default in_battle = False # 正在战斗中（battle 开头设上, battle_end 清掉）。战斗里的检定不响骰子声
 default map_locked = False # 结局演出中：地图和火把按钮都不能点, 免得走开或者跳回地点入口（inner_down / inner_rest 设上）
 default story_stage = 0          # 主线进度，只会往上加
-define STAGE_SEAL_OPEN = 40      # 给数字起个名字
+# 每章占一百：第一章 0–99，第二章 100–199……章内的阶段取中间的数，留空方便插入
+define STAGE_SEAL_OPEN = 40      # 封印门打开（可以绕开不开，严格说是门的状态）
+define STAGE_CH1_DONE = 100      # 第一章完成：拿到巨剑、吊坠亮了一半、决定去城里。第二章从这里起步
