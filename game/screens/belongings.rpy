@@ -4,7 +4,7 @@
 #
 # 参数：tab 打开时停在哪一页（"items" 道具 / "notes" 笔记 / "spells" 法术书）；
 #       only 只给看某一页（比如壁龛只能放道具）, 不填两页都能看；
-#       pick=True 时是选择模式：用 call screen 打开, 详情页多一个“就用这个”, 返回道具或线索的 id, 合上返回 None。
+#       pick=True 时是选择模式：用 call screen 打开, 详情页多一个“就用这个”, 返回道具或线索的 id, 合上返回 False。
 # 道具 id、线索 id、法术 id 互不重名, 所以调用的地方只看 id 就知道选的是什么。
 screen belongings(pick=False, tab="items", only=None):
     default page = only or tab
@@ -168,6 +168,13 @@ screen belongings(pick=False, tab="items", only=None):
 
                     text body:
                         xsize 850
+
+                    # 追加笔记：别人补充的说法, 按拿到的先后列在正文下面（systems/clues.rpy 的 NOTE_ADDS）
+                    if page == "notes":
+                        for note_cid, note_who in note_adds:
+                            if note_cid == current:
+                                text NOTE_ADDS[note_cid][note_who] color "#c9b48a":
+                                    xsize 850
 
                     # 抄下来的原文（比如祷文）或道具上写着的字, 淡金色
                     if "text" in entry:

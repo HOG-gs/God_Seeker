@@ -363,6 +363,8 @@ label inner_down:
     nvl clear
     "他单膝跪地，头盔裂开了。“……汝赢了，汝很强。已经很久……没有人赢过吾了。”"
     "说完最后一句，他的盔甲一件件散落在祭坛前，里面是空的。"
+    # 记下是哪种结局：第二章贝克林问起史东时讲法不同（becklin_topics.rpy）
+    $ visited.add("inner.end.down")
     "巨剑留在地上。你把它拾了起来。"
     $ gain_item("stone_greatsword")
     # 裹尸布和巨剑一起拿到：第二章进城时用它包剑（平民不准在城里佩长剑）
@@ -377,6 +379,7 @@ label inner_rest:
     # 结局开始：锁住地图和火把按钮（同 inner_down）
     $ map_locked = True
     nvl clear
+    $ visited.add("inner.end.rest")
     "他放下了剑，对着你胸口的光跪了下来。“……吾错了。主没有抛弃世界。”“阁下，吾对汝深表歉意。”"
 
 label inner_rest_menu:

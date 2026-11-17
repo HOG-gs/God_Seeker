@@ -61,6 +61,12 @@ screen debug_menu():
                     action [Hide("debug_menu"), Jump("debug_battle")]
                     sensitive map_open and renpy.call_stack_depth() == 0
 
+                # ---------- 剧情测试 ----------
+                # 第二章还没有地图节点, 先从这里进酒馆重逢；演完回到当前地点
+                textbutton "测试：贝克林重逢":
+                    action [Hide("debug_menu"), Jump("becklin_reunion")]
+                    sensitive map_open and renpy.call_stack_depth() == 0
+
                 # ---------- 线索 ----------
                 text "线索（点一下获得）" color "#e8c170"
                 for cid, clue in CLUES.items():

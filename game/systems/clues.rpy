@@ -175,7 +175,34 @@ define CLUES = {
         "kind": "线索",
         "source": "洞穴通道",
     },
+    # ---------- 第二章：中心城 ----------
+    # 酒馆重逢, 贝克林说起执剑祭（tavern.rpy）。待润色：
+    "sword_festival": {
+        "title": "执剑祭的比武",
+        "note": "每年执剑祭有一场比武，谁赢了就能当场受封骑士，不管是不是贵族。报名要户籍，得去图书馆找典吏登记；武器甲胄自己准备。",
+        "kind": "传闻",
+        "source": "贝克林",
+    },
 }
+
+# 追加笔记：别人听你讲了某条线索以后补充的说法, 显示在那条线索的正文下面。
+# 线索 id → {谁说的 → 追加的文字}。记的是对方给的新信息, 不是伊斯平做了什么；
+# 只写对方亲眼见过、亲耳听过的, 不让她解释自己不可能懂的规矩。
+# 文字是 define：以后润色, 旧存档看到的也是新文字。待润色：
+define NOTE_ADDS = {
+    "forerunner": {
+        "becklin": "贝克林说：他在村里问过路。谢她的时候，管她叫‘同路人’。",
+    },
+    "crown_order": {
+        "becklin": "贝克林在街上见过几个骑士，盾上画的都不是王冠。不过她也就见过那几个。",
+    },
+    "knight_oath": {
+        "becklin": "贝克林说竞技场门口挂的旗子上，也写着这一句。",
+    },
+}
+
+# 已经解锁的追加：[(线索 id, 谁说的), ...], 按拿到的先后排。进存档的只有 id, 文字去 NOTE_ADDS 查
+default note_adds = []
 
 
 init python:
@@ -188,5 +215,17 @@ init python:
 
     def has_clue(cid):
         return cid in clues
+
+    # 给线索 cid 追加 who 的说法。写法照 gain_clue：防重复 → 记下来 → 提示
+    def add_note(cid, who):
+        if (cid, who) in note_adds:
+            return
+        note_adds.append((cid, who))
+        # 还没有这条线索（比如挑的是“那个人的死”, 追加记在“先行者”上）：先悄悄记着,
+        # 以后拿到这条线索时就能看到；现在不弹提示, 免得提示一条笔记本里没有的东西
+        if has_clue(cid):
+            play_sfx("clue.mp3")
+            renpy.notify("笔记更新：" + CLUES[cid]["title"])
+
     
     

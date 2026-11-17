@@ -166,6 +166,7 @@ init python:
 # 通用检定流程：掷骰；没完全成功时, 可以花 1 点灵感用同一项技能重掷一次。
 # 用法：call do_check("history", 12), 结果在 _return 里, 和 roll_check 的返回值一样。
 # 攀爬、紧急情况等不允许重掷的检定, 传 can_reroll=False, 或直接用 roll_check。
+# 自动检定（不给玩家选项、到了就掷, 比如察言观色）也用它：传 can_reroll=False, 结果照常显示。
 # 默认不保留“勉强成功”：中间档并入失败, 结果提示也显示失败。
 # 剧本里写了勉强成功的分支时才传 partial=True, 免得勉强成功被当成成功, 或者提示和剧情对不上。
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
