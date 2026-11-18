@@ -17,7 +17,20 @@ define MUSIC_STONE_FIGHT = "audio/music/boss_decisive.ogg"
 define MUSIC_STONE_LIGHT = "audio/music/boss_dark.ogg"
 define MUSIC_WAVER = "audio/music/temple.ogg"
 define MUSIC_GAME_OVER = "audio/music/game_over.ogg"
+# 第一章渔村（来源和授权见 docs/audio-sources.md）
+define VILLAGE_NODES = {"village_home", "village_fire", "village_drink"}
+define MUSIC_FESTIVAL = "audio/music/commons/festival_branle_des_chevaux.ogg"
+define MUSIC_SONG = "audio/music/commons/ancient_cantiga_100_santa_maria.ogg"
+define MUSIC_DRINK = "audio/music/commons/drink_pavane_arbeau_piano.ogg"
+# 配乐和剧中音乐分开（作者已定）：有人在演奏的地方用古乐器；伊斯平一个人想事情的地方用钢琴
+define MUSIC_BED = "audio/music/commons/bed_gnossienne_1_satie.ogg"
+# 引子和③夜里的梦用同一首（作者已定）：开头的引子就像一场梦
+define MUSIC_NIGHT = "audio/music/commons/night_fantasia_da_milano.ogg"
+define MUSIC_JUNGLE = "audio/music/commons/jungle_guardame_las_vacas.ogg"
 define SFX_HEARTBEAT = "audio/sfx/heartbeat.ogg"
+
+# 现在在放（或排着要放）的是哪一首, play_music 用它判断要不要换。停掉音乐时清空
+default music_now = None
 
 init python:
     # 放一个音效。name 是 game/audio/sfx 里的文件名（带扩展名）, 比如 play_sfx("clue.mp3")
@@ -32,12 +45,28 @@ init python:
             renpy.music.play("audio/sfx/" + name, channel="audio")
 
     # 放 BGM。已经在放这一首就不重来（if_changed）, 换曲子时淡出淡入
-    def play_music(path, fade=1.5):
-        renpy.music.play(path, channel="music", loop=True, fadein=fade, fadeout=fade, if_changed=True)
+    # 换曲子时（作者已定）：旧的先淡出, 停 gap 秒, 新的再淡入；所有场景都走这里。
+    # 做法：先放一段 "<silence>"（Ren'Py 播放列表里的静音）把旧曲淡出, 再把新曲排在后面（queue）
+    def play_music(path, fade=1.5, gap=0.8):
+        if store.music_now == path and renpy.music.is_playing(channel="music"):
+            return
+        store.music_now = path
+        if gap and renpy.music.is_playing(channel="music"):
+            renpy.music.play("<silence %.1f>" % gap, channel="music", loop=False, fadeout=fade)
+            renpy.music.queue(path, channel="music", loop=True, fadein=fade)
+        else:
+            renpy.music.play(path, channel="music", loop=True, fadein=fade)
 
     # 地区音乐：看 nid 是洞穴还是神殿。
     # 外厅例外：见过尸体（hall.seen）、还没推理（hall.deduced）的时候放不安的曲子, 案子破了才回到洞穴曲
     def area_music(nid, fade=1.5):
+        # 渔村：码头尽头的旧船是喝酒的曲子, 其余节庆那晚都放节庆曲（以后第二天早上再分）
+        if nid == "village_drink":
+            play_music(MUSIC_DRINK, fade)
+            return
+        if nid in VILLAGE_NODES:
+            play_music(MUSIC_FESTIVAL, fade)
+            return
         # 封印门还关着：站在门前没有音乐, 门开了才放回洞穴曲（seal_open）
         if nid == "cave_seal" and "seal.opened" not in visited:
             renpy.music.stop(channel="music", fadeout=fade)
@@ -59,6 +88,7 @@ init python:
 
     # 停顿：剧情最重的那一句之前把 BGM 淡出, 让那句话在安静里出现
     def music_hush(fade=1.0):
+        store.music_now = None
         renpy.music.stop(channel="music", fadeout=fade)
 
     # 停顿结束：慢慢放回这个地点该放的曲子（从头放）

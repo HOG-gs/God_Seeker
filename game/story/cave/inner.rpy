@@ -309,7 +309,7 @@ label stone_talk:
         $ renpy.notify("你感觉有什么东西涌入了大脑。")
 
     menu (keep_page=True):
-        "从笔记里找找该说什么" if enemy_waver_step == 0:
+        "{color=#e8c170}【笔记】{/color}从笔记里挑一件说" if enemy_waver_step == 0:
             call screen belongings(pick=True, tab="notes")
             $ picked = _return
             if not isinstance(picked, str):

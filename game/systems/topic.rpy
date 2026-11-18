@@ -18,6 +18,12 @@ define TOPICS = {
         "skeleton": "becklin_on_skeleton",
         "_default": "becklin_on_other",              # 挑到表里没有的：“你拿这个给我看干嘛？”
     },
+    # 第一章节庆夜里, 码头尽头的旧船上（story/village/night.rpy）
+    "becklin_night": {
+        "pendant": "becklin_n_pendant",
+        "harvest_song": "becklin_n_song",
+        "_default": "becklin_on_other",
+    },
 }
 
 # 这次从笔记里挑的是哪一条（线索或道具 id）, talk_notes 写, 回应 label 读
@@ -30,10 +36,10 @@ init python:
         else:
             return TOPICS[npc]["_default"]
 
-    # 手里还有没讲过的话题吗：有这条线索、对应的回应还没讲过。兜底不算
+    # 手里还有没讲过的话题吗：有这条线索（或这件东西）、对应的回应还没讲过。兜底不算
     def topics_left(npc):
         for tid, lbl in TOPICS[npc].items():
-            if tid != "_default" and has_clue(tid) and ("talked." + lbl) not in visited:
+            if tid != "_default" and (has_clue(tid) or has_item(tid)) and ("talked." + lbl) not in visited:
                 return True
         return False
 
@@ -47,9 +53,10 @@ init python:
 
 # 从笔记里挑一件说：所有 NPC 共用。讲过的回应不再重复，兜底可以重复。
 # 返回 True = 讲了一件新的事（第 5 步 F 段“她开始不信”要靠它来数）
-label talk_notes(npc):
+# tab：打开时先显示哪一页（"notes" 笔记 / "items" 随身物品）。两页都能挑
+label talk_notes(npc, tab="notes"):
     # 1. 打开笔记本挑一条
-    call screen belongings(pick=True, tab="notes")
+    call screen belongings(pick=True, tab=tab)
     $ picked = _return
     if not isinstance(picked, str):
         return False
@@ -76,10 +83,3 @@ label talk_notes(npc):
         return False
     $ visited.add("talked." + lbl)
     return True
-        
-    menu talk_loop:
-        "【笔记】从笔记里挑一件说":
-            call talk_notes("becklin")
-            jump talk_loop
-        "先不说这些了":
-            pass

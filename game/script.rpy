@@ -25,8 +25,9 @@ define narrator = Character(kind=nvl_narrator, callback=nvl_auto_page)
 # 菜单照常用 NVL 显示, 外面包了一层：菜单出现时地图才能点（见 screens/map.rpy）
 define menu = map_menu
 
+# 从哪里开始。现在只测第一章渔村；要玩回山洞 Demo, 改成 "mouth_intro"
+define START_LABEL = "village_intro"
+
 label start:
-    # 顶部状态栏一直挂着；左栏地图等开场独白读完再淡入（见 mouth_intro）
-    show screen status_bar
-    with dissolve
-    jump mouth_intro
+    # 顶部状态栏、左栏地图什么时候淡入, 由各自的开场决定（village_intro / mouth_intro）
+    jump expression START_LABEL

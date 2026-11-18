@@ -491,7 +491,7 @@ init python:
 # 参数：eid 敌人 id；enemy_first 敌人先手（你这回合来不及应对）；
 #       free_round 你先完整动一回合，它这回合不行动；start_hp 起始生命，不填就是表里的值；
 #       stance 开局的战意（只有招式按战意分组的敌人用, 比如史东 "oath" / "corrupt"）
-# 返回：_return = "win" / "lose" / "pacified"。所有结局都经过 battle_end（收回激励之语给的临时灵感）。
+# 返回：_return = "win" / "lose" / "pacified"。所有结局都经过 battle_end（收回激励语调给的临时灵感）。
 # 登场的文字写在场景里, 这里不写（每个敌人、每种开局都不一样）。
 label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=None, revive=False):
     $ enemy_id = eid
@@ -502,6 +502,7 @@ label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=Non
     $ enemy_prev_stance = None
     $ light_state = False
     $ shield_up = False
+    $ guard_up = False
     $ player_feared = False
     $ enemy_waver_step = 0
     $ enemy_hp = ENEMIES[eid]["hp"] if start_hp is None else start_hp
@@ -556,8 +557,9 @@ label battle_round:
     $ ap_carry = 0
     if enemy_block_down > 0:
         $ enemy_block_down -= 1
-    # 光芒之盾只管一回合
+    # 光芒之盾和防御都只管一回合
     $ shield_up = False
+    $ guard_up = False
 
     "本回合你所拥有的行动点：[ap]"
     $ enemy_intent = next_intent()
@@ -582,10 +584,10 @@ label battle_menu:
             $ ap -= 2
             call battle_attack(strong=True)
 
+        # 防御：这回合 AC +2（盾牌本身的 +1 以后由装备算）
         "防御" if ap >= 1 and not light_state:
             $ ap -= 1
-                
-            $ enemy_disadv = True
+            $ guard_up = True
             "你压低重心，举盾盯住它的动作。"
 
         # 光芒状态下, 防御变成光芒之盾：这回合 AC +5, 回复 2d4 生命, 黑暗斩打不穿
@@ -613,8 +615,7 @@ label battle_menu:
             if _return == "pacified":
                 $ battle_result = "pacified"
                 jump battle_end
-            # 恶言相向可能直接把它打倒, 交给敌人回合开头判定胜利；
-            # 你也可能在说话时挨打倒下（答错史东的自问）, 一样交给敌人回合开头判定
+            # 你可能在说话时挨打倒下（答错史东的自问）, 交给敌人回合开头判定
             if enemy_hp <= 0 or hp <= 0:
                 jump battle_enemy_phase
             if ap >= 1:
@@ -720,7 +721,7 @@ label enemy_strike:
     # 劣势：掷两次取小（这一招的每一下都劣势, 打完整招才清, 见 battle_enemy_phase）
     if enemy_disadv:
         $ enemy_roll = min(enemy_roll, renpy.random.randint(1, 20))
-    # 恶言相向：下一次攻击 -1d4
+    # 恶毒语调：下一次攻击 -1d4
     if enemy_mocked:
         $ enemy_roll -= renpy.random.randint(1, 4)
         $ enemy_mocked = False
@@ -741,7 +742,7 @@ label enemy_strike:
         "“……主的盾？”"
         return
 
-    if enemy_roll >= PLAYER_AC + (5 if shield_up else 0):
+    if enemy_roll >= PLAYER_AC + (5 if shield_up else 0) + (2 if guard_up else 0):
         # 这一招自己有伤害骰就用它, 没有就用敌人的
         $ enemy_damage = roll_damage(intent.get("damage", ENEMIES[enemy_id]["damage"]))
         # 额外伤害骰（残骨的冲撞）, 没写就是 0
@@ -793,7 +794,7 @@ label game_over:
     "（你的使命提前结束了。可以从主菜单读取存档，“自动”页里有战斗前的存档。）"
     $ renpy.full_restart()
 
-# 战斗结束：激励之语给的灵感只在这场战斗里有效, 没用掉的收回
+# 战斗结束：激励语调给的灵感只在这场战斗里有效, 没用掉的收回
 label battle_end:
     # 战斗结束：翻页, 后面的剧情（比如战后的吐槽）从新的一页开始
     nvl clear
@@ -1023,7 +1024,7 @@ label battle_talk:
                 else:
                     "黑暗翻涌得更厉害了，圣言没能震住他。"
             $ dawn_chanted = True
-            # 光晃了它的眼：它的下一次攻击劣势（和“防御”同一个标记）
+            # 光晃了它的眼：它的下一次攻击劣势
             $ enemy_disadv = True
             return None
 
@@ -1031,29 +1032,23 @@ label battle_talk:
             $ ap += 1
             return None
 
-# 歌语。
-# 恶言相向：敌人做一次 d20 豁免, 难度 12（具体用哪项属性以后再定）；没过就受 1d4 伤害, 下一次攻击 -1d4。
-# 激励之语：灵感 +1, 只在这场战斗里有效, 战斗结束时没用掉的收回（battle_end）。
+# 歌语。都不是魔法, 只是普通人也做得到的本事（规格 02-systems 第 15 节）。
+# 恶毒语调：打击士气, 不用豁免, 它的下一次攻击 -1d4；亡灵没有士气可打, 无效。
+# 激励语调：只在灵感为 0 时能唱。灵感 +1, 只在这场战斗里有效, 战斗结束时没用掉的收回（battle_end）。
+# 文字待润色。
 label battle_song:
     menu (keep_page=True):
         "来一段？"
 
-        "恶言相向":
-            "你扯着嗓子唱了一段难听得要死的小调。"
-            "人神共愤！"
-            $ enemy_save = renpy.random.randint(1, 20)
-            if enemy_save >= 12:
-                "它对你的歌声毫无反应。"
+        "恶毒语调":
+            "你扯着嗓子唱了一段难听得要死的小调，句句都往它的痛处戳。"
+            if ENEMIES[enemy_id].get("undead", False):
+                "它空洞的眼窝对着你，一动不动。死人没有脸面可丢。"
             else:
-                $ old_stage = enemy_stage()
-                $ enemy_hp -= renpy.random.randint(1, 4)
                 $ enemy_mocked = True
-                "它的骨架一阵发颤，动作也乱了几分。"
-                $ new_stage = enemy_stage()
-                if new_stage != old_stage and enemy_hp > 0 and ENEMIES[enemy_id].get("show_stages", True):
-                    "它现在看起来：[new_stage]"
+                "它的气势明显弱了几分。"
 
-        "激励之语":
+        "激励语调" if inspiration == 0:
             $ inspiration += 1
             $ battle_temp_insp += 1
             "你给自己哼了两句打气的调子，脑子一下清醒了不少。"
@@ -1073,7 +1068,7 @@ label bones_talk:
             "你tm是某个法师的奇怪造物？"
             "它空洞的眼眶没有任何反应。"
 
-        "尝试从笔记中找找有什么好说的":
+        "{color=#e8c170}【笔记】{/color}从笔记里挑一件说":
             "你灵光一现，感觉笔记本中或许有点有用的。"
             call screen belongings(pick=True, tab="notes")
             $ picked = _return
@@ -1243,8 +1238,8 @@ label player_down:
         $ renpy.sound.stop()
         "是你自己的心跳。"
         "很远的地方，有人在说话。是小时候，那个老头的声音。"
+        # 诗人的回忆只给一句碎片（作者已定）；送吊坠那一幕留到第八章的梦（08-world「梦到诗人」）
         "“伊斯平，你喜欢今天的故事？”"
-        "“把这个送给你，戴在身上。总有一天会派上用场。”"
         "你的胸口有些发烫。一股暖流从胸口流向全身，疼痛一点一点退去了。"
         "黑暗里，你看见了遥远的星空。深邃的星海中，一颗星亮了起来。一颗，又一颗。星光挪移着，连成了一个星座。"
         "巨龙。有翼，展翅的巨龙。"

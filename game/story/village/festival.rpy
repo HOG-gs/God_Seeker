@@ -1,0 +1,483 @@
+# 第一章 ①：丰收节开场。回家拿琴 → 贝克林拖你去广场 → 敲锣 → 唱丰收之歌 → 山里一声闷响 → 哄笑。
+# 内容以 Claude Docs「第一章：丰收节」为准（作者在那里润色）。歌词在 systems/clues.rpy 的 SONG_*。
+# 写法照山洞开场（mouth_intro）：先读几行字, 地图淡入, 点地图上的家进去。
+# 写的 visited 标记：
+#   home.pack.seen / home.look          家里看过行囊 / 四处看过
+#   fest.fish                           广场上去过烤鱼摊
+#   fest.axe / fest.axe.won             玩过投斧 / 自己扔中了（熏鱼干输赢都拿得到）
+#   fest.dice / .won / .lost / .cheat / .caught   玩过赌骰子 / 赢了 / 输了 / 出过千 / 出千被抓（③夜聊可以提）
+#   check.hint.seen                     看过“带骰子的选项要做检定”那行小字
+#   fest.open.kids / .elders / .fishers 开唱前冲谁打的招呼（②里对应的人先来找你）
+#   fest.saw_strangers                  唱古调时察觉到角落里认真听的陌生人（②外乡人那场用）
+#   fest.song.good                      最后一句唱好了（表演检定成功）
+#   fest.pendant_flash                  闷响时察觉到吊坠闪了一下
+# 预感（divine_sight）：开头关着, 检定选项只显示技能名；闷响之后打开。
+# ③ 对饮夜聊在 night.rpy。待做：④ 第二天早上还没写, 梦醒先到“待续”回主菜单。
+# 标了“待润色”的是 Claude 补的, 文档里没有。
+
+label village_intro:
+    scene black
+    # 渔村是一张新地图：只留家这一个节点。吊坠一开始就带着, 不弹提示（和 mouth_intro 一样）
+    $ revealed = {"village_home"}
+    $ current_node = None
+    # 还没点进任何地点时, 状态栏显示的地名（默认是山洞 Demo 的“洞前”, state.rpy）
+    $ current_place = "渔村"
+    $ inventory["pendant"] = 1
+    # 开局带着 10 枚金币（作者已定）。和吊坠一样不弹提示, 赌骰子时用得上
+    $ inventory["coins"] = 10
+    # 预感关着：神还没在看你, 检定选项上只有技能名。闷响之后才打开（festival_rumble）
+    $ divine_sight = False
+    # 村子里有天光和篝火, 不算黑暗（黑暗会让察觉检定劣势、左栏压暗）。
+    # 以后接到山洞时, 进洞前要把 torch_lit 改回 False, mouth_intro 再点火把
+    $ torch_lit = True
+
+    # 开场一样一样地出来（学 Roadwarden）：引子（正史）→ 章节标题 → 音乐 → 状态栏 → 几句入场 → 地图。
+    # 新加的入场几句和章节标题待润色
+    call prologue
+    $ renpy.pause(1.0, hard=True)
+    show expression Text("{size=64}第一章{/size}\n\n{size=40}丰收节{/size}", text_align=0.5, color="#e8c170") as chapter_title at truecenter
+    with Dissolve(1.5)
+    $ renpy.pause(2.0)
+    hide chapter_title
+    with Dissolve(1.0)
+
+    $ play_music(MUSIC_FESTIVAL, fade=4.0)
+    $ renpy.pause(1.0, hard=True)
+    show screen status_bar
+    with Dissolve(1.0)
+
+    "海风里混着烤鱼和麦酒的味道。"
+    "你站在村口的坡上，望着底下的渔村。几年没回来，屋顶好像都矮了一截。"
+    "广场那边已经搭起了木台，有人在往篝火堆上添柴。远远地，你听见有人在调一把走了音的琴。"
+    "你是今天下午才回到村子的。离节庆开场还有一会儿，先回家放下东西罢。"
+
+    # 地图第一次出现：和提示同时淡入（照 mouth_intro）
+    show screen left_panel
+    with Dissolve(1.0)
+    "（点击左侧地图的互动点以继续前行）{nw}"
+    window show
+    call screen left_panel(choosing=True)
+    show screen left_panel
+    $ enter_location("village_home")
+    nvl clear
+    jump home_enter
+
+# ---------- 回家 ----------
+label home_enter:
+    "家里的门还是那样，要用肩膀顶一下才推得开。屋里一股潮气，桌上落了层灰，窗台上那排海螺壳还是你小时候摆的。"
+
+label home_menu:
+    menu:
+        "你要做什么？"
+
+        "打开行囊" if "home.pack.seen" not in visited:
+            $ visited.add("home.pack.seen")
+            "行囊里是这几年走南闯北攒下的家当：几件换洗衣服、一小包干粮、火绒……还有你的鲁特琴。"
+            jump home_menu
+
+        # 第一次拿东西：拿完背包就能打开了（gain_item 设 bag_unlocked）
+        "拿上鲁特琴":
+            "今晚是要唱歌的。你把鲁特琴从行囊里抽出来，拨了两下，拧紧了一根松了的弦。"
+            $ gain_item("lute")
+            jump home_knock
+
+        "四处看看" if "home.look" not in visited:
+            $ visited.add("home.look")
+            "一切都和你走的时候差不多，只是小了一点。"
+            jump home_menu
+
+label home_knock:
+    # 从这里到唱完都是连着的演出, 锁住地图免得点走
+    $ map_locked = True
+    # 敲门：音乐先暂停（不是停掉, 后面从原处接着放）；敲门声隔一会儿敲一次, 玩家不点就一直敲。
+    # "<silence 1.5>" 是 Ren'Py 播放列表里的一段静音, 两次敲门之间空 1.5 秒
+    $ renpy.music.set_pause(True, channel="music")
+    $ renpy.music.play(["audio/sfx/door_knock.ogg", "<silence 1.5>"], channel="sound", loop=True)
+    "琴还没调好，就有人来砸门了。"
+    # 玩家点了才走到这里：敲门声停下
+    $ renpy.music.stop(channel="sound", fadeout=0.2)
+    "“快点快点，篝火都点上了！”"
+    "是贝克林。她一把把你拽出门，往广场那边拖。"
+    # 开始介绍她：音乐从刚才暂停的地方接着放, 音量慢慢回来
+    $ renpy.music.set_volume(0.0, channel="music")
+    $ renpy.music.set_pause(False, channel="music")
+    $ renpy.music.set_volume(1.0, delay=2.0, channel="music")
+    # 贝克林的入场介绍（待润色）。只写玩家此刻该知道的：从小的朋友、现在是民兵；骑士梦留到③夜聊
+    "贝克林，你从小玩到大的朋友。小时候你们一起爬礁石、偷划渔船，挨骂也是一起挨的。"
+    "你走的那年，她刚进了村里的民兵队。现在腰间挂着短棍，胳膊粗了一圈，看样子已经是队里的老人了。说是民兵，村里其实也没什么好防的，多半是巡夜、帮人修渔网。"
+    "“你这几年都死哪儿去了？连封信都没有。”"
+    "“写了啊，托商队捎的。”"
+    "“那肯定是商队嫌你字丑，扔海里了。”她上下打量你一眼，“说吧，这回待几天？”"
+    "“过完节就走，明天下午。”"
+    "“……就一天？”她翻了个白眼，“行吧，那今晚咱们好好喝一顿。”"
+    # 自己点地图走去广场（作者已定：渔村里换地点都让玩家手动点）
+    call move_to("village_fire")
+    jump square_intro
+
+# ---------- 广场 ----------
+label square_intro:
+    "丰收节的篝火在广场中央烧得正旺，火星子一路飘向海面。码头上堆着今年最后一网鱼，孩子们在人腿之间钻来钻去。远处，林子黑压压地连着山，山顶还挂着最后一点夕阳。"
+    "你已经好几年没在家过节了。"
+
+# 小菜单：可以都点, 也可以直接往篝火去
+label square_menu:
+    menu:
+        "你要做什么？"
+
+        "去烤鱼摊边转转" if "fest.fish" not in visited:
+            $ visited.add("fest.fish")
+            "“哎哟，这不是伊斯平吗！”摊主大婶一串烤鱼塞进你手里，“出去这么些年，还以为你在外头饿死了。瘦了瘦了，吃！”"
+            $ gain_item("grilled_fish")
+            jump square_menu
+
+        # 节庆小游戏：全游戏第一次检定在这里（唱歌那次是第二次）。各玩一次, “算了”可以回头再来
+        "去民兵的投斧摊看看" if "fest.axe" not in visited:
+            jump fest_axe
+
+        "去旁边水手和渔夫的桌子看看掷骰子" if "fest.dice" not in visited:
+            jump fest_dice
+
+        "往篝火那边去":
+            jump square_gong
+
+# ---------- 节庆小游戏 ----------
+# 教属性检定：两样游戏用不同的属性（投斧是力量, 赌骰子是感知、魅力或敏捷）。都不给重掷（重掷在丛林才教）。
+# 文字照 Claude Docs「第一章：丰收节」的广场小游戏, 标了“待润色”的是 Claude 补的。
+
+# 第一次碰到带骰子的选项时, 先用一行小字说清楚检定是什么, 只说一次
+label check_hint:
+    if "check.hint.seen" not in visited:
+        $ visited.add("check.hint.seen")
+        "{size=-6}{color=#9a8f7e}（带骰子的选项要做检定：掷一个二十面骰，再加上你相应的本事。）{/color}{/size}"
+    return
+
+label fest_axe:
+    "广场边上，几个民兵用干草捆垫着一块木靶。谁能把斧头钉进红圈，就能拿走一包熏鱼干。"
+    "“贝克林，你不来一手？”有个民兵冲她吆喝。她把你往前一推：“来来来，试试这个，咱们以前经常玩的，看看你现在的水平。”"
+    call check_hint
+    $ tag_axe = check_tag("athletics", 12)
+    menu:
+        "接过斧头扔一把试试 [tag_axe]":
+            $ visited.add("fest.axe")
+            call do_check("athletics", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("fest.axe.won")
+                "斧头在空中翻了两圈，“咚”地钉进红圈边上。民兵们吹起口哨。"
+                "贝克林说：“你这手法还是跟以前一样烂，但运气却变好了。”"
+            else:
+                "斧头砸在靶子上弹了回来，差点削到你的脚。"
+                "贝克林笑得直不起腰：“还是换我来！让你见识一下。”她接过斧头一扔就中，把鱼干塞给你：“算我替你赢的。”"
+            # 输赢都拿得到：⑤丛林里引开母野猪要用
+            $ gain_item("smoked_fish")
+
+        "算了":
+            pass
+    jump square_menu
+
+# 赌注：一把 2 枚金币。出千被抓就赔双倍（“老规矩”）。开局有 10 枚（village_intro）
+define DICE_BET = 2
+
+init python:
+    # 输钱：不够就把剩下的都输掉, 输光为止（lose_item 不够时什么也不做, 所以先算好）
+    def pay_coins(n):
+        n = min(n, inventory.get("coins", 0))
+        if n > 0:
+            lose_item("coins", n)
+
+label fest_dice:
+    "旁边水手和渔夫围着一张桌子掷骰子比大小。缺了门牙的水手冲你招手：“来来来伊斯平，还是老规矩，谁出千就双倍。”"
+    if not has_item("coins", DICE_BET):
+        "你摸了摸钱袋，空的。还是算了。"
+        jump square_menu
+    call check_hint
+    $ tag_insight = check_tag("insight", 12)
+    $ tag_deception = check_tag("deception", 12)
+    $ tag_cheat = check_tag("sleight_of_hand", 12)
+    # 结果记在 fest.dice.won / fest.dice.lost / fest.dice.caught（出千被抓）, ③夜聊可以提
+    # 下面每个分支的文字都是 Claude 补的, 待润色
+    menu:
+        "盯着他的脸再加注 [tag_insight]":
+            $ visited.add("fest.dice")
+            call do_check("insight", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("fest.dice.won")
+                "他加注的时候，嘴角抽了一下。是在虚张声势。你跟了注，他果然输了。"
+                call dice_won
+                $ gain_item("coins", DICE_BET)
+            else:
+                $ visited.add("fest.dice.lost")
+                "你看不出什么名堂，硬着头皮跟了注。他咧开缺了门牙的嘴笑了：“承让，伊斯平。”"
+                call dice_lost
+                $ pay_coins(DICE_BET)
+
+        "自己虚张声势 [tag_deception]":
+            $ visited.add("fest.dice")
+            call do_check("deception", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("fest.dice.won")
+                "你慢悠悠地把注加了一倍，脸上一点表情都没有。缺牙水手犹豫了半天，把骰子一推：“不玩了，算你狠。”"
+                call dice_won
+                $ gain_item("coins", DICE_BET)
+            else:
+                $ visited.add("fest.dice.lost")
+                "你刚开口吹，旁边的渔夫就笑出了声：“唱歌行，骗人不行！”"
+                call dice_lost
+                $ pay_coins(DICE_BET)
+
+        # 出千：成了照常赢；被抓就按老规矩赔双倍
+        "趁人不注意出千 [tag_cheat]":
+            $ visited.add("fest.dice")
+            $ visited.add("fest.dice.cheat")
+            call do_check("sleight_of_hand", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("fest.dice.won")
+                "你借着端酒的工夫，把骰子在掌心里翻了个面。掷出来，正好是个六。"
+                $ gain_item("coins", DICE_BET)
+                # 出千成功：贝克林看得真切, 拉着你赶紧跑（作者已定）
+                "贝克林一把拽住你的胳膊，把你从人堆里拖了出去。"
+                "“你这家伙倒是没生疏，趁他们没发现赶紧跑！”"
+            else:
+                $ visited.add("fest.dice.lost")
+                $ visited.add("fest.dice.caught")
+                "骰子从你袖口里滚了出来，在桌上转了两圈。"
+                "满桌的人一起拍桌子：“出千！双倍！”"
+                $ pay_coins(DICE_BET * 2)
+
+        # 不检定, 全凭运气：告诉玩家不是什么事都要检定
+        "老老实实掷骰子":
+            $ visited.add("fest.dice")
+            "你把骰子往桌上一扔。"
+            if renpy.random.random() < 0.5:
+                $ visited.add("fest.dice.won")
+                "掷了个大的。缺牙水手骂骂咧咧地认了账。"
+                call dice_won
+                $ gain_item("coins", DICE_BET)
+            else:
+                $ visited.add("fest.dice.lost")
+                "掷了个一点。满桌的人笑成一片。"
+                call dice_lost
+                $ pay_coins(DICE_BET)
+
+        "算了":
+            pass
+    jump square_menu
+
+# 赢了：水手的哀嚎；输了：水手叫你常来（作者已定, 文字待润色）
+label dice_won:
+    "缺牙水手抱着脑袋哀嚎：“我这一晚上的酒钱啊！”"
+    return
+
+label dice_lost:
+    "缺牙水手笑得见牙不见眼：“以后常来玩啊伊斯平，咱们几个的酒钱就全靠你了！”"
+    return
+
+label square_gong:
+    # 敲锣：音乐先暂停（不是停掉）, 锣声过了, 叫好声起来时从原处接着放
+    $ renpy.music.set_pause(True, channel="music")
+    $ play_sfx("gong.ogg")
+    "铛——铛——"
+    "村长站上了篝火边的木台：“时辰到了！该唱丰收之歌了！”"
+    $ renpy.music.set_volume(0.0, channel="music")
+    $ renpy.music.set_pause(False, channel="music")
+    $ renpy.music.set_volume(1.0, delay=2.0, channel="music")
+    "台下一片叫好。这几年替你领唱的是渔夫家的大儿子，他刚清了清嗓子，就有人喊：“今年伊斯平回来了，让他唱！”"
+    "“伊斯平！伊斯平！”"
+    "渔夫家的大儿子如释重负：“可算回来了！我这嗓子，再唱一年估计是把鱼都吓跑了。”"
+    "背后有人推了你一把。“愣着干嘛，”贝克林说，“今晚的酒钱就指望你了。”"
+    "你跳上了木台。"
+
+    # 开唱前的选择：无检定, 记下冲谁打的招呼
+    menu:
+        "冲孩子们挤挤眼：“这首歌里有骑士，还有宝藏。”":
+            $ visited.add("fest.open.kids")
+            "孩子们尖叫着挤到最前面。"
+
+        "向篝火边的老人们欠身：“这首歌，还是您们看着我唱大的。”":
+            $ visited.add("fest.open.elders")
+            "老人们笑得合不拢嘴。"
+
+        "冲渔民们点点头：“愿这首歌让诸位来年丰收。”":
+            $ visited.add("fest.open.fishers")
+            "贝克林一根鱼骨头扔上台来：“别假情假意了，你几年才回一次家！”"
+            "台下跟着起哄：“就是，就是！赶紧唱！”"
+
+    jump festival_song
+
+# ---------- 唱歌 ----------
+# 歌词一段一页, 颜色和正文分开。歌词在 clues.rpy 的 SONG_*
+define LYRIC_COLOR = "#c9b48a"
+# 唱歌时文字自己往下走, 玩家只管听音乐（作者已定）。每行末尾的 {w=秒数}{nw}：停这么久就自动翻到下一行；
+# 点一下可以提前（不是锁死, 重玩的人不会被拖住）。歌词停得久一点, 台下的反应短一点。秒数凭感觉, 试玩再调
+define LYRIC_WAIT = 7.0
+define LINE_WAIT = 3.5
+
+label festival_song:
+    $ play_music(MUSIC_SONG)
+    nvl clear
+    "{color=[LYRIC_COLOR]}[SONG_STORY]{/color}{w=[LYRIC_WAIT]}{nw}"
+    "“伊斯平，又是这首从小唱到大的儿歌啊？”台下有人起哄。你当没听见。{w=[LINE_WAIT]}{nw}"
+
+    nvl clear
+    "{color=[LYRIC_COLOR]}[SONG_KNIGHT]{/color}{w=[LYRIC_WAIT]}{nw}"
+    "{color=[LYRIC_COLOR]}[SONG_CHORUS]{/color}{w=[LYRIC_WAIT]}{nw}"
+    "“骑士啊骑士——”孩子们唱得比你还响。{w=[LINE_WAIT]}{nw}"
+
+    nvl clear
+    "{color=[LYRIC_COLOR]}[SONG_ROUTE]{/color}{w=[LYRIC_WAIT]}{nw}"
+    "篝火边的老人们跟着哼起来，手在膝盖上打着拍子。{w=[LINE_WAIT]}{nw}"
+
+    # 古调只唱前两句就被打断
+    nvl clear
+    $ ancient_open = "\n".join(SONG_ANCIENT.split("\n")[:2])
+    "{color=[LYRIC_COLOR]}[ancient_open]{/color}{w=[LYRIC_WAIT]}{nw}"
+    "你的调子沉了下来。每次唱到这里都是这样：词变得拗口，调子又慢又长，像是从很深的地方传上来的。{w=[LINE_WAIT]}{nw}"
+    "大人们低头喝酒，孩子们开始互相推搡。你早就习惯了。{w=[LINE_WAIT]}{nw}"
+
+    # 自动检定：察觉。过了才看到角落里认真听的陌生人（先行者第一次露面）。结果那一行也自动翻过去
+    call do_check("perception", 12, can_reroll=False, auto_wait=2.5)
+    if _return["result"] == "success":
+        $ visited.add("fest.saw_strangers")
+        "但你一向爱看台下的脸。角落里有些个陌生的旅人，他们听得很真切，很仔细，像是第一次听到这首歌。其中一个人的嘴唇甚至动了一下，好像在跟着你念。{w=[LYRIC_WAIT]}{nw}"
+
+    "“又是这段！”有人喊，“直接唱副歌！”{w=[LINE_WAIT]}{nw}"
+    "“副歌！副歌！”孩子们跟着起哄。{w=[LINE_WAIT]}{nw}"
+    "你笑着摇摇头，调子一转，回到了副歌。全场一起唱了起来。{w=[LINE_WAIT]}{nw}"
+
+    nvl clear
+    "{color=[LYRIC_COLOR]}[SONG_CHORUS]{/color}{w=[LYRIC_WAIT]}{nw}"
+    # 到这里停下来等玩家：下面是检定选项
+    "副歌唱完，大家都知道该收尾了，广场慢慢安静下来。"
+
+    # 第二次检定（第一次在广场小游戏）。预感还关着, 选项上只有技能名
+    # 不给重掷：重掷留到丛林第一次追踪失败时再教
+    $ tag_perform = check_tag("performance", 12)
+    menu:
+        "把最后一句唱好 [tag_perform]":
+            call do_check("performance", 12, can_reroll=False)
+
+    if _return["result"] == "success":
+        $ visited.add("fest.song.good")
+        "你把气息压得很低，最后一句就像是贴着每个人的耳朵唱的。"
+        "{color=[LYRIC_COLOR]}[SONG_END]{/color}"
+        "篝火噼啪一响。片刻的安静之后，掌声和口哨声一下子炸了开来。"
+        # 掌声给了你灵感。现在灵感默认是 3（state.rpy）, 第一章的起始灵感以后再定
+        $ inspiration += 1
+        $ renpy.notify("获得 1 点灵感")
+    else:
+        "{color=[LYRIC_COLOR]}[SONG_END]{/color}"
+        "最后一个字，你的嗓子劈了。"
+        "台下笑成一片。“还是你唱得好！”有人一边笑一边喊。"
+
+    jump festival_rumble
+
+# ---------- 闷响 ----------
+label festival_rumble:
+    # 那一声之前先静下来（和山洞里最重的那几句一样）
+    $ music_hush()
+    nvl clear
+    "就在这时候——"
+    $ play_sfx("rumble.ogg")
+    "山里传来一声闷响。"
+    "那声音很低，仿佛什么东西炸开，接着一阵响动从脚底下传上来的。"
+    $ play_sfx("birds_fly.ogg")
+    "桌上的酒杯轻轻一颤，酒面荡开一圈波纹。林子里的鸟一下子全飞了起来，黑压压地掠过山顶。"
+    "广场静了一刹那。"
+    "你的胸口一热。衣服底下，那枚吊坠烫得像刚从火边拿开。"
+
+    call do_check("perception", 12, can_reroll=False)
+    if _return["result"] == "success":
+        $ visited.add("fest.pendant_flash")
+        "你低头看了一眼。领口的缝隙里，好像有一点光闪了一下。"
+
+    # ---------- 哄笑 ----------
+    nvl clear
+    $ play_music(MUSIC_FESTIVAL, fade=3.0)
+    "“骑士醒啦！”不知道谁喊了一嗓子。"
+    "全场哄堂大笑。有人吹口哨，有人拍桌子，孩子们尖叫着又唱起了副歌。"
+    "节庆又热闹起来了。你也跟着笑，只是手不知不觉地按在了胸口上。"
+    $ gain_clue("harvest_song")
+    # 神第一次把目光投过来：从此检定选项上有预感（作者已定：旅程从这里正式开始）
+    $ divine_sight = True
+
+    jump festival_after
+
+# ---------- 唱完以后：小孩 → 家长 → 老人 → 外乡人 → 贝克林拉你去喝酒 ----------
+# 顺序是作者定的, 一条线走下来, 不开放自由逛。老人和外乡人的台词骨架是作者的, 其余待润色。
+# 写的 visited 标记：fest.kid.scare / fest.kid.promise（小孩那两个选项）、fest.met_stranger
+label festival_after:
+    nvl clear
+    "你跳下木台。"
+    "广场上炸开了锅。人人都在议论刚才那一声：有人说是打雷，有人说是山里落了石头，还有人端着酒杯，非说是你唱得太好，把山都唱醒了。"
+
+    # 小孩先来问。两个选项作者已定
+    "一个小孩直接冲到你跟前，眼睛亮晶晶的：“伊斯平哥哥，是骑士醒了吗？我们明天去山里找宝藏好不好？”"
+    menu:
+        "“我小时候找过，没有宝藏。山里危险，回去好好睡觉。”":
+            $ visited.add("fest.kid.scare")
+            "小孩的嘴撅得老高。"
+
+        "“等伊斯平哥哥下次回来，给你们带真正的宝藏。”":
+            $ visited.add("fest.kid.promise")
+            "小孩欢呼一声，好像宝藏已经揣在怀里了。"
+
+    # 顺口问骑士, 贝克林哼一声：给她的骑士梦埋伏笔（③夜聊说）。文字照原来广场小孩那段
+    "“那你上次说的骑士的故事，是真的吗？”"
+    "“当然是真的。他们的盔甲和武器，可比村子里民兵的好多了。”"
+    "贝克林在旁边哼了一声：“别听这个家伙胡扯了，他都骗你几次了，还不长记性。”"
+    "小孩的娘从人堆里挤过来，一把拉住他的胳膊。"
+    "“渔夫们说了，那是山里落石。过两天他们去看看小溪有没有被堵上。”她瞪了孩子一眼，“这几天谁都不准进林子，听见没有！”"
+    # 贝克林去拿酒, 所以她没见过外乡人（第二章她说“我也没见过他”）
+    "贝克林冲你比了个喝酒的手势，挤进人群里拿酒去了。"
+
+    # 老人：台词骨架是作者的
+    nvl clear
+    "篝火边的老人朝你招了招手。"
+    "“小伊斯平，你还记得吗？十几年前那个诗人来的时候，林子里也响过这么一声。你当时可喜欢他了，这首歌都是他教的。”"
+    "“我一直觉得，节庆唱歌这个习俗得留着。这几年年年丰收，也是多亏我们感动了山神……”"
+    "“行了行了爷爷，我小时候的糗事就别提了。”你赶紧打断他，“再说，渔村的大家每年这么卖力气，丰收怎么就成了神的功劳？”"
+    "老人用拐杖敲了敲地：“你啊，就是出门出多了，连传统都忘了！”"
+    "你无奈地笑笑，跟他告了别，起身去找贝克林。"
+
+    # 外乡人：先行者唯一一次正面出场。外貌要和山洞对上：
+    #   手杖（磨得发亮、杖头缠着褪色布条, mouth_staff）、腰间带鞘的匕首、挂袋里的纸（hall_body）
+    nvl clear
+    $ visited.add("fest.met_stranger")
+    "有人在你身后清了清嗓子。"
+    "是个外乡人。旅行斗篷洗得发白，下摆溅满了泥点。他拄着一根被手磨得发亮的手杖，杖头缠着褪色的布条。腰间挂着一把带鞘的匕首，旁边的挂袋鼓鼓囊囊的，露出几张纸角。"
+    if "fest.saw_strangers" in visited:
+        "你认出他来了。刚才唱歌的时候，台底下也有他，还是为数不多跟着唱的。"
+    "“唱得真好。”他说，“不过古调那段，你只唱了两句。”"
+    "“后面的没人爱听。”"
+    "“我爱听。”他笑了笑，“能把后面几句唱给我听听吗？”"
+    "你清了清嗓子，从第三句唱起。"
+    "可你才唱出第一个字，他已经接了下去，一字不差："
+    "{color=[LYRIC_COLOR]}光之所至，暗乃退却，世始有形。{/color}"
+    "你愣住了，这首歌也就你们村子会唱。"
+    "“诶，你也懂这首歌？”"
+    "“没有没有，我不会唱。”他把挂袋里露出来的纸往里塞了塞，“很多年前，我在一本旧书上见过这几句，没想到能在这里听人唱出来。你唱得很好。”"
+    "他说这话的时候很认真，不像是客套。"
+    "“那你来这儿……”"
+    "“我就喜欢四处走走。听说这一路过节都管饭，就来蹭一顿。”他朝你点点头，“多谢你的歌，同路人。”"
+    "他拄着手杖走进了人群。走之前，他回头往山的方向望了一眼。"
+
+    # 贝克林拉你去喝酒：地图上的旧船这时才出现
+    nvl clear
+    "“发什么呆呢？”贝克林端着两大杯酒回来了，“那人谁啊？”"
+    "“不认识，一个外乡人。”"
+    "“行了行了，别跟人聊了，酒都要臭了。走，老地方。”"
+    call move_to("village_drink")
+    jump drink_enter
+
+# ---------- 还没写的部分 ----------
+# 地图上的“篝火”先指到这里, 免得点了报错
+label fire_enter:
+    jump festival_todo
+
+label fire_menu:
+    jump festival_todo
+
+label festival_todo:
+    $ map_locked = False
+    nvl clear
+    "（第一章到这里还没写完：④ 第二天早上待续。）"
+    return

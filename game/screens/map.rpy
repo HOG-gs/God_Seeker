@@ -15,6 +15,10 @@ define MAP_NODES = {
     "cave_sidehall": {"name": "侧殿", "pos": (260, 240), "label": "sidehall_enter", "hub": "sidehall_menu", "links": ["cave_side", "cave_tomb"]},
     "cave_tomb":  {"name": "墓室",     "pos": (480, 240), "label": "tomb_enter", "hub": "tomb_menu", "links": ["cave_sidehall", "cave_seal", "cave_inner"]},
     "cave_inner": {"name": "内厅",     "pos": (480, 110), "label": "inner_enter", "hub": "inner_enter", "links": ["cave_tomb"]},
+    # 第一章渔村（story/village/）。坐标是占位；喝酒的地方要等贝克林拉你去才出现
+    "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire"]},
+    "village_fire":  {"name": "篝火",       "pos": (480, 480), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home", "village_drink"]},
+    "village_drink": {"name": "码头尽头的旧船", "pos": (760, 820), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
 }
 
 # 要满足条件才走得通的连线：两个节点（顺序不限） -> visited 里的标记。没列出的连线一直通。
@@ -74,7 +78,9 @@ init -1 python:
         return rv
 
 # 左栏：现在是占位, 以后在这里画地区地图
-screen left_panel(choosing=False):
+# choosing=True：等玩家点一个节点, 点了就返回节点 id（call screen left_panel(choosing=True)）。
+# target：只让这一个节点能点（剧情里“该去哪了”的时候, 见 move_to）。以后有了正式地图, 这个节点要闪亮、动起来
+screen left_panel(choosing=False, target=None):
     frame:
         padding (0,0)
         xpos 0
@@ -92,7 +98,7 @@ screen left_panel(choosing=False):
                     pos node["pos"]
                     anchor (0.5, 0.5)
                     action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
-                    sensitive choosing or (map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid))
+                    sensitive (choosing and (target is None or nid == target)) or (map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid))
                     # 当前所在的地点一直高亮
                     selected current_node == nid
                     text_style "map_node_text"
@@ -132,3 +138,16 @@ style map_node_text is button_text:
     selected_idle_color "#e8c170"
     selected_hover_color "#ffd76a"
     selected_insensitive_color "#e8c170"
+
+# 剧情里要玩家自己点地图走过去：先让目标节点出现, 提示一行, 等玩家点它（只有它能点）, 再进那个地点。
+# 用法：call move_to("village_fire")。走过去以后回到调用的地方, 接着往下演（不跳到节点的 label）。
+# 地图锁着（map_locked）也能用：choosing 时不看锁
+label move_to(nid):
+    $ revealed.add(nid)
+    $ move_name = MAP_NODES[nid]["name"]
+    "{size=-6}{color=#9a8f7e}（点击左侧地图上的「[move_name]」）{/color}{/size}{nw}"
+    call screen left_panel(choosing=True, target=nid)
+    show screen left_panel
+    $ enter_location(nid)
+    nvl clear
+    return

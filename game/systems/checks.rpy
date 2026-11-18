@@ -158,8 +158,11 @@ init python:
 
     def check_tag(skill, dc, sight=None):
         name, color = SKILL_INFO[skill]
-        risk = risk_label(skill, dc, dis=dark_penalty(skill, sight))
         name_part = "{color=" + color + "}" + name + "{/color}"
+        # 预感关着（神还没在看你）：只显示技能名, 不显示成功率（规格 02-systems“预感的来源”）
+        if not divine_sight:
+            return "{image=gui/icons/dice.png}" + "[" + name_part + "]"
+        risk = risk_label(skill, dc, dis=dark_penalty(skill, sight))
         risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
         return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
 
@@ -170,13 +173,14 @@ init python:
 # 默认不保留“勉强成功”：中间档并入失败, 结果提示也显示失败。
 # 剧本里写了勉强成功的分支时才传 partial=True, 免得勉强成功被当成成功, 或者提示和剧情对不上。
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
-label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
+# auto_wait：自动滚动的演出里（比如唱歌）用：结果那一行停这么多秒就自己翻过去, 不用点。默认 None 是照常等玩家点
+label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=None):
     # 劣势：黑暗里看不清, 或者被恐惧之容吓住了（史东战）
     $ check_dis = dark_penalty(skill, sight) or player_feared
     $ check_roll = roll_check(skill, dc, dis=check_dis)
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
-    call check_result(skill, check_roll)
+    call check_result(skill, check_roll, auto_wait)
     if check_roll["result"] != "success" and can_reroll and inspiration > 0:
         # 勉强成功也能重掷, 但提示语不能说“不如意”
         if check_roll["result"] == "cost":
@@ -189,7 +193,7 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
             "花 1 点灵感，再试一次（剩余 [inspiration] 点）":
                 $ play_sfx("inspiration.mp3")
                 $ inspiration -= 1
-                # 先用掉激励之语给的临时灵感（只在战斗里会有）
+                # 先用掉激励语调给的临时灵感（只在战斗里会有）
                 if battle_temp_insp > 0:
                     $ battle_temp_insp -= 1
                 $ check_roll = roll_check(skill, dc, dis=check_dis)
@@ -203,7 +207,7 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None):
 
 # 显示一行检定结果, 例如“🎲[历史] 勉强成功”。只显示档位, 不显示点数。
 # 以后加骰子动画和音效, 只改这里（见 docs/spec/06-idea-pool.md 的“掷骰演出”）。
-label check_result(skill, check):
+label check_result(skill, check, auto_wait=None):
     # 天然 20 不自动成功, 所以要同时是成功才算大成功
     if check["natural"] == 20 and check["result"] == "success":
         $ result_key = "crit"
@@ -215,5 +219,8 @@ label check_result(skill, check):
     # 骰子声只在战斗外响：战斗里检定太频繁
     if not in_battle:
         $ play_sfx("dice.mp3")
+    # 自动滚动：停 auto_wait 秒自己翻过去（{nw} 不等点击）；玩家点一下可以提前
+    if auto_wait:
+        $ line += "{w=" + str(auto_wait) + "}{nw}"
     "[line]"
     return

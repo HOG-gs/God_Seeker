@@ -1,0 +1,251 @@
+# 第一章 ③：节庆之夜, 码头尽头的旧船上和贝克林喝酒 → 回家睡前独白 → 梦。
+# 内容以 Claude Docs「第一章：丰收节」的「③ 正文草稿」为准（作者已润色）。
+# 进程：喝酒寒暄 → 游历四选一 → 挑吊坠给她看（教程：第一次从笔记、背包里挑一件跟人聊）→ 自己挑着聊：
+#       今天的异相（那个声音第一次出现、「我感觉」）/ 小时候找过 / 她的骑士梦（接中心城的传闻）
+#       → 三段都聊完, 酒喝完了 → 回家 → 睡前独白 → 梦 → 敲门声（④第二天早上, 还没写）
+# 游历四选一只加了选项和对话, 系统先不管；想法和默契先不做（作者已定）, 位置在下面标了 TODO。
+# 写的 visited 标记：
+#   night.pendant_shown        教程：吊坠给她看过了（talk_notes 也会记 talked.becklin_n_pendant）
+#   night.omen                 聊过今天的异相；night.feel.good 「我感觉」成功
+#   night.childhood            聊过小时候找宝藏（挑「那首老歌」也会接到这里）
+#   night.knight               聊过她的骑士梦和中心城的传闻；night.knight.good / .roam / .stick 回的是哪一句
+# 标了“待润色”的是 Claude 补的, 文档里没有。
+
+# 那个声音（驭光者, 玩家现在不知道）：和旁白分开的颜色
+define VOICE_COLOR = "#cfe0ee"
+
+# ---------- 喝酒寒暄 ----------
+label drink_enter:
+    # 音乐：enter_location 已经换成喝酒的曲子（area_music）
+    "码头尽头有条翻过来的旧船，船底朝天，被海风吹得发白。小时候你们在这儿分赃、吵架、躲大人的骂。"
+    "不知道是不是有善良的大人一直在修补这艘废船，这么多年过去了，这个小秘密基地似乎没什么变化。"
+    "贝克林一屁股坐上船底，把一大杯酒塞进你手里。远处广场的篝火还在烧，歌声断断续续地飘过来。"
+    "“干了。”“干了。”"
+
+    # 广场上赌骰子的结果
+    if "fest.dice.caught" in visited:
+        "“出千还被抓，你可真给唱歌的丢人。”"
+    elif "fest.dice.won" in visited:
+        "“听说你从水手那儿赢了钱？”她瞅瞅你的钱袋，“那记得把上次欠的钱还了。”"
+        "“行行行，很快，很快就还。”"
+    elif "fest.dice.lost" in visited:
+        # 待润色：
+        "“听说你把钱都输给水手了？”她瞅瞅你的钱袋，“那上次欠我的钱，什么时候还？”"
+        "“行行行，很快，很快就还。”"
+    else:
+        "“出去几年，希望你酒量至少比之前变强了些？”"
+
+# ---------- 游历四选一 ----------
+# 选项和对话先加上（作者已定）, 系统（两项技能熟练、“会注意到”的东西）暂时不管, 只记下选了哪个：
+#   visited 里的 origin.pilgrim / origin.scribe / origin.wilds / origin.street。四句选项照 06-idea-pool, 她的回应待润色
+label night_origin:
+    "她晃了晃杯子：“说说，这几年在外面，你都学了些什么？”"
+    menu:
+        "“我跟着朝圣者走过一段，见过一些祭祀。”":
+            $ visited.add("origin.pilgrim")
+            "“朝圣者？那帮天天念叨神的怪人？”她眯起眼睛，“你可别也信了。”"
+
+        "“我抄过一段时间古书。”":
+            $ visited.add("origin.scribe")
+            "“你？抄书？”她差点把酒喷出来，“就你那手字，谁敢要。”"
+
+        "“我在山野里独自过了一段日子。”":
+            $ visited.add("origin.wilds")
+            "“一个人？难怪瘦成这样，我还以为你被狼叼走了。”"
+
+        "“我在集市和码头卖过唱。”":
+            $ visited.add("origin.street")
+            "“那不就是讨饭嘛。”"
+            "“是卖唱。”"
+            "“一个意思。”"
+
+# ---------- 挑东西聊（教程） ----------
+label night_tutorial:
+    "她盯着你的手：“你从刚刚开始就时不时摸一下胸口，藏什么好东西了？拿出来看看。”"
+    "{size=-6}{color=#9a8f7e}（从笔记或随身物品里挑一件，跟她说说。）{/color}{/size}"
+
+label night_tutorial_menu:
+    menu:
+        "{color=#e8c170}【笔记】{/color}从笔记或随身物品里挑一件给她看":
+            call talk_notes("becklin_night", tab="items")
+            # 这一次引导玩家挑吊坠：挑了别的, 她再指一指胸口
+            if "talked.becklin_n_pendant" not in visited:
+                # 挑了别的才说这句；什么都没挑就合上了, 直接回到选项（picked 是 talk_notes 里记的）
+                if isinstance(picked, str):
+                    "“不过我问的是你刚刚一直捂着的东西。”"
+                jump night_tutorial_menu
+    jump night_menu
+
+# 挑白金吊坠
+label becklin_n_pendant:
+    $ visited.add("night.pendant_shown")
+    "你把吊坠从领口里抽出来。它已经不烫了，摸着和平时一样凉。"
+    "“你还戴着这个？”贝克林凑过来，“那个怪老头送的那个？他走的时候只给了你，我记得还哭哭闹闹了三天。”"
+    "“刚才山里发出响声的时候，我感觉它突然烫了我一下。”"
+    "“烫？”她上下打量你，“是你唱得太投入，做梦了罢。”"
+    if "fest.pendant_flash" in visited:
+        "“其实我感觉好像还闪了一下。”"
+        "“那是篝火，你是不是蠢。”"
+    return
+
+# 挑「那首老歌」：接到“小时候找过”
+label becklin_n_song:
+    "“又是这首。”她哼了两句副歌，跑调跑得厉害。“你知道吗，我小时候真以为山里有个骑士，天天坐在那儿等人。”"
+    "“谁说不是呢，现在想起来感觉自己蠢得要命。”"
+    if "night.childhood" not in visited:
+        call night_childhood
+    return
+
+# ---------- 自己挑着聊：三段都聊完, 酒就喝完了 ----------
+label night_menu:
+    if "night.omen" in visited and "night.childhood" in visited and "night.knight" in visited:
+        jump night_end
+    menu:
+        "你们还能聊点什么？"
+
+        # 能聊的（吊坠、那首老歌）都聊过了, 这一项就不出现
+        "{color=#e8c170}【笔记】{/color}从笔记或随身物品里挑一件说" if topics_left("becklin_night"):
+            call talk_notes("becklin_night", tab="notes")
+            jump night_menu
+
+        # 选项文字待润色：
+        "聊聊刚才山里那一声" if "night.omen" not in visited:
+            call night_omen
+            jump night_menu
+
+        "聊聊小时候照着歌去找宝藏" if "night.childhood" not in visited:
+            call night_childhood
+            jump night_menu
+
+        "问问她这几年在村里过得怎么样" if "night.knight" not in visited:
+            call night_knight
+            jump night_menu
+
+# ---------- 今天的异相（作者已定） ----------
+label night_omen:
+    $ visited.add("night.omen")
+    "她往山的方向扬了扬下巴：“说真的，刚才那一声，你怎么想的？”"
+    "“落石吧。渔夫们不都这么说。”"
+    "“嘴上说落石，”她用杯子戳戳你，“你唱完那一下，脸都白了。”"
+    "你没接话。你也说不清自己信不信。"
+
+    # 那个声音第一次出现。它就是驭光者, 玩家现在不知道（作者已定）
+    $ music_hush()
+    "{color=[VOICE_COLOR]}伊斯平，你怎么想的呢？{/color}"
+
+    # 「我感觉」：就是掷一个 d20, 11 以上成功, 不加调整值（作者已定）。不是技能, 所以不走 do_check
+    menu:
+        # 选项文字待润色：
+        "闭上眼睛，听听自己怎么想 {image=gui/icons/dice.png}[[我感觉]":
+            $ feel_roll = renpy.random.randint(1, 20)
+            $ play_sfx("dice.mp3")
+            if feel_roll >= 11:
+                $ visited.add("night.feel.good")
+                "{image=gui/icons/dice.png}[[我感觉] {color=#7fc77f}成功{/color}"
+                "不知道是不是错觉。自从台上那一曲之后，你的脑子轻快了许多，好像前面有什么东西在等你，一步之遥。"
+            else:
+                "{image=gui/icons/dice.png}[[我感觉] {color=#d9604a}失败{/color}"
+                "你深深吸了一口气，清除了脑中的杂念。“算了，就算要想这个事情也太晚了，会睡不着的。”"
+
+    $ music_resume()
+    "“喝，发什么呆。”贝克林又给你满上了。"
+    return
+
+# ---------- 小时候找过（作者已定要有） ----------
+# 会唱歌的石头就是⑤丛林里那道山壁窄缝, 这里先埋下；第二章重逢时可以互损
+label night_childhood:
+    $ visited.add("night.childhood")
+    "“还记得吗？我们九岁那年，还真照着这首歌去山里找宝藏。”"
+    "“背对大海走，走进绿林中……”你哼了一句。"
+    "“然后你对着一块会响的石头，唱了整整一个下午。”她笑得酒都洒了，“什么都没发生，倒是把你的嗓子干劈了。”"
+    "“停停停，搞得好像这是我自己的黑历史一样。那是谁说‘再唱一遍说不定就开了’？”"
+    "“……反正不是我。”"
+    "那天你们一直找到天黑，只看见一面光秃秃的山壁。回来以后，两个人都挨了一顿打。"
+    return
+
+# ---------- 她的骑士梦 → 中心城的传闻 ----------
+label night_knight:
+    $ visited.add("night.knight")
+    if "night.childhood" in visited:
+        "笑完了，她安静了一会儿，盯着杯子里的酒。"
+    else:
+        # 待润色：
+        "她安静了一会儿，盯着杯子里的酒。"
+    "“伊斯平，你在外面……真见过骑士吗？不是你编来骗小孩的那种。”"
+    "“见过几个。”"
+    "“我就每天巡夜，偶尔帮别人修渔网，拿的是一根短棍，甚至连个野兽都没打过。”她把杯子放下，“有时候我想，要是哪天能拿到一把真正的剑，在古老的守则和众人的注视下，立下誓言……”"
+    "她话说到一半就停了，自己先笑出声：“行了，当我没说。喝多了。”"
+
+    # TODO（作者）：想法和默契的第一个实例放在这里（不论怎么答都涨）。现在先不做, 三个选项只换她的回应
+    menu:
+        "“你会是个好骑士的。”":
+            $ visited.add("night.knight.good")
+            "她愣了一下，给了你一拳：“这么认真干什么。”"
+
+        "“骑士哪有海边自在。”":
+            $ visited.add("night.knight.roam")
+            "“你这种到处跑的人还好意思说。”"
+
+        "“你那根短棍打人也挺疼的。”":
+            $ visited.add("night.knight.stick")
+            "“要不要现在试试？”她伸手，抓住了腰间的短棍。"
+            "你不由自主地后退了一步：“别别别。”"
+
+    # 中心城的传闻：只留一点念想, 不说她要去（第二章“她为什么来”留给重逢时问）。她没进过城, 只转述商队的话
+    "“对了，上个月来过一支商队。”她很快又来了精神，“他们说中心城里的骑士，高大威猛，盔甲亮得能照人，骑的马比我们村里的牛还高。”"
+    "“商队的话你也信？”"
+    "“说说而已。”她往北边看了一眼，这里什么也看不见。"
+    return
+
+# ---------- 酒喝完了 ----------
+label night_end:
+    nvl clear
+    "杯子见了底。广场那边的歌声也停了，只剩海浪一下一下拍着码头。"
+    "“走了，明早我还得巡逻。”她拍拍屁股站起来，“明天走之前记得来跟我说一声，听见没有？”"
+
+    # 自己点地图走回家
+    call move_to("village_home")
+    # 热闹散了, 只剩他自己：从喝酒的帕凡舞曲换成钢琴（Satie《Gnossienne》第 1 首, 作者已定方向）
+    $ play_music(MUSIC_BED, fade=2.0)
+    nvl clear
+
+# ---------- 睡前独白（两个点作者已定） ----------
+label night_bed:
+    "你躺在小时候睡的床上，脚已经伸到床外面了。"
+    "窗外很静。山的影子压在水一样的月光里。"
+    "我在的日子，我不在的日子，村子年年都在节庆唱歌，怎么偏偏是今天？"
+    "大概是巧合。你翻了个身。"
+    "可是——就算是巧合，不管是不是落石，这都是你这辈子能碰上的最有意思的事情。我真要放着这个不管吗？"
+    "你就这么睁着眼，听着海浪，不知道什么时候睡着了。"
+
+# ---------- 梦：第一次见到诗人（作者已定：每次重大推进都梦到一段, 系列见 08-world「梦到诗人」）----------
+# 和引子同一首曲子, 黑底一行一行淡入。第一段只是远远地看着他（作者已定）, 到这里就醒
+# 文字作者已定
+define DREAM_LINES = [
+    "你梦见了小时候。",
+    "那年秋天，山里响过一声之后没多久，村里来了个唱歌的老头。",
+    "他总坐在码头边最大的那块礁石上，弹一把旧琴。金色的小鸟绕着他飞，落在他的肩上、琴头上。",
+    "你躲在渔网后，悄悄地听着。",
+]
+
+label night_dream:
+    window hide
+    hide screen left_panel
+    hide screen status_bar
+    scene black
+    with Dissolve(2.0)
+    $ play_music(MUSIC_NIGHT, fade=3.0)
+    $ show_fading_lines(DREAM_LINES, top=160)
+
+    # 敲门声把你叫醒（和①贝克林砸门是同一个音效）。音乐一下子断掉
+    $ renpy.music.stop(channel="music")
+    $ renpy.music.play(["audio/sfx/door_knock.ogg", "<silence 1.5>"], channel="sound", loop=True)
+    scene black
+    $ renpy.pause(1.5, hard=True)
+    show screen status_bar
+    show screen left_panel
+    with Dissolve(0.5)
+    window show
+    "有人在砸门。"
+    $ renpy.music.stop(channel="sound", fadeout=0.2)
+    jump festival_todo
