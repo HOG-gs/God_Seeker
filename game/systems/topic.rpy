@@ -23,6 +23,7 @@ define TOPICS = {
         "pendant": "becklin_n_pendant",
         "harvest_song": "becklin_n_song",
         "stranger": "becklin_n_stranger",
+        "treasure_map": "becklin_n_map",
         "_default": "becklin_on_other",
     },
 }
