@@ -63,7 +63,19 @@ define SKILL_INFO = {
     "intimidation":    ('威吓', '#b8423a'),   # 暗红
     "performance":     ('表演', '#e07fa8'),   # 粉
     "persuasion":      ('说服', '#e0a07f'),   # 杏
+    # 不是技能：战斗里的攻击检定。属性和熟不熟练看手上的武器（skill_mod, systems/equipment.rpy）
+    "attack":          ('攻击', '#d9604a'),
 }
+
+# 游历（开局夜聊里四选一, night.rpy）：选了哪个就多两项技能熟练（作者已定, 06-idea-pool）。
+# “会注意到”的东西（多一句描写、多一条不用检定的路）写在各个场景里, 用 origin == "scribe" 这样判断
+define ORIGIN_SKILLS = {
+    "pilgrim": ("religion", "medicine"),        # 朝圣：宗教、医药
+    "scribe":  ("history", "investigation"),    # 抄书：历史、调查
+    "wilds":   ("survival", "perception"),      # 山野：求生、察觉
+    "street":  ("deception", "stealth"),        # 市井：欺瞒、隐匿
+}
+default origin = None   # 还没选（山洞 Demo 直接开局时也是 None）
 
 # 检定结果提示：roll_check 的结果 id -> (显示文字, 颜色)
 define ROLL_INFO = {
@@ -79,9 +91,20 @@ init python:
         return (ABILITIES[ability] - 10) // 2
 
     def skill_mod(skill):
-        ability, proficient = SKILLS[skill]
+        if skill == "attack":
+            # 攻击：用武器的属性；熟练这种武器才加熟练（作者已定）
+            ability = equip_info("weapon").get("ability", "Str")
+            proficient = weapon_proficient()
+        else:
+            ability, proficient = SKILLS[skill]
+            # 游历给的两项熟练
+            if skill in ORIGIN_SKILLS.get(origin, ()):
+                proficient = True
         mod = ability_mod(ability)
         if proficient:
+            mod += PROFICIENCY
+        # 带着乐器：表演再加一次熟练加值（作者已定）
+        if skill == "performance" and has_instrument():
             mod += PROFICIENCY
         # 力竭：每级所有检定 -2（预感、被动检定、战斗里的检定都算）
         mod -= EXHAUSTION_PENALTY * exhaustion

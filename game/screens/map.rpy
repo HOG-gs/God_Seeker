@@ -4,21 +4,27 @@
 # 节点出不出现由 revealed 集合控制（state.rpy）；只能前往和当前节点相邻的节点（有的连线要满足条件, 见 MAP_LINK_FLAGS）。
 # links 两边都要写：A 连 B, B 也要连 A。
 # label 是走进来时的入口；hub 是人已经在这里、只想回到菜单时跳的地方（比如点完火把）。
+# 山洞的坐标对着美术的斜俯视草图摆（images/maps/cave_sketch.png, 2026-11-19）, 是占位, 哪个房间是哪个地点还要作者确认。
+# 换算：草图 808×512 缩放到 960 宽（×1.188）, 放在左栏 y=220 往下；左栏坐标 = (草图 x × 1.188, 220 + 草图 y × 1.188)
+# area：这个地点在草图上占的一块（左上 x、y, 宽, 高）, 用“设计坐标”写：按原始草图 808 宽量的（MAP_DESIGN_W）。
+#   换成更大、更清楚的图也不用改这些数字, 程序按图的实际宽度换算。走进过的地点才把这一块露出来, 进来以后也把这一块放大成“场景”
 define MAP_NODES = {
-    "cave_mouth": {"name": "洞穴口",   "pos": (480, 900), "label": "mouth_menu", "hub": "mouth_menu", "links": ["cave_path", "cave_top"]},
-    "cave_top":   {"name": "洞顶",     "pos": (220, 820), "label": "top_enter", "hub": "top_menu", "links": ["cave_mouth"]},
-    "cave_path":  {"name": "洞穴通道", "pos": (480, 720), "label": "path_enter", "hub": "path_enter", "links": ["cave_mouth", "cave_hall", "cave_side"]},
-    "cave_hall":  {"name": "外厅",     "pos": (480, 540), "label": "hall_enter", "hub": "hall_menu", "links": ["cave_path", "cave_seal", "cave_collapse"]},
-    "cave_seal":  {"name": "封印门",   "pos": (480, 380), "label": "seal_enter", "hub": "seal_menu", "links": ["cave_hall", "cave_tomb"]},
-    "cave_collapse": {"name": "坍塌通道", "pos": (740, 540), "label": "collapse_enter", "hub": "collapse_menu", "links": ["cave_hall"]},
-    "cave_side":  {"name": "隐藏侧道", "pos": (220, 540), "label": "side_enter", "hub": "side_enter", "links": ["cave_path", "cave_sidehall"]},
-    "cave_sidehall": {"name": "侧殿", "pos": (260, 240), "label": "sidehall_enter", "hub": "sidehall_menu", "links": ["cave_side", "cave_tomb"]},
-    "cave_tomb":  {"name": "墓室",     "pos": (480, 240), "label": "tomb_enter", "hub": "tomb_menu", "links": ["cave_sidehall", "cave_seal", "cave_inner"]},
-    "cave_inner": {"name": "内厅",     "pos": (480, 110), "label": "inner_enter", "hub": "inner_enter", "links": ["cave_tomb"]},
+    "cave_mouth": {"name": "洞穴口",   "pos": (261, 719), "label": "mouth_menu", "hub": "mouth_menu", "area": (96, 364, 210, 142), "links": ["cave_path", "cave_top"]},
+    "cave_top":   {"name": "洞顶",     "pos": (262, 600), "label": "top_enter", "hub": "top_menu", "area": (160, 300, 108, 66), "links": ["cave_mouth"]},
+    "cave_path":  {"name": "洞穴通道", "pos": (475, 719), "label": "path_enter", "hub": "path_enter", "area": (306, 364, 275, 91), "links": ["cave_mouth", "cave_hall", "cave_side"]},
+    "cave_hall":  {"name": "外厅",     "pos": (737, 666), "label": "hall_enter", "hub": "hall_menu", "area": (555, 296, 147, 134), "links": ["cave_path", "cave_seal", "cave_collapse"]},
+    "cave_seal":  {"name": "封印门",   "pos": (665, 440), "label": "seal_enter", "hub": "seal_menu", "area": (546, 156, 218, 214), "links": ["cave_hall", "cave_tomb"]},
+    "cave_collapse": {"name": "坍塌通道", "pos": (849, 761), "label": "collapse_enter", "hub": "collapse_menu", "area": (626, 428, 152, 64), "links": ["cave_hall"]},
+    "cave_side":  {"name": "隐藏侧道", "pos": (499, 612), "label": "side_enter", "hub": "side_enter", "area": (350, 272, 154, 148), "links": ["cave_path", "cave_sidehall"]},
+    "cave_sidehall": {"name": "侧殿", "pos": (541, 541), "label": "sidehall_enter", "hub": "sidehall_menu", "area": (408, 230, 98, 74), "links": ["cave_side", "cave_tomb"]},
+    "cave_tomb":  {"name": "墓室",     "pos": (523, 446), "label": "tomb_enter", "hub": "tomb_menu", "area": (345, 106, 201, 124), "links": ["cave_sidehall", "cave_seal", "cave_inner"]},
+    "cave_inner": {"name": "内厅",     "pos": (202, 351), "label": "inner_enter", "hub": "inner_enter", "area": (4, 14, 341, 212), "links": ["cave_tomb"]},
     # 第一章渔村（story/village/）。坐标是占位；喝酒的地方要等贝克林拉你去才出现
-    "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire"]},
+    "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire", "village_gate"]},
     "village_fire":  {"name": "篝火",       "pos": (480, 480), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home", "village_drink"]},
     "village_drink": {"name": "码头尽头的旧船", "pos": (760, 820), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
+    # 第二天早上出发时才出现, 通往⑤丛林
+    "village_gate":  {"name": "村口",       "pos": (480, 900), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home"]},
 }
 
 # 要满足条件才走得通的连线：两个节点（顺序不限） -> visited 里的标记。没列出的连线一直通。
@@ -28,7 +34,92 @@ define MAP_LINK_FLAGS = {
     frozenset(["cave_tomb", "cave_inner"]): "tomb.door.opened",
 }
 
+# 地图上底图的位置：缩放到左栏的宽度, 从 y=MAP_TOP 往下放
+define MAP_TOP = 220
+# 场景（放大的一块）在左栏里占的范围
+define SCENE_BOX = (0, 90, 960, 900)
+
+# 圆点图标：本地有借来的废都物语图标就用它（只在本地看效果, 不提交, 见 .gitignore）, 没有就用自己画的占位
 init python:
+    def map_icon(kind):
+        if kind in ("visited", "new"):
+            ruina = "images/_ruina_tmp/node_%s.png" % kind   # 从图标里只切出圆点, 背景透明
+            if renpy.loadable(ruina):
+                return ruina
+        own = "gui/map/node_%s.png" % kind
+        if renpy.loadable(own):
+            return own
+        # 圆点图片不进仓库：新拉下来的副本里没有, 就画一个小墨点代替, 不报错
+        return Solid(PAPER_INK if kind in ("current", "hover") else PAPER_INK_DIM, xysize=(12, 12))
+
+    # 设计坐标里的一块（area）→ 图片上的像素（给 crop 用）：按图的实际宽度换算
+    def area_in_image(area, img, region):
+        k = renpy.image_size(img)[0] / float(MAP_DESIGN_W[region])
+        return tuple(int(v * k) for v in area)
+
+    # 一个地点的那块图：从地图上裁下 area, 缩放到 w×h。有遮罩（MAP_MASKS 目录里同名 PNG）就按遮罩挖形状,
+    # 没有就是整块矩形。遮罩和草图同比例（808×512, 白 = 这个房间, 透明 = 不是）, 可以直接在 Aseprite 里画
+    def room_piece(nid, w, h, fresh=False):
+        region = nid.split("_")[0]
+        img = MAP_IMAGES[region]
+        area = MAP_NODES[nid]["area"]
+        piece = Transform(img, crop=area_in_image(area, img, region), xysize=(w, h))
+        mask = MAP_MASKS + nid + ".png"
+        if renpy.loadable(mask):
+            piece = AlphaMask(piece, Transform(mask, crop=area_in_image(area, mask, region), xysize=(w, h)))
+        # 第一次走进：墨迹晕开。要套在正片叠底里面, 模糊是先画到一张透明图上再糊, 叠底放外面才不会变黑
+        if fresh:
+            piece = At(piece, ink_in)
+        # 正片叠底（multiply）：草图的白纸变成底下羊皮纸的颜色, 只留下铅笔线, 像直接画在羊皮纸上
+        return Transform(piece, blend="multiply")
+
+    # 设计坐标里的一块 → 左栏里的位置和大小（整张图缩放到 960 宽, 从 MAP_TOP 往下放）
+    def area_to_panel(area, region):
+        k = 960.0 / MAP_DESIGN_W[region]
+        x, y, aw, ah = area
+        return (int(x * k), int(MAP_TOP + y * k), int(aw * k), int(ah * k))
+
+# 左栏显示什么："scene" 放大显示当前地点那一块；"map" 显示整张地图（带迷雾, 可以点地点走）
+default map_view = "map"
+
+# 各地区的底图（没有的地区显示文字占位）
+define MAP_IMAGES = {
+    "cave": "images/maps/cave_sketch.png",   # 原始草图放大三倍、锐化过（原图 cave_sketch_raw.png）
+}
+# 各地区的“设计坐标”宽度：area 和 pos 都是按这个宽度量的
+define MAP_DESIGN_W = {
+    "cave": 808,
+}
+# 房间遮罩放在这里, 文件名 = 地点 id（cave_mouth.png）。占位是 docs/tools/make_masks.py 照草图描的,
+# area 就是遮罩的外接矩形（脚本会打印）。每块只含自己的房间, 没进过的房间整片黑, 看不出形状
+define MAP_MASKS = "images/maps/masks/"
+# 地图和场景的底：空白羊皮纸（docs/tools/make_parchment.py 生成）。没去过的地方就是纸上还没画
+define MAP_PAPER = "gui/map/parchment.png"
+# 羊皮纸上的文字颜色（左栏的“光亮”“场景 / 地图”）：深棕墨色, 鼠标移上去变朱红, 不能点时淡墨
+define PAPER_INK = "#3e2c1c"
+define PAPER_INK_HOVER = "#9a3a1a"
+define PAPER_INK_DIM = "#8f8068"
+
+# 第一次走进的房间：墨迹晕开（从模糊、透明慢慢变清楚）
+transform ink_in:
+    alpha 0.0 blur 14
+    easein 0.9 alpha 1.0 blur 0
+
+# 刚第一次走进的地点（enter_location 记下）, 地图上它那一块播一次 ink_in
+default map_fresh = None
+
+init python:
+    # 现在在哪个地区：看当前节点的前缀（cave_ / village_）；还没进任何节点时看已经出现的节点
+    def map_area():
+        node = current_node or next(iter(revealed), "")
+        return node.split("_")[0] if node else None
+
+    # 这个节点现在能不能点：等玩家选地点时（choosing）看 target；平时要有菜单在等、地图没锁、和当前地点相邻
+    def node_clickable(nid, choosing=False, target=None):
+        if choosing:
+            return target is None or nid == target
+        return map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid)
+
     def link_open(a, b):
         if a is None or b not in MAP_NODES[a]["links"]:
             return False
@@ -87,25 +178,78 @@ screen left_panel(choosing=False, target=None):
         xsize 960
         yfill True
         background Solid("#121216")
-        text "（地图占位）" size 24:
-            xalign 0.5 
-            ypos 36
-        
-        # 遍历节点表, 只画已经出现的节点
-        for nid, node in MAP_NODES.items():
-            if nid in revealed:
-                textbutton node["name"]:
-                    pos node["pos"]
-                    anchor (0.5, 0.5)
-                    action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
-                    sensitive (choosing and (target is None or nid == target)) or (map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid))
-                    # 当前所在的地点一直高亮
-                    selected current_node == nid
-                    text_style "map_node_text"
+        $ area_img = MAP_IMAGES.get(map_area())
+        # 草图不进仓库：新拉下来的副本里没有这张图, 就当这个地区还没有底图（显示文字占位）
+        if area_img and not renpy.loadable(area_img):
+            $ area_img = None
+        # 有底图的地区, 整个左栏铺羊皮纸
+        if area_img:
+            add MAP_PAPER
+        $ here = MAP_NODES.get(current_node, {})
+        # 场景还是地图：有底图、当前地点划了区域、而且不是在等玩家选地点（选地点必须看整张图）时, 才能显示场景
+        $ show_scene = area_img and "area" in here and map_view == "scene" and not choosing
+
+        if show_scene:
+            # ---------- 场景：把当前地点那一块从草图上裁下来（crop）, 放大塞满左栏 ----------
+            $ ax, ay, aw, ah = here["area"]
+            $ k = min(float(SCENE_BOX[2]) / aw, float(SCENE_BOX[3]) / ah)
+            add room_piece(current_node, int(aw * k), int(ah * k)):
+                xalign 0.5
+                ypos SCENE_BOX[1]
+
+        elif area_img:
+            # ---------- 地图：一开始是空白羊皮纸, 只有走进过的地点, 把它那一块画上去 ----------
+            # 没进过洞穴通道, 就不可能知道后面是什么（作者要的）。还没走进、但已经知道的地点只有一个圆点
+            for nid, node in MAP_NODES.items():
+                if "area" in node and nid in nodes_entered and nid.startswith(map_area() + "_"):
+                    $ fx, fy, fw, fh = area_to_panel(node["area"], map_area())
+                    add room_piece(nid, fw, fh, fresh=(nid == map_fresh)) pos (fx, fy)
+            # 晕开播完就清掉, 免得之后每点一句话, 屏幕重画时又从头晕开一遍
+            if map_fresh:
+                timer 1.2 action SetVariable("map_fresh", None)
+
+        else:
+            # 渔村还没有图, 只显示文字占位
+            text "（地图占位）" size 24:
+                xalign 0.5
+                ypos 36
+
+        # 圆点只在地图上画（场景里不画, 想走就点右上角的“地图”）。学 Ruina：地点只是一个小圆点, 不挡住地图；
+        # 只有一个圆点, 不写名字（作者要的）。“去过 / 没去过”两种圆点本地借用废都物语的图标（map_icon）
+        if not show_scene:
+            for nid, node in MAP_NODES.items():
+                if nid in revealed:
+                    $ can_go = node_clickable(nid, choosing, target)
+                    imagebutton:
+                        pos node["pos"]
+                        anchor (0.5, 0.5)
+                        idle map_icon("visited" if nid in nodes_entered else "new")
+                        hover map_icon("hover")
+                        # 现在去不了的：小灰点
+                        insensitive map_icon("far")
+                        # 当前所在的地点：金圈, 不管能不能点
+                        selected_idle map_icon("current")
+                        selected_hover map_icon("current")
+                        selected_insensitive map_icon("current")
+                        selected current_node == nid
+                        sensitive can_go
+                        action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
 
         # 黑暗时整张地图压暗。Solid 不接收点击, 节点照样能点。放在最后才能盖住节点
         if not torch_lit:
             add Solid("#00000090")
+
+        # 右上角：在场景和地图之间切换（只有有底图、当前地点划了区域时才有）
+        if area_img and "area" in here and not choosing:
+            textbutton ("地图" if map_view == "scene" else "场景"):
+                xpos 940
+                ypos 24
+                xanchor 1.0
+                # 羊皮纸上用深墨色；黑暗时纸被压暗, 换回浅色
+                text_color (PAPER_INK if torch_lit else "#d8cfc0")
+                text_hover_color (PAPER_INK_HOVER if torch_lit else "#ffd76a")
+                # 切换时清掉 map_fresh, 免得切回地图又晕开一遍
+                action [SetVariable("map_fresh", None), SetVariable("map_view", "map" if map_view == "scene" else "scene")]
 
         # 光亮按钮：开场火把亮起时才出现（mouth_intro）。放在压暗层后面, 黑暗时才看得清。图标是占位
         # 亮着点一下灭火把；黑着点一下花 1 份木材点火把。和地图节点一样, 只在菜单等选择时能点
@@ -114,16 +258,20 @@ screen left_panel(choosing=False, target=None):
                 textbutton "{image=gui/icons/torch_lit.png}光亮":
                     xpos 40
                     ypos 24
-                    text_color "#e8c170"
-                    text_hover_color "#ffd76a"
+                    # 羊皮纸上用深墨色（看得清）, 不能点时是淡墨
+                    text_color PAPER_INK
+                    text_hover_color PAPER_INK_HOVER
+                    text_insensitive_color PAPER_INK_DIM
                     action Jump("put_out_torch")
                     sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
             else:
                 textbutton "{image=gui/icons/torch_out.png}黑暗":
                     xpos 40
                     ypos 24
-                    text_color "#8a7a7a"
+                    # 黑暗时纸被压暗, 用浅色
+                    text_color "#d8cfc0"
                     text_hover_color "#ffd76a"
+                    text_insensitive_color "#8a7a7a"
                     action If(has_item("wood"), Jump("light_torch"), Notify("没有木材了"))
                     sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
 

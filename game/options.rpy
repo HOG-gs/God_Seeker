@@ -183,6 +183,7 @@ init python:
     build.classify('音效与音乐/**', None)
     build.classify('跑团内容/**', None)
     build.classify('*.zip', None)
+    build.classify('打包/**', None)   # 打好的包放在这里, 下次打包别把它也装进去
     # 安卓的签名密钥和设置：绝不能打进发行版
     build.classify('*.keystore', None)
     build.classify('.android.json', None)

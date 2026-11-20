@@ -1,5 +1,5 @@
 # 神术：规则见规格“神术：初光”（docs/spec/02-systems.md）。
-# 法术表：id -> 名字（name 用在通知和规则里, title 用在法术书）、分类 school、说明 desc、用法 rules、咒文原文 text, 以及几种伤害骰。骰子写法和 PLAYER_DAMAGE 一样：(个数, 面数, 固定加值)。
+# 法术表：id -> 名字（name 用在通知和规则里, title 用在法术书）、分类 school、说明 desc、用法 rules、咒文原文 text, 以及几种伤害骰。骰子写法和装备的伤害骰一样（systems/equipment.rpy）：(个数, 面数, 固定加值)。
 #   damage 普通伤害；undead_damage 对亡灵额外的伤害；
 #   chant_ 开头的两项是这回合咏唱过以后用的。
 define SPELLS = {

@@ -5,6 +5,12 @@ init python:
         store.current_node = nid
         store.current_place = MAP_NODES[nid]["name"]
         revealed.add(nid)
+        # 第一次走进：地图上这一块墨迹晕开（screens/map.rpy 的 ink_in）；走过的地方不再播
+        store.map_fresh = nid if nid not in nodes_entered else None
+        # 真正走进来过的地点（地图上画成“去过”的圆点）
+        nodes_entered.add(nid)
+        # 走进一个地点：左栏还是整张地图（作者要的）, 玩家点右上角“场景”才放大成这个地点的场景
+        store.map_view = "map"
         # 洞穴 / 神殿的 BGM（systems/audio.rpy）。同一首在放就不重来
         area_music(nid)
 

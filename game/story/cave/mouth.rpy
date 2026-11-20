@@ -20,6 +20,10 @@ label mouth_intro:
     "你带着小时候一个老头送给你的奇特吊坠。你一直把它当作护身符带在身上，希望它能给你带来好运。"
     # 吊坠一开始就在随身物品里, 不弹“获得了”的提示
     $ inventory["pendant"] = 1
+    # 开局穿戴的装备（第一章从渔村来的话已经有了, 这里再写一次也一样）
+    $ inventory["longsword"] = 1
+    $ inventory["small_shield"] = 1
+    $ inventory["travel_armor"] = 1
     $ bag_unlocked = True
     # 地图第一次出现：和提示同时淡入, 玩家一眼就知道它能点。之后一直挂着
     show screen left_panel

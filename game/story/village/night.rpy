@@ -16,7 +16,8 @@ define VOICE_COLOR = "#cfe0ee"
 
 # ---------- 喝酒寒暄 ----------
 label drink_enter:
-    # 音乐：enter_location 已经换成喝酒的曲子（area_music）
+    # 音乐：enter_location 已经换成喝酒的曲子（area_music）。码头尽头, 底下一直有海浪
+    $ play_ambience(AMB_WAVES)
     "码头尽头有条翻过来的旧船，船底朝天，被海风吹得发白。小时候你们在这儿分赃、吵架、躲大人的骂。"
     "不知道是不是有善良的大人一直在修补这艘废船，这么多年过去了，这个小秘密基地似乎没什么变化。"
     "贝克林一屁股坐上船底，把一大杯酒塞进你手里。远处广场的篝火还在烧，歌声断断续续地飘过来。"
@@ -36,25 +37,29 @@ label drink_enter:
         "“出去几年，希望你酒量至少比之前变强了些？”"
 
 # ---------- 游历四选一 ----------
-# 选项和对话先加上（作者已定）, 系统（两项技能熟练、“会注意到”的东西）暂时不管, 只记下选了哪个：
+# 选了哪个记在 origin（两项技能熟练已经生效, 见 checks.rpy 的 ORIGIN_SKILLS；“会注意到”的东西写在各个场景里）, 也在 visited 里记一份：
 #   visited 里的 origin.pilgrim / origin.scribe / origin.wilds / origin.street。四句选项照 06-idea-pool, 她的回应待润色
 label night_origin:
     "她晃了晃杯子：“说说，这几年在外面，你都学了些什么？”"
     menu:
         "“我跟着朝圣者走过一段，见过一些祭祀。”":
             $ visited.add("origin.pilgrim")
+            $ origin = "pilgrim"
             "“朝圣者？那帮天天念叨神的怪人？”她眯起眼睛，“你可别也信了。”"
 
         "“我抄过一段时间古书。”":
             $ visited.add("origin.scribe")
+            $ origin = "scribe"
             "“你？抄书？”她差点把酒喷出来，“就你那手字，谁敢要。”"
 
         "“我在山野里独自过了一段日子。”":
             $ visited.add("origin.wilds")
+            $ origin = "wilds"
             "“一个人？难怪瘦成这样，我还以为你被狼叼走了。”"
 
         "“我在集市和码头卖过唱。”":
             $ visited.add("origin.street")
+            $ origin = "street"
             "“那不就是讨饭嘛。”"
             "“是卖唱。”"
             "“一个意思。”"
@@ -80,7 +85,7 @@ label night_tutorial_menu:
 label becklin_n_pendant:
     $ visited.add("night.pendant_shown")
     "你把吊坠从领口里抽出来。它已经不烫了，摸着和平时一样凉。"
-    "“你还戴着这个？”贝克林凑过来，“那个怪老头送的那个？他走的时候只给了你，我记得还哭哭闹闹了三天。”"
+    "“你还戴着这个？”贝克林凑过来，“那个怪老头送的那个？他走的时候只给了你，我记得我至少哭了三天。”"
     "“刚才山里发出响声的时候，我感觉它突然烫了我一下。”"
     "“烫？”她上下打量你，“是你唱得太投入，做梦了罢。”"
     if "fest.pendant_flash" in visited:
@@ -207,6 +212,8 @@ label night_end:
     call move_to("village_home")
     # 热闹散了, 只剩他自己：从喝酒的帕凡舞曲换成钢琴（Satie《Gnossienne》第 1 首, 作者已定方向）
     $ play_music(MUSIC_BED, fade=2.0)
+    # 家就在海边：海浪还在, 隔着墙小一点
+    $ play_ambience(AMB_WAVES, volume=0.3)
     nvl clear
 
 # ---------- 睡前独白（两个点作者已定） ----------
@@ -229,6 +236,8 @@ define DREAM_LINES = [
 ]
 
 label night_dream:
+    # 梦里什么都听不见：海浪慢慢收掉
+    $ stop_ambience(fade=3.0)
     window hide
     hide screen left_panel
     hide screen status_bar
@@ -248,4 +257,4 @@ label night_dream:
     window show
     "有人在砸门。"
     $ renpy.music.stop(channel="sound", fadeout=0.2)
-    jump festival_todo
+    jump morning_wake

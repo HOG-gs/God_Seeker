@@ -9,10 +9,10 @@
 #   check.hint.seen                     看过“带骰子的选项要做检定”那行小字
 #   fest.open.kids / .elders / .fishers 开唱前冲谁打的招呼（②里对应的人先来找你）
 #   fest.saw_strangers                  唱古调时察觉到角落里认真听的陌生人（②外乡人那场用）
-#   fest.song.good                      最后一句唱好了（表演检定成功）
+#   fest.song.good                      起头弹对了 / 表演检定成功, 最后一句也唱得好
 #   fest.pendant_flash                  闷响时察觉到吊坠闪了一下
 # 预感（divine_sight）：开头关着, 检定选项只显示技能名；闷响之后打开。
-# ③ 对饮夜聊在 night.rpy。待做：④ 第二天早上还没写, 梦醒先到“待续”回主菜单。
+# ③ 对饮夜聊在 night.rpy, ④ 第二天早上在 morning.rpy。待做：⑤ 丛林。
 # 标了“待润色”的是 Claude 补的, 文档里没有。
 
 label village_intro:
@@ -25,6 +25,10 @@ label village_intro:
     $ inventory["pendant"] = 1
     # 开局带着 10 枚金币（作者已定）。和吊坠一样不弹提示, 赌骰子时用得上
     $ inventory["coins"] = 10
+    # 开局穿戴的装备也在随身物品里（equipped 记着它们装在哪一栏, systems/equipment.rpy）
+    $ inventory["longsword"] = 1
+    $ inventory["small_shield"] = 1
+    $ inventory["travel_armor"] = 1
     # 预感关着：神还没在看你, 检定选项上只有技能名。闷响之后才打开（festival_rumble）
     $ divine_sight = False
     # 村子里有天光和篝火, 不算黑暗（黑暗会让察觉检定劣势、左栏压暗）。
@@ -79,6 +83,8 @@ label home_menu:
         "拿上鲁特琴":
             "今晚是要唱歌的。你把鲁特琴从行囊里抽出来，拨了两下，拧紧了一根松了的弦。"
             $ gain_item("lute")
+            # 装进乐器栏：从此表演检定多加一次熟练
+            $ equip("lute")
             jump home_knock
 
         "四处看看" if "home.look" not in visited:
@@ -312,7 +318,34 @@ define LYRIC_WAIT = 7.0
 define LINE_WAIT = 3.5
 
 label festival_song:
-    $ play_music(MUSIC_SONG)
+    # 起头：演奏挪到唱歌的开始（作者已定）。弹对了, 录音从你弹完的地方接上, 整首歌就这么唱下去；
+    # 不想弹也可以直接开唱（表演检定）。这一下的结果决定最后一句唱得好不好（fest.song.good）。
+    # 这是全游戏第二次检定（第一次在广场小游戏）, 预感还关着, 选项上只有技能名；不给重掷
+    nvl clear
+    "你抱起鲁特琴，拨了拨弦。台下慢慢静了下来，等你起头。"
+
+label festival_song_open:
+    $ tag_perform = check_tag("performance", 12)
+    menu:
+        "弹出丰收之歌的开头":
+            call perform("harvest")
+            # 点了“不弹了”：回到这两个选项
+            if _return["result"] == "cancel":
+                jump festival_song_open
+
+        "直接开唱 [tag_perform]":
+            call do_check("performance", 12, can_reroll=False)
+            # 掷骰这条路没有经过 perform, 歌从头放
+            $ play_music(MUSIC_SONG)
+
+    if _return["result"] == "success":
+        $ visited.add("fest.song.good")
+        # 待润色：
+        "第一个音一出来，全场就跟着你的调子走了。"
+    else:
+        # 待润色：
+        "第一个音就有点发紧。你干咳一声，硬着头皮唱了下去。"
+
     nvl clear
     "{color=[LYRIC_COLOR]}[SONG_STORY]{/color}{w=[LYRIC_WAIT]}{nw}"
     "“伊斯平，又是这首从小唱到大的儿歌啊？”台下有人起哄。你当没听见。{w=[LINE_WAIT]}{nw}"
@@ -348,15 +381,8 @@ label festival_song:
     # 到这里停下来等玩家：下面是检定选项
     "副歌唱完，大家都知道该收尾了，广场慢慢安静下来。"
 
-    # 第二次检定（第一次在广场小游戏）。预感还关着, 选项上只有技能名
-    # 不给重掷：重掷留到丛林第一次追踪失败时再教
-    $ tag_perform = check_tag("performance", 12)
-    menu:
-        "把最后一句唱好 [tag_perform]":
-            call do_check("performance", 12, can_reroll=False)
-
-    if _return["result"] == "success":
-        $ visited.add("fest.song.good")
+    # 最后一句唱得好不好, 看开头起头的结果（festival_song_open）, 这里不再检定
+    if "fest.song.good" in visited:
         "你把气息压得很低，最后一句就像是贴着每个人的耳朵唱的。"
         "{color=[LYRIC_COLOR]}[SONG_END]{/color}"
         "篝火噼啪一响。片刻的安静之后，掌声和口哨声一下子炸了开来。"
@@ -455,7 +481,7 @@ label festival_after:
     "你愣住了，这首歌也就你们村子会唱。"
     "“诶，你也懂这首歌？”"
     "“没有没有，我不会唱。”他把挂袋里露出来的纸往里塞了塞，“很多年前，我在一本旧书上见过这几句，没想到能在这里听人唱出来。你唱得很好。”"
-    "他说这话的时候很认真，不像是客套。"
+    "感觉他说这话的时候，很认真。"
     "“那你来这儿……”"
     "“我就喜欢四处走走。听说这一路过节都管饭，就来蹭一顿。”他朝你点点头，“多谢你的歌，同路人。”"
     "他拄着手杖走进了人群。走之前，他回头往山的方向望了一眼。"

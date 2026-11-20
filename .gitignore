@@ -6,6 +6,9 @@
 # 音乐和音效不进仓库：素材的规约多半不允许把原始文件再分发（打包进游戏里没问题）
 /game/audio/
 
+# 借用废都物语的图标, 只在本地看效果, 绝不提交（游戏里找不到就自动用自己画的占位）
+/game/images/_ruina_tmp/
+
 # Directories that Ren'Py changes files in.
 /game/saves
 /game/cache
@@ -35,3 +38,8 @@
 
 # macOS
 .DS_Store
+
+# 美术朋友的山洞草图（放大版、原件）和照它描的房间遮罩：朋友说可以随便用, 但作者决定不进仓库（2026-11-19）
+/game/images/maps/
+# 地图上的圆点图标（去过、没去过、悬停、所在地点、去不了）也不进仓库。羊皮纸底 parchment.png 照常提交
+/game/gui/map/node_*.png

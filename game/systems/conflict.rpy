@@ -4,8 +4,7 @@
 # damage 是 (骰子个数, 骰子面数, 固定加值), (1, 6, 2) 就是 1d6+2。
 # stages 从高往低排：(这一档的生命下限, 阶段名字)。
 
-define PLAYER_AC = 15
-define PLAYER_DAMAGE = (1, 8, 2)
+# 伊斯平的 AC 和伤害骰改成从装备算：player_ac()、player_damage()（systems/equipment.rpy）
 define ENEMIES = {
     # 外厅：第一场冲突, 基础怪
     "tainted_bones": {
@@ -572,7 +571,8 @@ label battle_round:
     if enemy_stunned:
         $ intent_text = "它还没从刚才那一撞里稳住身形。"
     "[intent_text]"
-    $ tag_attack = check_tag("athletics", ENEMIES[enemy_id]["ac"], sight=True)
+    # 攻击检定：力量 + 熟练（熟练手上的武器才加）, 见 skill_mod 的 "attack"
+    $ tag_attack = check_tag("attack", ENEMIES[enemy_id]["ac"], sight=True)
 
 label battle_menu:
     menu (keep_page=True):
@@ -584,8 +584,9 @@ label battle_menu:
             $ ap -= 2
             call battle_attack(strong=True)
 
-        # 防御：这回合 AC +2（盾牌本身的 +1 以后由装备算）
-        "防御" if ap >= 1 and not light_state:
+        # 防御：这回合 AC 再加武器的 guard（长剑配盾 +2, 巨剑 +3）；盾牌本身的 +1 已经算在 player_ac() 里
+        # 熟练手上的武器才能防御（作者已定）
+        "防御" if ap >= 1 and not light_state and can_guard():
             $ ap -= 1
             $ guard_up = True
             "你压低重心，举盾盯住它的动作。"
@@ -742,7 +743,7 @@ label enemy_strike:
         "“……主的盾？”"
         return
 
-    if enemy_roll >= PLAYER_AC + (5 if shield_up else 0) + (2 if guard_up else 0):
+    if enemy_roll >= player_ac() + (5 if shield_up else 0) + (guard_bonus() if guard_up else 0):
         # 这一招自己有伤害骰就用它, 没有就用敌人的
         $ enemy_damage = roll_damage(intent.get("damage", ENEMIES[enemy_id]["damage"]))
         # 额外伤害骰（残骨的冲撞）, 没写就是 0
@@ -816,10 +817,10 @@ label battle_attack(strong = False):
     $ swing_text = player_text("strong" if strong else "attack")
     if swing_text:
         "[swing_text]"
-    call do_check("athletics", ENEMIES[enemy_id]["ac"], partial=False, sight=True)
+    call do_check("attack", ENEMIES[enemy_id]["ac"], partial=False, sight=True)
     $ check = _return
     if check["result"] == "success":
-        $ damage = roll_damage(PLAYER_DAMAGE, crit=check["natural"] == 20)
+        $ damage = roll_damage(player_damage(), crit=check["natural"] == 20)
         # 残骨抬臂挡下普通攻击：说挡下的那句, 不说打中的那句
         if not strong and enemy_block_down == 0 and ENEMIES[enemy_id].get("arm_block"):
             $ damage //= 2

@@ -6,6 +6,19 @@ define ITEMS = {
         "title": "白金吊坠",
         "desc": "一个白金吊坠，中心空洞，外环有一圈看不懂的刻痕。",
     },
+    # 开局就穿戴着的装备（装备栏位见 systems/equipment.rpy）。不弹提示。待润色：
+    "longsword": {
+        "title": "长剑",
+        "desc": "跟着你走了好几年的长剑，刃口有几处缺口，但还算趁手。",
+    },
+    "small_shield": {
+        "title": "小圆盾",
+        "desc": "一面绑在左臂上的小圆盾，挡不住大家伙，挡挡冷箭还行。",
+    },
+    "travel_armor": {
+        "title": "旅行皮甲",
+        "desc": "一身打了好几块补丁的皮甲，外面罩着斗篷。",
+    },
     # 第一章节庆广场（festival.rpy）。待润色：
     # 烤鱼摊大婶塞给你的。还没有用途
     "grilled_fish": {
