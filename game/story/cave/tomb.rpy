@@ -128,12 +128,19 @@ label tomb_coffin_menu:
 
 label tomb_epitaph:
     $ visited.add("tomb.epitaph.visited")
-    # 黑暗里要先过 DC8 调查才读得到, 和外厅一样（hall_look）；读不出不算看过, 可以再来
+    # 黑暗里读墓志：和外厅一样只试一次（hall_look）。字是刻的, 没看清可以用手指摸；抄过书的人摸字有优势
     if not has_clue("knight_oath"):
-        call hall_look("investigation")
+        call hall_look("investigation", "tomb.epitaph.read", touch=True, adv=(origin == "scribe"))
         if not _return:
             jump tomb_menu
-        "棺身四周刻着一圈字："
+        $ visited.add("tomb.epitaph.read")
+        if _return == "touch":
+            # 待润色
+            if origin == "scribe":
+                "抄了那么多年书，一笔一画摸过去，对你来说不算难事。"
+            "你用指尖顺着棺身，一个字一个字地摸过去。刻痕很深："
+        else:
+            "棺身四周刻着一圈字："
         "史东。荣耀即是吾命。"
         $ gain_clue("knight_oath")
     else:

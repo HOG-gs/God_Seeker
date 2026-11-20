@@ -22,6 +22,7 @@ define TOPICS = {
     "becklin_night": {
         "pendant": "becklin_n_pendant",
         "harvest_song": "becklin_n_song",
+        "stranger": "becklin_n_stranger",
         "_default": "becklin_on_other",
     },
 }

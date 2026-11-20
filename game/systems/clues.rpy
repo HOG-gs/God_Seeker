@@ -34,6 +34,14 @@ define CLUES = {
         "source": "丰收节",
         "text": "\n\n".join([SONG_STORY, SONG_KNIGHT, SONG_CHORUS, SONG_ROUTE, SONG_ANCIENT, SONG_CHORUS, SONG_END]),
     },
+    # 节庆上的外乡人（先行者第一次露面, festival_after）。聊完就有；⑥在洞口认出手杖时并进「先行者」（还没做）
+    # 笔记作者已润色
+    "stranger": {
+        "title": "外乡人",
+        "note": "节庆上遇到的外乡人。能一字不差接上古调，说是在旧书上见过；管其他人叫‘同路人’。",
+        "kind": "线索",
+        "source": "丰收节",
+    },
     # ---------- 山洞 ----------
     # 石碑
     "lightbearer_symbol": {
@@ -209,6 +217,10 @@ define CLUES = {
 # 只写对方亲眼见过、亲耳听过的, 不让她解释自己不可能懂的规矩。
 # 文字是 define：以后润色, 旧存档看到的也是新文字。待润色：
 define NOTE_ADDS = {
+    # 节庆上问过他的名字（festival_after 的外乡人追问）
+    "stranger": {
+        "name": "他说他叫维亚托。",
+    },
     "forerunner": {
         "becklin": "贝克林说：他在村里问过路。谢她的时候，管她叫‘同路人’。",
     },

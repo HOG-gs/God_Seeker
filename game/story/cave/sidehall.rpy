@@ -91,13 +91,14 @@ label sidehall_altar:
         "祭坛只到你的腰。台面上刻着和洞口石碑上一样的光芒，光芒下压着几张残页。{nw}"
 
 label sidehall_altar_menu:
-    # 黑暗里读残页要过 DC8 调查, 和外厅一样（hall_look）
-    $ tag_look = "" if torch_lit else check_tag("investigation", 8)
+    # 黑暗里读残页：和外厅一样只试一次, 没读出来就要等有光（hall_look）。墨写的字摸不出来, 不给摸索
+    $ tag_look = look_tag("investigation", "sidehall.pages.read")
 
     menu:
         "拿起残页读一读 [tag_look]" if not has_clue("altar_pages"):
-            call hall_look("investigation")
+            call hall_look("investigation", "sidehall.pages.read")
             if _return:
+                $ visited.add("sidehall.pages.read")
                 "黑暗已经在侵蚀我。我必须效仿古老的仪式。跪于光前，以负光者之名请求。"
                 "“为什么没有用？”"
                 "后面的字迹越来越乱，反反复复写着同一句话："

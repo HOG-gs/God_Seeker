@@ -1,7 +1,8 @@
 # 外厅：先行者死在这里；残骨一开始只是入口左侧的一小堆骨头。
 # 地图节点：cave_hall，入口 label：hall_enter，中枢：hall_menu。设计见外厅草稿（Claude Docs）。
 # 通向：洞穴通道、坍塌通道（窄口, collapse.rpy）、封印门（往前走, seal.rpy）。
-# 写的 visited 标记：hall.seen，hall.bones.sensed / looked / arcana_tried / smashed，hall.clue.<线索>，
+# 写的 visited 标记：hall.seen，hall.bones.sensed / looked / arcana_tried / smashed，hall.clue.<线索>
+#   （黑暗里还有 <标记>.dark_tried / touch_tried / touched, 见 hall_look），
 #   hall.prayer.perception_tried / investigation_tried，hall.pack.searched，hall.dagger.taken，hall.deduced
 # 读写的变量：bones_state、bones_first、torch_lit、hp
 # 给出的线索：prayer_second、pilgrim_notes、hall_deduction、skeleton
@@ -43,6 +44,15 @@ define HALL_RECAP = {
 init python:
     def hall_clue_count():
         return sum(1 for c in HALL_CLUES if "hall.clue." + c in visited)
+
+    # 黑暗里“看清”一个东西的选项标签（hall_look 配套）：
+    #   有光、或者已经看清 / 摸清了：不显示检定；黑暗里试过一次没看清：显示“看不清”；没试过：显示检定和成功率
+    def look_tag(skill, key):
+        if torch_lit or key in visited:
+            return ""
+        if key + ".dark_tried" in visited:
+            return "{color=#8a7a7a}[看不清]{/color}"
+        return check_tag(skill, 8)
 
 
 label hall_enter:
@@ -263,16 +273,59 @@ label hall_fight(enemy_first=False, free_round=False, start_hp=None):
 
 
 # ---------- 推理线索 ----------
-# 有火把时直接看到；黑暗时要过 DC 8 的检定（调查或察觉, 会因黑暗劣势）。
-# 失败只说看不清, 不算看过, 可以再试或者先点火把, 免得推理卡住。
-# 用法：call hall_look("investigation")，看清了 _return 为 True
-label hall_look(skill):
+# 黑暗里看东西（作者定, 2026-11-20：条件变了才能再试）。外厅、侧殿残页、墓室墓志共用。
+#   有火把：直接看到, 不用检定。
+#   黑暗里每一项只试一次（DC 8, 用眼睛的技能会劣势）。没看清就记下 <key>.dark_tried, 选项标签变成“看不清”,
+#     再点也不掷骰, 只提醒要有光；点亮火把以后自动看到。
+#   看清了（<key> 已在 visited）：再点直接重复描写, 不再掷。
+#   兜底：touch=True 的东西用手摸得出来。黑暗里没看清以后再点, 可以“伸手摸摸看”：调查 DC 10, 不靠眼睛所以不劣势,
+#     也只能摸一次。摸清了记 <key> 和 <key>.touched。保证没有光也凑得够推理要的线索, 不会卡死。
+# 返回："sight" 看清了（或有光）, "touch" 摸清了（还在黑暗里）, False 没弄清。
+# key 就是看清以后记进 visited 的那个标记（hall.clue.head 这种）, 选项里成功时自己 visited.add(key)。
+# adv：摸索时有优势（游历选了抄书的人摸刻字, 见 tomb_epitaph）
+# 用法：call hall_look("investigation", "hall.clue.head", touch=True)
+define TOUCH_DC = 10
+
+label hall_look(skill, key, touch=False, adv=False):
     if torch_lit:
-        return True
-    call do_check(skill, 8, can_reroll=False, partial=False)
-    if _return["result"] == "success":
-        return True
-    "太暗了，可恶，根本看不清。"
+        # 有光了：之前是摸出来的, 现在算看过了
+        $ visited.discard(key + ".touched")
+        return "sight"
+    if key + ".touched" in visited:
+        return "touch"
+    if key in visited:
+        return "sight"
+    # 黑暗里第一次：试一次
+    if key + ".dark_tried" not in visited:
+        $ visited.add(key + ".dark_tried")
+        call do_check(skill, 8, can_reroll=False, partial=False)
+        if _return["result"] == "success":
+            return "sight"
+        "太暗了，可恶，根本看不清。"
+        return False
+    # 试过了：能摸的给一次摸索
+    if touch and key + ".touch_tried" not in visited:
+        $ tag_touch = check_tag("investigation", TOUCH_DC, sight=False)
+        menu:
+            "太暗了，眼睛是指望不上了。"
+
+            "伸手摸摸看 [tag_touch]":
+                $ visited.add(key + ".touch_tried")
+                $ touch_roll = roll_check("investigation", TOUCH_DC, adv=adv)
+                if touch_roll["result"] == "cost":
+                    $ touch_roll["result"] = "fail"
+                call check_result("investigation", touch_roll)
+                if touch_roll["result"] == "success":
+                    $ visited.add(key + ".touched")
+                    return "touch"
+                # 待润色
+                "摸来摸去，还是分辨不出什么。"
+                return False
+
+            "算了":
+                return False
+    # 待润色
+    "太暗了，看不清。得有光才行。"
     return False
 
 label hall_body:
@@ -285,33 +338,50 @@ label hall_body:
         "你在他身边蹲下。{nw}"
 
 label hall_body_menu:
-    $ tag_look = "" if torch_lit else check_tag("investigation", 8)
+    $ tag_posture = look_tag("investigation", "hall.clue.posture")
+    $ tag_head = look_tag("investigation", "hall.clue.head")
+    $ tag_hands = look_tag("investigation", "hall.clue.hands")
+    $ tag_dagger = look_tag("investigation", "hall.clue.dagger")
+    $ tag_pack = look_tag("investigation", "hall.pack.searched")
 
     menu:
-        "看看他的姿势 [tag_look]":
-            call hall_look("investigation")
+        # 姿势只能看, 摸不出整个人朝哪边
+        "看看他的姿势 [tag_posture]":
+            call hall_look("investigation", "hall.clue.posture")
             if _return:
                 $ visited.add("hall.clue.posture")
                 "他脸朝下扑在地上，双臂往前伸，头朝着那道碎石窄口。"
             jump hall_body_menu
 
-        "看看他的后脑 [tag_look]":
-            call hall_look("investigation")
-            if _return:
+        "看看他的后脑 [tag_head]":
+            call hall_look("investigation", "hall.clue.head", touch=True)
+            if _return == "touch":
+                $ visited.add("hall.clue.head")
+                # 待润色
+                "你摸到他的后脑，那里软塌塌地陷下去一块。顺着肩背摸下去，别处都是完好的。"
+            elif _return:
                 $ visited.add("hall.clue.head")
                 "后脑勺塌下去一块，身上别处没有伤。"
             jump hall_body_menu
 
-        "看看他的手 [tag_look]":
-            call hall_look("investigation")
-            if _return:
+        "看看他的手 [tag_hands]":
+            call hall_look("investigation", "hall.clue.hands", touch=True)
+            if _return == "touch":
+                $ visited.add("hall.clue.hands")
+                # 待润色
+                "你握住他的手。掌心光溜溜的，摸不到一道划破的口子。"
+            elif _return:
                 $ visited.add("hall.clue.hands")
                 "手掌干干净净，连擦伤都没有。"
             jump hall_body_menu
 
-        "腰间的匕首 [tag_look]":
-            call hall_look("investigation")
-            if _return:
+        "腰间的匕首 [tag_dagger]":
+            call hall_look("investigation", "hall.clue.dagger", touch=True)
+            if _return == "touch":
+                $ visited.add("hall.clue.dagger")
+                # 待润色
+                "你摸到他腰间的皮鞘，匕首还好好地插在里面。"
+            elif _return:
                 $ visited.add("hall.clue.dagger")
                 "腰间的匕首还插在鞘里。"
             jump hall_body_menu
@@ -322,8 +392,9 @@ label hall_body_menu:
             $ gain_item("dagger")
             jump hall_body_menu
 
-        "翻他的挂袋 [tag_look]" if "hall.pack.searched" not in visited:
-            call hall_look("investigation")
+        # 挂袋：纸上的字要用眼睛读, 不给摸索
+        "翻他的挂袋 [tag_pack]" if "hall.pack.searched" not in visited:
+            call hall_look("investigation", "hall.pack.searched")
             if _return:
                 $ visited.add("hall.pack.searched")
                 "挂袋里有一卷绷带，还有几张被血浸透了一角的纸。"
@@ -349,47 +420,61 @@ label hall_around:
     "你环顾四周。{nw}"
 
 label hall_around_menu:
-    $ tag_look = "" if torch_lit else check_tag("perception", 8)
+    $ tag_torch = look_tag("perception", "hall.clue.torch")
+    $ tag_footprints = look_tag("perception", "hall.clue.footprints")
+    $ tag_drag = look_tag("perception", "hall.clue.drag")
+    $ tag_blood = look_tag("perception", "hall.clue.blood")
+    $ tag_gap = look_tag("perception", "hall.clue.gap")
+    $ tag_pile = look_tag("perception", "hall.clue.pile")
 
     menu:
-        "掉落的火把 [tag_look]":
-            call hall_look("perception")
+        # 脚印、拖痕、血迹、火把只能用眼睛看；窄口和骨堆摸得到
+        "掉落的火把 [tag_torch]":
+            call hall_look("perception", "hall.clue.torch")
             if _return:
                 $ visited.add("hall.clue.torch")
                 "骨堆边上滚着一截烧完的火把。"
             jump hall_around_menu
 
-        "地上的脚印 [tag_look]":
-            call hall_look("perception")
+        "地上的脚印 [tag_footprints]":
+            call hall_look("perception", "hall.clue.footprints")
             if _return:
                 $ visited.add("hall.clue.footprints")
                 "一串脚印从骨堆往窄口去，步子很大，但是脚印的后端很浅。"
             jump hall_around_menu
 
-        "拖曳的痕迹 [tag_look]":
-            call hall_look("perception")
+        "拖曳的痕迹 [tag_drag]":
+            call hall_look("perception", "hall.clue.drag")
             if _return:
                 $ visited.add("hall.clue.drag")
                 "另有一道杂乱拖曳摩擦的痕迹，从骨堆延伸到尸体边，来回的痕迹混在一起。"
             jump hall_around_menu
 
-        "血迹 [tag_look]":
-            call hall_look("perception")
+        "血迹 [tag_blood]":
+            call hall_look("perception", "hall.clue.blood")
             if _return:
                 $ visited.add("hall.clue.blood")
                 "血只在他头边一片，并没有蔓延到其他地方。"
             jump hall_around_menu
 
-        "那道窄口 [tag_look]":
-            call hall_look("perception")
-            if _return:
+        "那道窄口 [tag_gap]":
+            call hall_look("perception", "hall.clue.gap", touch=True)
+            if _return == "touch":
+                $ visited.add("hall.clue.gap")
+                # 待润色
+                "你伸手往前探，指尖碰到一堆乱石。石头中间留着一道缝，窄得只容侧身挤过去。"
+            elif _return:
                 $ visited.add("hall.clue.gap")
                 "碎石将路堵住了大半，只剩一道侧身才挤得进的缝。"
             jump hall_around_menu
 
-        "骨堆的位置 [tag_look]":
-            call hall_look("perception")
-            if _return:
+        "骨堆的位置 [tag_pile]":
+            call hall_look("perception", "hall.clue.pile", touch=True)
+            if _return == "touch":
+                $ visited.add("hall.clue.pile")
+                # 待润色
+                "你小心地往回摸，膝盖磕到了一堆硬邦邦的东西——是骨头。就堆在通道口边上。"
+            elif _return:
                 $ visited.add("hall.clue.pile")
                 "骨堆正好在通道的入口附近。"
             jump hall_around_menu

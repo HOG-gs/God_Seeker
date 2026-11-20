@@ -11,6 +11,7 @@
 #   fest.saw_strangers                  唱古调时察觉到角落里认真听的陌生人（②外乡人那场用）
 #   fest.song.good                      起头弹对了 / 表演检定成功, 最后一句也唱得好
 #   fest.pendant_flash                  闷响时察觉到吊坠闪了一下
+#   fest.stranger.book / .name / .rumble  追问外乡人时问过哪几个；fest.stranger.odd 洞悉看出他有点不自然
 # 预感（divine_sight）：开头关着, 检定选项只显示技能名；闷响之后打开。
 # ③ 对饮夜聊在 night.rpy, ④ 第二天早上在 morning.rpy。待做：⑤ 丛林。
 # 标了“待润色”的是 Claude 补的, 文档里没有。
@@ -482,14 +483,55 @@ label festival_after:
     "“诶，你也懂这首歌？”"
     "“没有没有，我不会唱。”他把挂袋里露出来的纸往里塞了塞，“很多年前，我在一本旧书上见过这几句，没想到能在这里听人唱出来。你唱得很好。”"
     "感觉他说这话的时候，很认真。"
-    "“那你来这儿……”"
+
+# 追问外乡人（作者已定, 2026-11-20；文字作者已润色）：三个问题各问一次, 随时可以走。
+# 他问什么答什么, 只是不提自己是谁派来的；不反问伊斯平路线。文字照 Claude Docs「第一章：丰收节」的「外乡人追问」
+label fest_stranger_menu:
+    menu:
+        "“你在哪本书上看到的？”" if "fest.stranger.book" not in visited:
+            $ visited.add("fest.stranger.book")
+            "“记不太清了。好些年前在别人家里翻到的，书皮都掉了。”他笑笑，“也就记住了这几句。”"
+            # 游历：抄过书的人起一点疑心（不点破）
+            if origin == "scribe":
+                "你过去也曾抄过书。能一字不差记住的人，多半不是‘翻到’的，除非他的记忆力异于常人。"
+            jump fest_stranger_menu
+
+        "“还没请教，怎么称呼？”" if "fest.stranger.name" not in visited:
+            $ visited.add("fest.stranger.name")
+            "“维亚托。”他说，“你呢？”"
+            "“伊斯平。”"
+            "“伊斯平。”他点点头，“好名字。”"
+            # 线索「外乡人」聊完才给；名字先悄悄记着, 拿到线索时一起显示
+            $ add_note("stranger", "name")
+            jump fest_stranger_menu
+
+        "“刚才山里那一声，你听见了吗？”" if "fest.stranger.rumble" not in visited:
+            $ visited.add("fest.stranger.rumble")
+            "“听见了。”他往山那边看了一眼，“我走过不少地方，这种响动，八成是落石，要不就是哪里山体滑坡了。这阵子雨水多。”"
+            # 自动检定：洞悉。只影响心里话（作者已定）
+            call do_check("insight", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("fest.stranger.odd")
+                "他说得头头是道，可你总觉得他有点不自然。"
+            else:
+                "听起来挺有道理，你也没多想。"
+            jump fest_stranger_menu
+
+        "“那你来这儿……”":
+            pass
+
     "“我就喜欢四处走走。听说这一路过节都管饭，就来蹭一顿。”他朝你点点头，“多谢你的歌，同路人。”"
     "他拄着手杖走进了人群。走之前，他回头往山的方向望了一眼。"
+    $ gain_clue("stranger")
 
     # 贝克林拉你去喝酒：地图上的旧船这时才出现
     nvl clear
     "“发什么呆呢？”贝克林端着两大杯酒回来了，“那人谁啊？”"
-    "“不认识，一个外乡人。”"
+    # 问过名字就说得出来
+    if "fest.stranger.name" in visited:
+        "“叫维亚托，一个外乡人。”"
+    else:
+        "“不认识，一个外乡人。”"
     "“行了行了，别跟人聊了，酒都要臭了。走，老地方。”"
     call move_to("village_drink")
     jump drink_enter

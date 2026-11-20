@@ -3,7 +3,9 @@
 # 进程：喝酒寒暄 → 游历四选一 → 挑吊坠给她看（教程：第一次从笔记、背包里挑一件跟人聊）→ 自己挑着聊：
 #       今天的异相（那个声音第一次出现、「我感觉」）/ 小时候找过 / 她的骑士梦（接中心城的传闻）
 #       → 三段都聊完, 酒喝完了 → 回家 → 睡前独白 → 梦 → 敲门声（④第二天早上, 还没写）
-# 游历四选一只加了选项和对话, 系统先不管；想法和默契先不做（作者已定）, 位置在下面标了 TODO。
+# 默契（systems/companions.rpy）：和她聊天, 每聊完一段涨一次, 不论怎么答（作者已定）。
+#   涨的地方：游历、吊坠、那首老歌（没聊过小时候就交给小时候那段涨）、外乡人、异相、小时候、骑士梦。兜底回应不涨, 它可以重复挑。
+# 想法：只有骑士梦那里动。默契悄悄涨, 只有骑士梦（remember）弹“贝克林记住了这一刻”。
 # 写的 visited 标记：
 #   night.pendant_shown        教程：吊坠给她看过了（talk_notes 也会记 talked.becklin_n_pendant）
 #   night.omen                 聊过今天的异相；night.feel.good 「我感觉」成功
@@ -64,6 +66,8 @@ label night_origin:
             "“是卖唱。”"
             "“一个意思。”"
 
+    $ bond_up("becklin")
+
 # ---------- 挑东西聊（教程） ----------
 label night_tutorial:
     "她盯着你的手：“你从刚刚开始就时不时摸一下胸口，藏什么好东西了？拿出来看看。”"
@@ -91,14 +95,26 @@ label becklin_n_pendant:
     if "fest.pendant_flash" in visited:
         "“其实我感觉好像还闪了一下。”"
         "“那是篝火，你是不是蠢。”"
+    $ bond_up("becklin")
     return
 
 # 挑「那首老歌」：接到“小时候找过”
 label becklin_n_song:
     "“又是这首。”她哼了两句副歌，跑调跑得厉害。“你知道吗，我小时候真以为山里有个骑士，天天坐在那儿等人。”"
     "“谁说不是呢，现在想起来感觉自己蠢得要命。”"
+    # 接到小时候那段时由它涨默契, 免得一次聊天弹两回提示
     if "night.childhood" not in visited:
         call night_childhood
+    else:
+        $ bond_up("becklin")
+    return
+
+# 挑「外乡人」：她端酒回来时只看见他的背影（她没跟他说过话, 第二天早上他才去找她问路）。作者已润色
+label becklin_n_stranger:
+    "“那个跟你聊歌的外乡人？”贝克林想了想，“我端酒回来他就走了，就看见个背影。”"
+    "“你还别说，他居然会唱古调，而且一字不差。”"
+    "“那段？”她摊摊手，“那他口味够怪的。毕竟全村就你一个还肯唱那段。”"
+    $ bond_up("becklin")
     return
 
 # ---------- 自己挑着聊：三段都聊完, 酒就喝完了 ----------
@@ -154,6 +170,7 @@ label night_omen:
 
     $ music_resume()
     "“喝，发什么呆。”贝克林又给你满上了。"
+    $ bond_up("becklin")
     return
 
 # ---------- 小时候找过（作者已定要有） ----------
@@ -166,6 +183,7 @@ label night_childhood:
     "“停停停，搞得好像这是我自己的黑历史一样。那是谁说‘再唱一遍说不定就开了’？”"
     "“……反正不是我。”"
     "那天你们一直找到天黑，只看见一面光秃秃的山壁。回来以后，两个人都挨了一顿打。"
+    $ bond_up("becklin")
     return
 
 # ---------- 她的骑士梦 → 中心城的传闻 ----------
@@ -181,18 +199,28 @@ label night_knight:
     "“我就每天巡夜，偶尔帮别人修渔网，拿的是一根短棍，甚至连个野兽都没打过。”她把杯子放下，“有时候我想，要是哪天能拿到一把真正的剑，在古老的守则和众人的注视下，立下誓言……”"
     "她话说到一半就停了，自己先笑出声：“行了，当我没说。喝多了。”"
 
-    # TODO（作者）：想法和默契的第一个实例放在这里（不论怎么答都涨）。现在先不做, 三个选项只换她的回应
+    # 默契和想法的第一个实例（作者写的）。三句都涨默契；想法：
+    #   “好骑士”“海边自在” +1 偏自己的路, “短棍” 0 不变。remember 记下这一句, 第五章可能引用
     menu:
         "“你会是个好骑士的。”":
             $ visited.add("night.knight.good")
+            $ bond_up("becklin")
+            $ lean("becklin", 1)
+            $ remember("becklin", "night.knight", "good")
             "她愣了一下，给了你一拳：“这么认真干什么。”"
 
         "“骑士哪有海边自在。”":
             $ visited.add("night.knight.roam")
+            $ bond_up("becklin")
+            $ lean("becklin", 1)
+            $ remember("becklin", "night.knight", "roam")
             "“你这种到处跑的人还好意思说。”"
 
         "“你那根短棍打人也挺疼的。”":
             $ visited.add("night.knight.stick")
+            $ bond_up("becklin")
+            $ lean("becklin", 0)
+            $ remember("becklin", "night.knight", "stick")
             "“要不要现在试试？”她伸手，抓住了腰间的短棍。"
             "你不由自主地后退了一步：“别别别。”"
 
