@@ -1108,8 +1108,17 @@ label battle_react(damage):
         "{size=-6}{color=#9a8f7e}（被打中时，可以花费行动点应对：格挡让伤害减半，闪避能使攻击无效。）{/color}{/size}"
     # 选应对的时候, 被打的人的卡片闪红（screens/battle.rpy 的 react_blink）；选完就停
     $ react_target = "ispin"
+    # 选应对时浮窗留着敌人出手的那一句（enemy_strike 的 attack_text）：call screen 时说话框会收起来,
+    # 不手动显示的话, 玩家看不到自己在应对什么（2026-11-21 试玩发现）
+    # 先关掉“空白说话框”（_window）：节庆和洞口开过 window show, 不在说话时 Ren'Py 会自动摆一个空的 battle_say,
+    # 把这里手动显示的那个顶掉, 浮窗就成了空框（试玩发现）。选完再恢复原样
+    $ react_window = _window
+    $ _window = False
+    show screen battle_say(None, attack_text)
     call screen battle_commands(mode="react")
     $ cmd = _return
+    hide screen battle_say
+    $ _window = react_window
     $ react_target = None
 
     # 应对窗（battle_commands 的 react 模式）返回 block / dodge / none, 按返回值分发（Claude 照 battle_menu 的写法补）

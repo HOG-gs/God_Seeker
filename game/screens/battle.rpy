@@ -163,7 +163,9 @@ screen battle_say(who, what):
         xsize 1200
         padding (36, 24)    
         background Solid("#1c1a16e6")
-        text what id "what"      # 字号颜色在 battle_say_text 样式里
+        # 字号颜色在 battle_say_text 样式里。style 也写在这里：应对时 conflict.rpy 会直接 show 这个 screen
+        # （不经过 battle_narrator, 拿不到 what_style）, 不写的话字会变成默认样式
+        text what id "what" style "battle_say_text"
 
 # 闪红：透明 → 半透明红 → 透明, 一直重复
 transform react_blink:
