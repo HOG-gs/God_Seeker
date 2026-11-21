@@ -1402,6 +1402,8 @@ style nvl_button:
     properties gui.button_properties("nvl_button")
     xpos gui.nvl_button_xpos
     xanchor gui.nvl_button_xalign
+    # 选项太长时自动换行, 不超出右栏（右栏 960 宽, 左边空 40, 右边留 40）
+    xmaximum 880
 
 style nvl_button_text:
     properties gui.text_properties("nvl_button")

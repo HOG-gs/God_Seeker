@@ -15,9 +15,14 @@ label mouth_intro:
     show screen status_bar
     with dissolve
 
-    "洞口灌出的风又湿又冷，你不由得打了个寒战。渔村节庆的篝火和歌声仿佛还在昨天。你拢紧了斗篷。"
-    "你叫伊斯平，是一名吟游诗人。有人穷尽一生，只为讲好一个属于自己的故事。而你想要的更多：你要找到世界上更多的故事，再把它们传唱到更远的地方去。"
-    "你带着小时候一个老头送给你的奇特吊坠。你一直把它当作护身符带在身上，希望它能给你带来好运。"
+    # 从渔村一路过来（⑥, 作者已定）：不再重新介绍伊斯平和吊坠, 第一章都交代过了；口子丛林最后已经写过, 这里不重复
+    if from_village():
+        "洞里灌出来的风又湿又冷。昨晚的篝火和歌声还在耳朵里。"
+        "胸口的吊坠又有点发烫，像是催促着你向前。"
+    else:
+        "洞口灌出的风又湿又冷，你不由得打了个寒战。渔村节庆的篝火和歌声仿佛还在昨天。你拢紧了斗篷。"
+        "你叫伊斯平，是一名吟游诗人。有人穷尽一生，只为讲好一个属于自己的故事。而你想要的更多：你要找到世界上更多的故事，再把它们传唱到更远的地方去。"
+        "你带着小时候一个老头送给你的奇特吊坠。你一直把它当作护身符带在身上，希望它能给你带来好运。"
     # 吊坠一开始就在随身物品里, 不弹“获得了”的提示
     $ inventory["pendant"] = 1
     # 开局穿戴的装备（第一章从渔村来的话已经有了, 这里再写一次也一样）
@@ -25,17 +30,25 @@ label mouth_intro:
     $ inventory["small_shield"] = 1
     $ inventory["travel_armor"] = 1
     $ bag_unlocked = True
+    # 灵感：山洞里一直显示（从渔村来的话, 丛林里第一次重掷时已经打开了）
+    $ insp_shown = True
     # 地图第一次出现：和提示同时淡入, 玩家一眼就知道它能点。之后一直挂着
     show screen left_panel
     with dissolve
-    "（点击左侧地图的互动点以继续前行）{nw}"
+    # 洞前还是提醒一次点左边（作者已定, 2026-11-20：从渔村过来也要）
+    $ visited.add("hint.map")
+    "{size=-6}{color=#9a8f7e}（点击左侧地图的互动点以继续前行）{/color}{/size}{nw}"
     window show
     
     call screen left_panel(choosing=True)
     show screen left_panel
     $ enter_location("cave_mouth")
-    "你虽然接手过一些任务，但是像今天这样的，还是第一次。你活动了一下握盾的手，但愿身手还没有生疏。"
-    "“希望那个传说是真的……”你低声念叨着，迈步走进黑暗。"
+    if from_village():
+        # 追人的心情（作者已定）
+        "“那家伙就在里面了。”你活动了一下握盾的手，迈步走进黑暗。"
+    else:
+        "你虽然接手过一些任务，但是像今天这样的，还是第一次。你活动了一下握盾的手，但愿身手还没有生疏。"
+        "“希望那个传说是真的……”你低声念叨着，迈步走进黑暗。"
 
     # 开场独白结束, 翻页进入岩厅
     nvl clear
@@ -279,7 +292,7 @@ label mouth_carving_menu:
                         "你把脸贴近石壁，借着洞口漏进来的一点微光，努力看着这些笔画。"
                     "杂乱的划痕里，浮出了一行字。"
                     "[PRAYER_1]"
-                    "你把这句话默念了几遍，记住了。"
+                    call mouth_prayer_realize
                     $ gain_clue("prayer_first")
                     if check["natural"] == 20:
                         "有几道笔画的边缘还很锋利，石屑都没被水冲掉。有人不久前来过，顺着旧刻痕描了一遍。"
@@ -308,7 +321,7 @@ label mouth_carving_menu:
                     # 先读出祷文
                     "你顺着划痕的间距一笔一笔拼下去。这好像是一行用古体写下的字。"
                     "[PRAYER_1]"
-                    "你把这句话默念了几遍，记住了。"
+                    call mouth_prayer_realize
                     $ gain_clue("prayer_first")
                     if check["natural"] == 20:
                         "同样的字句在墙上重复了很多遍，笔迹各不相同。不止一个人在这里刻下过它。"
@@ -334,6 +347,17 @@ label mouth_carving_menu:
         "不看了":
             jump mouth_wall
 
+
+# ⑥ 全章最重要的一刻（作者已定）：从渔村过来的, 读出石壁上的字时认出这是那首歌的古调
+label mouth_prayer_realize:
+    if from_village():
+        "你的手停在石壁上。这几句你听过，唱过，昨晚还在台上唱了两句就被赶下来。这是你那首歌的古调。"
+        "“……这是我的歌？”"
+        if origin == "scribe":
+            "这种句式你在旧书残页里见过，可讲神的那几页正好都被撕了。"
+    else:
+        "你把这句话默念了几遍，记住了。"
+    return
 
 # ---------- 篝火 ----------
 # 先行者留下的营地：翻火堆、翻包裹、判断身份、判断去向。绷带不在这里, 在进去的那个人身上。
@@ -419,7 +443,11 @@ label mouth_camp_menu:
             call do_check("survival", 12, partial=True)
             $ check = _return
             if check["result"] == "success":
-                "你摸了摸灰烬，灰底下还有余温，最多是几个小时前的事。旁边有一排淡淡的黑色脚印，似乎向深处走去了。"
+                if from_village():
+                    # ⑥（作者已定）：和“只差几小时”对上
+                    "灰还是温的，最底下还有一点没灭干净的红。这家伙来了没多久。旁边有一排淡淡的黑色脚印，似乎向深处走去了。"
+                else:
+                    "你摸了摸灰烬，灰底下还有余温，最多是几个小时前的事。旁边有一排淡淡的黑色脚印，似乎向深处走去了。"
 
                 $ gain_clue("forerunner")
             elif check["result"] == "cost":
@@ -464,6 +492,17 @@ label mouth_staff_menu:
             else:
                 $ visited.add("mouth.staff.looked")
                 "木头被手磨得发亮，握的地方甚至都凹下去一小段，正好能放下四根手指。杖头缠着褪色的布条，上面端包着铁，已经磨歪了，这样的设计，显然不是为了战斗。似乎是专门为了僧侣和朝圣者设计的手杖，让他们能在漫长的旅途中稳住脚步。"
+                # ⑥（作者已定）：认出昨晚那个外乡人。缩写用“V”是 Claude 选的, 待作者看
+                if from_village() and "fest.met_stranger" in visited:
+                    "你认得这根手杖。杖头缠着褪色的布条，和昨晚那个外乡人拄的一模一样，这上面好像还有他名字的缩写：一个“V”。"
+                    if "fest.stranger.name" in visited:
+                        "维亚托。"
+                    # 「外乡人」并进「先行者」：节庆上记的名字也一起带过来
+                    $ gain_clue("forerunner")
+                    if "fest.stranger.name" in visited:
+                        $ add_note("forerunner", "name")
+                    if has_clue("stranger"):
+                        $ clues.remove("stranger")
             jump mouth_staff_menu
 
         # 拔出来就进背包, 回到篝火后“手杖”这一项不再出现。

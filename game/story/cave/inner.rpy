@@ -440,7 +440,13 @@ label inner_finale:
     # 主线推进：第一章完成。击倒和安息两种结局都走到这里；离开结局（没被选中）不推进
     $ story_stage = max(story_stage, STAGE_CH1_DONE)
     nvl clear
-    "你走出山洞，天正蒙蒙亮起，你似乎看到了远处的星星在一闪一闪。"
+    # 安息结局：史东成了一颗星（作者已定，2026-11-20）。心里话接节庆点篝火时村长那句, 只在第一章里有
+    if "inner.end.rest" in visited:
+        "你走出山洞，天正蒙蒙亮起，星星一颗颗淡了下去，只有一颗还亮着，你不记得刚才见过它。"
+        if from_village():
+            "……他也找到回去的路了吗？"
+    else:
+        "你走出山洞，天正蒙蒙亮起，你似乎看到了远处的星星在一闪一闪。"
     "Godseeker"
     "（Demo 结束）"
     return

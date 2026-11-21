@@ -113,7 +113,7 @@ init python:
     # 力竭 +n 级, 最多 EXHAUSTION_MAX 级。去掉力竭见篝火短休（systems/rest.rpy）
     def gain_exhaustion(n=1):
         store.exhaustion = min(exhaustion + n, EXHAUSTION_MAX)
-        renpy.notify("力竭 +" + str(n))
+        renpy.notify("获得一层力竭")
 
     def roll_check(skill, dc, adv=False, dis=False):
         die_1 = renpy.random.randint(1, 20)
@@ -179,13 +179,13 @@ init python:
             score -= 5
         return score >= dc
 
-    def check_tag(skill, dc, sight=None):
+    def check_tag(skill, dc, sight=None, adv=False):
         name, color = SKILL_INFO[skill]
         name_part = "{color=" + color + "}" + name + "{/color}"
         # 预感关着（神还没在看你）：只显示技能名, 不显示成功率（规格 02-systems“预感的来源”）
         if not divine_sight:
             return "{image=gui/icons/dice.png}" + "[" + name_part + "]"
-        risk = risk_label(skill, dc, dis=dark_penalty(skill, sight))
+        risk = risk_label(skill, dc, adv=adv, dis=dark_penalty(skill, sight))
         risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
         return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
 
@@ -197,10 +197,11 @@ init python:
 # 剧本里写了勉强成功的分支时才传 partial=True, 免得勉强成功被当成成功, 或者提示和剧情对不上。
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
 # auto_wait：自动滚动的演出里（比如唱歌）用：结果那一行停这么多秒就自己翻过去, 不用点。默认 None 是照常等玩家点
-label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=None):
+# adv：这次有优势（比如游历给的小加成）。选项标签 check_tag 也要传同样的值
+label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=None, adv=False):
     # 劣势：黑暗里看不清, 或者被恐惧之容吓住了（史东战）
     $ check_dis = dark_penalty(skill, sight) or player_feared
-    $ check_roll = roll_check(skill, dc, dis=check_dis)
+    $ check_roll = roll_check(skill, dc, adv=adv, dis=check_dis)
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
     call check_result(skill, check_roll, auto_wait)
@@ -210,6 +211,13 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=
             $ reroll_prompt = "差一点就成了。"
         else:
             $ reroll_prompt = "结果并不如意。"
+        # 重掷教学：全游戏第一次能重掷时说一句, 灵感也从这时起才显示在状态栏（作者已定, 第一章⑤丛林）
+        if "hint.reroll" not in visited:
+            $ visited.add("hint.reroll")
+            $ insp_shown = True
+            # 灵感第一次出现：先给一句吊坠的描写（作者已定）
+            "胸口的吊坠突然变得温暖。"
+            "{size=-6}{color=#9a8f7e}（没成功的时候，可以花 1 点灵感再试一次。）{/color}{/size}"
         menu (keep_page=True):
             "[reroll_prompt]"
 
@@ -219,7 +227,7 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=
                 # 先用掉激励语调给的临时灵感（只在战斗里会有）
                 if battle_temp_insp > 0:
                     $ battle_temp_insp -= 1
-                $ check_roll = roll_check(skill, dc, dis=check_dis)
+                $ check_roll = roll_check(skill, dc, adv=adv, dis=check_dis)
                 if not partial and check_roll["result"] == "cost":
                     $ check_roll["result"] = "fail"
                 call check_result(skill, check_roll)

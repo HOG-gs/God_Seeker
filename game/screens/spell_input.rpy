@@ -8,7 +8,8 @@ screen spell_input(prompt, ok_text="念"):
     default typed = ""
 
     modal True
-    zorder 60
+    # 80：史东战里问答也用这个输入框, 要比战斗画面（60）和叙述浮窗（70）高（2026-11-21）
+    zorder 80
 
     frame:
         padding (0, 0)

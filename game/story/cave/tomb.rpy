@@ -97,6 +97,9 @@ label tomb_coffin:
         # 停顿：“空的”在安静里出现, 读完再把神殿曲放回来
         $ music_hush()
         "你往里看了一眼——空的。棺盖内侧布满了划痕，是从里面顶开的。"
+        # ⑥（作者已定）
+        if from_village():
+            "昨晚全场哄笑的那一嗓子冒了出来：“骑士醒啦！”哈哈，现在还笑吗，伊斯平。"
         $ gain_clue("empty_tomb")
         $ music_resume()
 

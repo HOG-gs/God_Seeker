@@ -24,6 +24,12 @@ define MAP_NODES = {
     "village_fire":  {"name": "篝火",       "pos": (480, 480), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home", "village_drink"]},
     "village_drink": {"name": "码头尽头的旧船", "pos": (760, 820), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
     # 第二天早上出发时才出现, 通往⑤丛林
+    # 第一章⑤丛林：一条路走下去（作者已定顺序）。pos 是占位, 等丛林地图；label 都由 move_to 走到, 自己点不进来（map_locked）
+    "jungle_edge":   {"name": "林子口",       "pos": (480, 960), "label": "jungle_edge",   "hub": "jungle_edge",   "links": ["jungle_stone"]},
+    "jungle_stone":  {"name": "会唱歌的石头", "pos": (300, 780), "label": "jungle_stone",  "hub": "jungle_stone",  "links": ["jungle_stream"]},
+    "jungle_stream": {"name": "溪边",         "pos": (620, 620), "label": "jungle_stream", "hub": "jungle_stream", "links": ["jungle_maze"]},
+    "jungle_maze":   {"name": "林子深处",     "pos": (420, 460), "label": "jungle_maze",   "hub": "jungle_maze",   "links": ["jungle_cliff"]},
+    "jungle_cliff":  {"name": "山壁",         "pos": (480, 280), "label": "jungle_cliff",  "hub": "jungle_cliff",  "links": []},
     "village_gate":  {"name": "村口",       "pos": (480, 900), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home"]},
 }
 
@@ -93,6 +99,28 @@ define MAP_DESIGN_W = {
 # 房间遮罩放在这里, 文件名 = 地点 id（cave_mouth.png）。占位是 docs/tools/make_masks.py 照草图描的,
 # area 就是遮罩的外接矩形（脚本会打印）。每块只含自己的房间, 没进过的房间整片黑, 看不出形状
 define MAP_MASKS = "images/maps/masks/"
+# 没有地图图片的地区用的底色（作者已定：程序生成。丛林深绿；渔村用羊皮纸, Claude 选的, 待作者看）
+# 生成脚本：docs/tools/make_region_bg.py（丛林）、docs/tools/make_parchment.py（羊皮纸）
+define MAP_REGION_BG = {
+    "village": "gui/map/parchment.png",
+    "jungle": "gui/map/bg_jungle.png",
+}
+# 地点名的颜色：羊皮纸上深墨色, 深绿底上浅色
+define MAP_NAME_COLOR = {
+    "village": "#3e2c1c",
+    "jungle": "#d8cfc0",
+}
+
+# 要点的地点一闪一闪；平时不动
+transform map_blink:
+    alpha 1.0
+    linear 0.6 alpha 0.35
+    linear 0.6 alpha 1.0
+    repeat
+
+transform map_still:
+    alpha 1.0
+
 # 地图和场景的底：空白羊皮纸（docs/tools/make_parchment.py 生成）。没去过的地方就是纸上还没画
 define MAP_PAPER = "gui/map/parchment.png"
 # 羊皮纸上的文字颜色（左栏的“光亮”“场景 / 地图”）：深棕墨色, 鼠标移上去变朱红, 不能点时淡墨
@@ -145,7 +173,12 @@ init -1 python:
         keep_page = kwargs.pop("keep_page", False)
         store.map_open = True
         try:
-            rv = nvl_menu(items)
+            if store.in_battle:
+                # 战斗中：右栏被战斗画面盖住了, 菜单改用左下角的战斗选项窗（screens/battle.rpy 的 battle_choice）。
+                # 重掷、说话的话题、施法、歌语……战斗里所有的 menu 都走这里, 不用一个个改
+                rv = renpy.display_menu(items, screen="battle_choice")
+            else:
+                rv = nvl_menu(items)
         finally:
             # 玩家选了选项, 或者点了地图节点跳走, 都会走到这里把开关关掉
             store.map_open = False
@@ -209,10 +242,10 @@ screen left_panel(choosing=False, target=None):
                 timer 1.2 action SetVariable("map_fresh", None)
 
         else:
-            # 渔村还没有图, 只显示文字占位
-            text "（地图占位）" size 24:
-                xalign 0.5
-                ypos 36
+            # 还没有地图图片的地区（渔村、丛林）：程序生成的底色 + 圆点 + 地点名（作者已定, 2026-11-20）
+            $ region_bg = MAP_REGION_BG.get(map_area())
+            if region_bg:
+                add region_bg
 
         # 圆点只在地图上画（场景里不画, 想走就点右上角的“地图”）。学 Ruina：地点只是一个小圆点, 不挡住地图；
         # 只有一个圆点, 不写名字（作者要的）。“去过 / 没去过”两种圆点本地借用废都物语的图标（map_icon）
@@ -233,7 +266,16 @@ screen left_panel(choosing=False, target=None):
                         selected_insensitive map_icon("current")
                         selected current_node == nid
                         sensitive can_go
+                        # 等玩家点地点时（move_to、开场）, 能点的那个点一闪一闪（作者要的“闪亮的点”）
+                        at (map_blink if (choosing and can_go) else map_still)
                         action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
+                    # 没有地图图片的地区：圆点旁边写地点名（有图的山洞不写, 作者已定）
+                    if not area_img:
+                        text node["name"]:
+                            pos (node["pos"][0] + 22, node["pos"][1])
+                            yanchor 0.5
+                            size 24
+                            color MAP_NAME_COLOR.get(map_area(), PAPER_INK)
 
         # 黑暗时整张地图压暗。Solid 不接收点击, 节点照样能点。放在最后才能盖住节点
         if not torch_lit:
@@ -290,10 +332,9 @@ style map_node_text is button_text:
 # 剧情里要玩家自己点地图走过去：先让目标节点出现, 提示一行, 等玩家点它（只有它能点）, 再进那个地点。
 # 用法：call move_to("village_fire")。走过去以后回到调用的地方, 接着往下演（不跳到节点的 label）。
 # 地图锁着（map_locked）也能用：choosing 时不看锁
+# 不给“点击哪里”的提示（作者已定：只有开场第一次点伊斯平的家时说一次, 见 village_intro；山洞 Demo 直接开局时 mouth_intro 说一次）
 label move_to(nid):
     $ revealed.add(nid)
-    $ move_name = MAP_NODES[nid]["name"]
-    "{size=-6}{color=#9a8f7e}（点击左侧地图上的「[move_name]」）{/color}{/size}{nw}"
     call screen left_panel(choosing=True, target=nid)
     show screen left_panel
     $ enter_location(nid)

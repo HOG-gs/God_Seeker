@@ -60,6 +60,7 @@ define CLUES = {
     "prayer_first": {
         "title": "石壁上的文字",
         "note": "石壁上刻着一段工整的文字，开什么玩笑，搞这么复杂。",
+        "note_ch1": "洞口的石壁上刻着丰收之歌的古调。一首渔村的儿歌，怎么会刻在这种地方？",
         "kind": "原文",
         "source": "洞穴口的石壁",
         "text": PRAYER_1,
@@ -74,6 +75,8 @@ define CLUES = {
     "forerunner": {
         "title": "先行者",
         "note": "有人比我先到这里，而且没过多久的样子。但我觉得这家伙不太聪明，至少我就不会将东西留在原地",
+        # 从渔村一路过来时的笔记（⑥, 作者已定）
+        "note_ch1": "那个外乡人到过这里，而且没过多久。他连手杖都丢下了，走得这么急做什么了？",
         "kind": "推理",
         "source": "洞穴口留下的痕迹",
     },
@@ -139,6 +142,7 @@ define CLUES = {
     "altar_pages": {
         "title": "祭坛上的残页",
         "note": "别逗我了，这个祭司都成骨架了，所谓咒文不过是我经常编出来骗小孩的罢了。",
+        "note_ch1": "别逗我了，这个祭司都成骨架了，所谓咒文不过是我经常编出来骗小孩的罢了。可这句子，和那首歌也太像了。",
         "kind": "原文",
         "source": "侧殿的祭坛",
         "text": SPELL_DAWN,
@@ -147,6 +151,7 @@ define CLUES = {
     "hall_deduction": {
         "title": "那个人的死",
         "note": "推理环节，我试着推断了那个人是怎么死的。",
+        "note_ch1": "昨晚那个外乡人死在了外厅。我试着推断他是怎么死的。",
         "kind": "推理",
         "source": "外厅的尸体",
     },
@@ -222,6 +227,8 @@ define NOTE_ADDS = {
         "name": "他说他叫维亚托。",
     },
     "forerunner": {
+        # 节庆上问过他的名字：认出手杖、「外乡人」并进「先行者」时一起带过来（mouth_staff）
+        "name": "他说他叫维亚托。",
         "becklin": "贝克林说：他在村里问过路。谢她的时候，管她叫‘同路人’。",
     },
     "crown_order": {
@@ -237,6 +244,17 @@ default note_adds = []
 
 
 init python:
+    # 是不是从第一章渔村一路走过来的（山洞 Demo 直接开局时不是）。⑥山洞里的新反应都看它
+    def from_village():
+        return "village.morning" in visited
+
+    # 线索笔记：从渔村过来的, 有 note_ch1 就用它（⑥, 作者已定）
+    def clue_note(cid):
+        entry = CLUES[cid]
+        if from_village() and "note_ch1" in entry:
+            return entry["note_ch1"]
+        return entry["note"]
+
     def gain_clue(cid):
         if cid in clues:
             return

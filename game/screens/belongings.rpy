@@ -12,7 +12,8 @@ screen belongings(pick=False, tab="items", only=None):
     default current = None
 
     modal True
-    zorder 60
+    # 80：比战斗画面（60）、叙述浮窗和指令窗（70）都高。战斗里咏唱翻法术书时不会被浮窗盖住（2026-11-21）
+    zorder 80
 
     frame:
         padding (0, 0)
@@ -127,7 +128,7 @@ screen belongings(pick=False, tab="items", only=None):
                 $ body = entry["desc"]
             else:
                 $ entry = CLUES[current]
-                $ body = entry["note"]
+                $ body = clue_note(current)
 
             textbutton "返回":
                 xpos 40

@@ -23,6 +23,9 @@ label seal_enter:
     if "seal.seen" not in visited:
         $ visited.add("seal.seen")
         "你走到通路的尽头。一扇高过头顶的石门堵住了去路，门缝里嵌着暗淡的三枚符文。门中央有一个锁孔。"
+        # ⑥ 第一眼（作者已定）：副歌里“石头做的门”
+        if from_village():
+            "“石头做的门……”"
 
 label seal_menu:
     if "seal.opened" in visited:

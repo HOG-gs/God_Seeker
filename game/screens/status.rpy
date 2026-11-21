@@ -51,7 +51,9 @@ screen status_bar():
             text injury_text color injury_color size 28
 
             # 剩几点画几个实心, 用掉的画空心
-            text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170" size 28
+            # 第一章渔村里还没教重掷, 先不显示；第一次能重掷时才出现（do_check 的重掷教学）
+            if insp_shown:
+                text "灵感 " + "◆" * inspiration + "◇" * (INSPIRATION_MAX - inspiration) color "#e8c170" size 28
 
             # 随身物品：道具、笔记、咒文合在一个按钮里。拿到第一件道具或第一条线索才出现。
             # 背包用单独的开关, 道具用完了按钮也不会再消失；线索不会失去, 直接看 clues。

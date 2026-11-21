@@ -18,8 +18,8 @@ define VOICE_COLOR = "#cfe0ee"
 
 # ---------- 喝酒寒暄 ----------
 label drink_enter:
-    # 音乐：enter_location 已经换成喝酒的曲子（area_music）。码头尽头, 底下一直有海浪
-    $ play_ambience(AMB_WAVES)
+    # 音乐：刚到时先没有, 游历选完才淡入（作者已定）。海浪用早上那段, 压低（作者觉得原来太大声）
+    $ play_ambience(AMB_WAVES_PEBBLE, volume=0.25)
     "码头尽头有条翻过来的旧船，船底朝天，被海风吹得发白。小时候你们在这儿分赃、吵架、躲大人的骂。"
     "不知道是不是有善良的大人一直在修补这艘废船，这么多年过去了，这个小秘密基地似乎没什么变化。"
     "贝克林一屁股坐上船底，把一大杯酒塞进你手里。远处广场的篝火还在烧，歌声断断续续地飘过来。"
@@ -58,6 +58,7 @@ label night_origin:
             $ visited.add("origin.wilds")
             $ origin = "wilds"
             "“一个人？难怪瘦成这样，我还以为你被狼叼走了。”"
+            "“你还是这么会说话，贝克林。”"
 
         "“我在集市和码头卖过唱。”":
             $ visited.add("origin.street")
@@ -67,6 +68,9 @@ label night_origin:
             "“一个意思。”"
 
     $ bond_up("becklin")
+    # 游历选完, 喝酒的曲子才淡入（作者已定）
+    $ visited.add("night.origin_done")
+    $ play_music(MUSIC_DRINK, fade=3.0)
 
 # ---------- 挑东西聊（教程） ----------
 label night_tutorial:
@@ -76,19 +80,45 @@ label night_tutorial:
 label night_tutorial_menu:
     menu:
         "{color=#e8c170}【笔记】{/color}从笔记或随身物品里挑一件给她看":
-            call talk_notes("becklin_night", tab="items")
-            # 这一次引导玩家挑吊坠：挑了别的, 她再指一指胸口
-            if "talked.becklin_n_pendant" not in visited:
-                # 挑了别的才说这句；什么都没挑就合上了, 直接回到选项（picked 是 talk_notes 里记的）
-                if isinstance(picked, str):
-                    "“不过我问的是你刚刚一直捂着的东西。”"
+            # 教程里她只要吊坠（作者已定, 2026-11-20）：挑别的, 哪怕是有剧情的（老歌、外乡人、藏宝图）, 也只说“不对”,
+            # 不展开那个话题（不然刚说完不对就聊起来了, 很怪）。那几样留到教程之后“自己挑着聊”再讲。
+            # 所以这里不走 talk_notes 的分发, 自己打开随身物品；挑对了照 talk_notes 的规矩记下“讲过了”
+            call screen belongings(pick=True, tab="items")
+            $ picked = _return
+            # 什么都没挑就合上了, 直接回到选项
+            if not isinstance(picked, str):
                 jump night_tutorial_menu
+            if picked == "pendant":
+                $ topic_picked = picked
+                $ visited.add("talked.becklin_n_pendant")
+                call becklin_n_pendant
+                jump night_menu
+            # 挑错一次, 她就多说一句, 越来越不耐烦（作者已定）
+            $ tutorial_wrong += 1
+            if tutorial_wrong == 1:
+                "“我说的是这个，胸前的这个。”"
+            elif tutorial_wrong == 2:
+                "“你是不是在做梦，是这个。”她指了指你胸口。"
+            else:
+                "“你差不多得了。”"
+            jump night_tutorial_menu
     jump night_menu
+
+# 教程里挑错了几次（她的回应一次比一次不耐烦）
+default tutorial_wrong = 0
+
+# 夜聊里挑到表里没有的东西：用通用回应（教程那一步不走这里, 见 night_tutorial_menu）
+label becklin_n_other:
+    call becklin_on_other
+    return
 
 # 挑白金吊坠
 label becklin_n_pendant:
     $ visited.add("night.pendant_shown")
-    "你把吊坠从领口里抽出来。它已经不烫了，摸着和平时一样凉。"
+    # 之前挑错过（作者已定）
+    if tutorial_wrong > 0:
+        "“这还差不多。”"
+    "你把吊坠从领口扯出来，它已经不烫了。"
     "“你还戴着这个？”贝克林凑过来，“那个怪老头送的那个？他走的时候只给了你，我记得我至少哭了三天。”"
     "“刚才山里发出响声的时候，我感觉它突然烫了我一下。”"
     "“烫？”她上下打量你，“是你唱得太投入，做梦了罢。”"
@@ -161,7 +191,9 @@ label night_omen:
     "你没接话。你也说不清自己信不信。"
 
     # 那个声音第一次出现。它就是驭光者, 玩家现在不知道（作者已定）
+    # 那个声音出来时, 音乐和海浪一起淡出（作者已定）
     $ music_hush()
+    $ stop_ambience(fade=1.5)
     "{color=[VOICE_COLOR]}伊斯平，你怎么想的呢？{/color}"
 
     # 「我感觉」：就是掷一个 d20, 11 以上成功, 不加调整值（作者已定）。不是技能, 所以不走 do_check
@@ -179,6 +211,7 @@ label night_omen:
                 "你深深吸了一口气，清除了脑中的杂念。“算了，就算要想这个事情也太晚了，会睡不着的。”"
 
     $ music_resume()
+    $ play_ambience(AMB_WAVES_PEBBLE, volume=0.25)
     "“喝，发什么呆。”贝克林又给你满上了。"
     $ bond_up("becklin")
     return
@@ -208,6 +241,9 @@ label night_knight:
     "“见过几个。”"
     "“我就每天巡夜，偶尔帮别人修渔网，拿的是一根短棍，甚至连个野兽都没打过。”她把杯子放下，“有时候我想，要是哪天能拿到一把真正的剑，在古老的守则和众人的注视下，立下誓言……”"
     "她话说到一半就停了，自己先笑出声：“行了，当我没说。喝多了。”"
+    # 骑士梦：音乐和海浪全淡出（作者已定）, 答完再回来
+    $ music_hush(fade=2.0)
+    $ stop_ambience(fade=2.0)
 
     # 默契和想法的第一个实例（作者写的）。三句都涨默契；想法：
     #   “好骑士”“海边自在” +1 偏自己的路, “短棍” 0 不变。remember 记下这一句, 第五章可能引用
@@ -234,6 +270,8 @@ label night_knight:
             "“要不要现在试试？”她伸手，抓住了腰间的短棍。"
             "你不由自主地后退了一步：“别别别。”"
 
+    $ music_resume()
+    $ play_ambience(AMB_WAVES_PEBBLE, volume=0.25)
     # 中心城的传闻：只留一点念想, 不说她要去（第二章“她为什么来”留给重逢时问）。她没进过城, 只转述商队的话
     "“对了，上个月来过一支商队。”她很快又来了精神，“他们说中心城里的骑士，高大威猛，盔甲亮得能照人，骑的马比我们村里的牛还高。”"
     "“商队的话你也信？”"
@@ -245,13 +283,19 @@ label night_end:
     nvl clear
     "杯子见了底。广场那边的歌声也停了，只剩海浪一下一下拍着码头。"
     "“走了，明早我还得巡逻。”她拍拍屁股站起来，“明天走之前记得来跟我说一声，听见没有？”"
+    "“行，明天见。”"
+    "时间不早了，你也拍拍屁股起身，该回家了。"
 
     # 自己点地图走回家
     call move_to("village_home")
-    # 热闹散了, 只剩他自己：从喝酒的帕凡舞曲换成钢琴（Satie《Gnossienne》第 1 首, 作者已定方向）
+    # 路上：喝酒的曲子慢慢收掉（作者要多一点回家的描写；以下三句 Claude 写的, 待润色）
+    $ music_hush(fade=3.0)
+    "你一个人沿着码头往回走。广场上的篝火只剩一堆红炭，几个醉汉靠着渔网打呼噜。"
+    "海风凉了下来。你回头望了一眼山的方向，黑沉沉的，什么也看不见。"
+    "推开家门，屋里还是那股潮气。"
+    # 热闹散了, 只剩他自己：换成睡前的钢琴。到家以后海浪几乎听不见（作者已定）
     $ play_music(MUSIC_BED, fade=2.0)
-    # 家就在海边：海浪还在, 隔着墙小一点
-    $ play_ambience(AMB_WAVES, volume=0.3)
+    $ play_ambience(AMB_WAVES_PEBBLE, volume=0.08)
     nvl clear
 
 # ---------- 睡前独白（两个点作者已定） ----------
@@ -279,10 +323,12 @@ label night_dream:
     window hide
     hide screen left_panel
     hide screen status_bar
+    # 梦的音乐先起, 淡入短一点；每句多停一会儿, 最后一句停够了再敲门（作者：原来音乐进得慢、梦太短）
+    $ play_music(MUSIC_NIGHT, fade=1.0)
     scene black
     with Dissolve(2.0)
-    $ play_music(MUSIC_NIGHT, fade=3.0)
-    $ show_fading_lines(DREAM_LINES, top=160)
+    $ show_fading_lines(DREAM_LINES, top=160, wait=4.5)
+    $ renpy.pause(4.0)
 
     # 敲门声把你叫醒（和①贝克林砸门是同一个音效）。音乐一下子断掉
     $ renpy.music.stop(channel="music")

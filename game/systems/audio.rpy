@@ -8,15 +8,25 @@
 
 # 封印门之后算神殿, 其余算洞穴（enter_location 进一个地点就换）
 define TEMPLE_NODES = {"cave_sidehall", "cave_tomb", "cave_inner"}
-# 试听中（2026-11-19）：洞穴 Satie《Gnossienne》第 4 首, 神殿 Satie《Gnossienne》第 7 首。原来的两首留在下面, 换回去去掉注释即可
+# 换曲规矩（作者已定, 2026-11-20）：每次换掉一首, 把之前的那一行注释留在下面, 换回去去掉注释即可；
+# 替换记录也写在 docs/audio-sources.md「替换记录」
+# 洞穴：Satie《Gnossienne》第 4 首（2026-11-19 换, 试听中）
 define MUSIC_CAVE = "audio/music/commons/cave_gnossienne_4_satie.ogg"
-define MUSIC_TEMPLE = "audio/music/commons/temple_gnossienne_7_satie.ogg"
 # define MUSIC_CAVE = "audio/music/cave.ogg"
-# define MUSIC_TEMPLE = "audio/music/temple_alt.ogg"
+# 神殿：Allegri《求主垂怜》（2026-11-20 换）
+define MUSIC_TEMPLE = "audio/music/commons/temple_miserere_allegri.ogg"
+# define MUSIC_TEMPLE = "audio/music/commons/temple_gnossienne_7_satie.ogg"   # 2026-11-19 到 11-20
+# define MUSIC_TEMPLE = "audio/music/temple_alt.ogg"                          # 最早的
 define MUSIC_UNEASE = "audio/music/unease.ogg"
-define MUSIC_BATTLE = "audio/music/battle.ogg"
+# 战斗曲：开头约 0.9 秒是静音, 从 0.9 秒放起, 循环也回到 0.9 秒（作者：要裁一下, 2026-11-20）。淡入淡出由 play_music 的 fade 管
+define MUSIC_BATTLE = "<from 0.9 loop 0.9>audio/music/battle.ogg"
+# define MUSIC_BATTLE = "audio/music/battle.ogg"   # 2026-11-20 之前, 没裁
 # 史东：问答时 / 开打以后 / 吊坠复活以后（逆转）/ 动摇时
+# 问答：换回原来的日系 RPG 曲 boss_before（作者要求, 2026-11-21）。Ravel《悼念公主的帕凡舞曲》留在下面备选
 define MUSIC_STONE_TALK = "audio/music/boss_before.ogg"
+# define MUSIC_STONE_TALK = "audio/music/commons/stone_pavane_ravel.ogg"              # 2026-11-20 至 11-21, 虚拟钢琴渲染（公有领域）
+# define MUSIC_STONE_TALK = "audio/music/commons/alt_stone_pavane_ravel_dussaut.ogg"   # 真人钢琴, CC BY-SA 2.0
+# 战斗曲（史东战、复活逆转）先不换（作者已定）, 重选的想法记在 06-idea-pool
 define MUSIC_STONE_FIGHT = "audio/music/boss_decisive.ogg"
 define MUSIC_STONE_LIGHT = "audio/music/boss_dark.ogg"
 define MUSIC_WAVER = "audio/music/temple.ogg"
@@ -27,10 +37,23 @@ define MUSIC_FESTIVAL = "audio/music/commons/festival_branle_des_chevaux.ogg"
 define MUSIC_SONG = "audio/music/commons/ancient_cantiga_100_santa_maria.ogg"
 define MUSIC_DRINK = "audio/music/commons/drink_pavane_arbeau_piano.ogg"
 # 配乐和剧中音乐分开（作者已定）：有人在演奏的地方用古乐器；伊斯平一个人想事情的地方用钢琴
-define MUSIC_BED = "audio/music/commons/bed_gnossienne_1_satie.ogg"
+# 睡前：Satie《裸体舞曲》第 1 首（2026-11-20 换）
+define MUSIC_BED = "audio/music/commons/bed_gymnopedie_1_satie.ogg"
+# define MUSIC_BED = "audio/music/commons/bed_gnossienne_1_satie.ogg"   # 2026-11-18 到 11-20
 # 引子和③夜里的梦用同一首（作者已定）：开头的引子就像一场梦
-define MUSIC_NIGHT = "audio/music/commons/night_fantasia_da_milano.ogg"
-define MUSIC_JUNGLE = "audio/music/commons/jungle_guardame_las_vacas.ogg"
+# 引子和梦：Debussy《月光》（2026-11-20 换）
+define MUSIC_NIGHT = "audio/music/commons/dream_clair_de_lune_debussy.ogg"
+# define MUSIC_NIGHT = "audio/music/commons/night_fantasia_da_milano.ogg"   # 2026-11-18 到 11-20
+# 丛林：凯尔特竖琴（作者已定方向, 2026-11-20）。试听中, 四首备选, 换一行就行（来源见 docs/audio-sources.md）
+# 2026-11-20 第四首试听：Kevin MacLeod《Evening Fall (Harp)》（两把竖琴, 纯器乐）
+define MUSIC_JUNGLE = "audio/music/commons/jungle_evening_fall_harp_macleod.mp3"
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_errigal_macleod.mp3"          # 备选：凯尔特风独奏, 低音持续 + 琶音
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_sonatina_harp_luode.mp3"      # 备选：Antti Luode 竖琴小奏鸣曲, 偏古典
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_achaidh_cheide_macleod.mp3"   # 第三首试听
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_adragante_nature.mp3"        # 第二首, 作者：有歌词, 不好
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_skye_cuillin_macleod.mp3"   # 第一首试听
+# define MUSIC_JUNGLE = "audio/music/commons/jungle_adragante_harpe_de_reve.mp3"
+# 旧的候选（维威拉琴）：audio/music/commons/jungle_guardame_las_vacas.ogg
 define SFX_HEARTBEAT = "audio/sfx/heartbeat.ogg"
 
 # 环境音（来源见 docs/audio-sources.md）
@@ -39,6 +62,9 @@ define AMB_WAVES_PEBBLE = "audio/ambience/amb_waves_pebble_beach.ogg"
 define AMB_WIND = "audio/ambience/amb_wind_howling.ogg"
 define AMB_GULL = "audio/ambience/amb_gull_1.ogg"
 define AMB_GULL_FLIGHT = "audio/ambience/amb_gull_flight.ogg"
+# 第一章⑤丛林（来源见 docs/audio-sources.md）
+define AMB_FOREST = "audio/ambience/amb_forest.mp3"
+define AMB_STREAM = "audio/ambience/amb_stream.mp3"
 
 # 环境音声道：新开一条, 循环播放, 归“音效”音量管（mixer="sfx"）。
 # init -1：要比用到它的地方先注册
@@ -78,12 +104,24 @@ init python:
     def area_music(nid, fade=1.5):
         # 渔村：码头尽头的旧船是喝酒的曲子, 其余节庆那晚都放节庆曲（以后第二天早上再分）
         # 第二天早上：村子里不放音乐, 只有海浪和海鸥（morning.rpy）
+        # 丛林：凯尔特竖琴（作者已定）。迷路区要不要换（比如只剩风声）还没定, 现在照常接着放
+        if nid.startswith("jungle_"):
+            play_music(MUSIC_JUNGLE, fade)
+            return
         if nid in VILLAGE_NODES and "village.morning" in visited:
             store.music_now = None
             renpy.music.stop(channel="music", fadeout=fade)
             return
+        # 旧船：刚到时先没有音乐, 游历四选一选完才淡入（作者已定, night_origin）
         if nid == "village_drink":
-            play_music(MUSIC_DRINK, fade)
+            if "night.origin_done" in visited:
+                play_music(MUSIC_DRINK, fade)
+            else:
+                store.music_now = None
+                renpy.music.stop(channel="music", fadeout=fade)
+            return
+        # 夜里从旧船回家：不换回节庆曲, 由 night_end 自己收掉喝酒的曲子、换睡前的
+        if nid in VILLAGE_NODES and "night.origin_done" in visited:
             return
         if nid in VILLAGE_NODES:
             play_music(MUSIC_FESTIVAL, fade)

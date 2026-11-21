@@ -114,6 +114,40 @@ define ENEMIES = {
         "talk_label": "bones_talk",
     },
 
+    # 第一章⑤丛林：拦路的母野猪, 第一次战斗（story/jungle/jungle.rpy）。
+    # 数值和台词作者看过（2026-11-20：没问题）。打得疼但不致命；打赢了它会逃走（不杀死）；打输了不会游戏结束（场景里处理）
+    "wild_sow": {
+        "name": "母野猪",
+        "hp": 11,
+        "ac": 10,
+        "attack": 3,
+        "damage": (1, 6, 0),
+        "stages": [
+            (8, "怒气冲冲"),
+            (4, "喘着粗气"),
+            (1, "踉踉跄跄"),
+            (0, "掉头逃走"),
+        ],
+        # 打赢时的那一句（battle_enemy_phase）：它不死, 逃走
+        "defeat_text": "它哀叫一声，掉头钻进灌木丛，猪崽们跌跌撞撞地跟了上去。",
+        "intents": {
+            "gore": {
+                "text": ["它低着头，鼻子里喷着粗气。"],
+                "attack_text": ["它一甩头，獠牙朝你挑了过来！"],
+                "hit_text": ["獠牙划过你的腿，火辣辣地疼。"],
+                "miss_text": ["獠牙擦着你的盾挑了过去。"],
+            },
+            "charge": {
+                "text": ["它压低了头，前蹄在地上一下一下地刨。"],
+                "attack_text": ["它低着头冲了过来！"],
+                "hit_text": ["它一头撞在你身上，你被撞得倒退好几步。"],
+                "miss_text": ["它擦着你冲了过去，一头扎进灌木丛，又转了回来。"],
+                "extra_damage": 2,
+            },
+        },
+        "talk_label": "sow_talk",
+    },
+
     # 内厅：王冠骑士史东。设计见 Claude Docs「内厅与史东草稿」
     # 和残骨不同, 他的招式按战意分组, 放在 stance_intents 里（不用 intents）：
     #   "oath" 守誓（手甲, 多半只赶你走）/ "corrupt" 侵蚀（巨剑）/ "waver" 动摇（不出手, 等你回答自问）
@@ -485,6 +519,23 @@ init python:
         for floor, name in stages:
             if enemy_hp >= floor:
                 return name
+            
+    def roll_initiative():
+        # 伊斯平：d20 + 敏捷调整值
+        ispin_dex = ABILITIES["Dex"]
+        ispin_total = renpy.random.randint(1, 20) + ability_mod("Dex")
+
+        # 敌人：d20 + 先攻加值；敏捷用来比平手。表里还没写的先当 0 和 10（数值待定）
+        e = ENEMIES[enemy_id]
+        enemy_dex = e.get("dex", 10)
+        enemy_total = renpy.random.randint(1, 20) + e.get("init", 0)
+
+        # 排序键：(先攻, 敏捷, 是不是友方)
+        keys = {
+            "ispin": (ispin_total, ispin_dex, True),
+            "enemy": (enemy_total, enemy_dex, False),
+        }
+        return sorted(keys, key=keys.get, reverse=True)
 
 # 用法：call battle("tainted_bones")
 # 参数：eid 敌人 id；enemy_first 敌人先手（你这回合来不及应对）；
@@ -494,6 +545,8 @@ init python:
 # 登场的文字写在场景里, 这里不写（每个敌人、每种开局都不一样）。
 label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=None, revive=False):
     $ enemy_id = eid
+    show screen battle_scene
+    $ narrator = battle_narrator
     $ enemy_stance = stance
     $ enemy_forced_intent = None
     $ enemy_dazed = False
@@ -524,14 +577,20 @@ label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=Non
     if stance == "corrupt":
         $ talk_used.add("desecrated")
 
+    # 先攻（第 5 步）：每轮开头重掷。开局的两种特例只管第一轮的顺序（作者已定, 规格 02-systems 第 17 节）：
+    #   enemy_first 敌人先手：第一轮它先动；你的行动点还没刷新（0 点）, 所以这一下来不及应对
+    #   free_round 你先完整动一回合：第一轮你先动, 它这回合不行动（enemy_skip）
+    $ ap = 0
+    $ turn_order = []
+    $ turn_index = 0
     if enemy_first:
-        # 敌人先动：没有行动点, 所以这一下来不及应对
-        $ ap = 0
-        $ enemy_intent = next_intent()
-        $ intent_text = pick(current_intents()[enemy_intent]["text"])
-        "[intent_text]"
-        jump battle_enemy_phase
+        $ first_order = ["enemy", "ispin"]
+    elif free_round:
+        $ first_order = ["ispin", "enemy"]
+    else:
+        $ first_order = None
 
+# ---------- 每一轮的开头：掷先攻、抽敌人这一轮的招式 ----------
 label battle_round:
     nvl clear
     # 这回合还没抽招式。回合开头的初光要是让他换了战意, stance_change 看到它是 None 就不用重抽
@@ -541,26 +600,18 @@ label battle_round:
     # 光芒状态：神殿每回合都把环位补满
     if light_state:
         $ spell_slots = SPELL_SLOTS_MAX
-
-    # 上回合放的普通初光, 到这回合开头才生效；咏唱只管当回合, 新回合清掉
-    $ dawn_chanted = False
-    if dawn_pending:
-        $ dawn_pending = False
-        "剑尖上的光蓄满了。"
-        call cast_dawn(dawn_pending_chanted)
-        $ dawn_pending_chanted = False
-        if enemy_hp <= 0:
-            jump battle_enemy_phase
-
-    $ ap = min(2 + ap_carry, 3)
-    $ ap_carry = 0
     if enemy_block_down > 0:
         $ enemy_block_down -= 1
-    # 光芒之盾和防御都只管一回合
-    $ shield_up = False
-    $ guard_up = False
 
-    "本回合你所拥有的行动点：[ap]"
+    # 这一轮的顺序：第一轮可能有固定顺序, 之后每轮重掷（平手比敏捷, 再平手友方先）
+    if first_order:
+        $ turn_order = first_order
+        $ first_order = None
+    else:
+        $ turn_order = roll_initiative()
+    $ turn_index = 0
+
+    # 敌人这一轮要做什么, 在轮开头就抽好、说出来：你先动时能看着它的预兆选指令
     $ enemy_intent = next_intent()
     # 动摇时那个声音在最后一题前提醒一句（敌人表里的 waver_voice）
     if enemy_stance == "waver" and enemy_waver_step in ENEMIES[enemy_id].get("waver_voice", {}) and "waver_voice_%d" % enemy_waver_step not in talk_used:
@@ -571,93 +622,153 @@ label battle_round:
     if enemy_stunned:
         $ intent_text = "它还没从刚才那一撞里稳住身形。"
     "[intent_text]"
+
+# ---------- 轮到谁：按 turn_order 一个个来, 这一轮都动完就进下一轮 ----------
+label battle_next_turn:
+    if turn_index >= len(turn_order):
+        jump battle_round
+    if turn_order[turn_index] == "enemy":
+        jump battle_enemy_phase
+
+# ---------- 你的回合：行动点在轮到你的这一刻刷新（作者已定） ----------
+label battle_player_turn:
+    # 上回合放的普通初光, 到这回合开头才生效；咏唱只管当回合, 新回合清掉
+    $ dawn_chanted = False
+    if dawn_pending:
+        $ dawn_pending = False
+        "剑尖上的光蓄满了。"
+        call cast_dawn(dawn_pending_chanted)
+        $ dawn_pending_chanted = False
+        if enemy_hp <= 0:
+            jump battle_after_player
+
+    $ ap = min(2 + ap_carry, 3)
+    $ ap_carry = 0
+    # 光芒之盾和防御只管到你下一次行动前
+    $ shield_up = False
+    $ guard_up = False
+    # 原来的“本回合你所拥有的行动点：[ap]”去掉了：卡片上一直显示着行动点
     # 攻击检定：力量 + 熟练（熟练手上的武器才加）, 见 skill_mod 的 "attack"
     $ tag_attack = check_tag("attack", ENEMIES[enemy_id]["ac"], sight=True)
 
 label battle_menu:
-    menu (keep_page=True):
-        "攻击 [tag_attack]" if ap >= 1:
-            $ ap -= 1
-            call battle_attack
+    call screen battle_commands
+    $ cmd = _return
 
-        "强力攻击 [tag_attack]" if ap >= 2:
-            $ ap -= 2
-            call battle_attack(strong=True)
+    # 指令窗（screens/battle.rpy 的 battle_commands）返回玩家点了什么, 这里按返回值分发。
+    # 能不能点（行动点够不够等）已经写在按钮的 sensitive 里, 这里不用再判断。
+    # 执行完不跳转的, 往下走进敌人回合（一回合只做一件事, 剩下的行动点留给应对）
+    if cmd == "attack":
+        $ ap -= 1
+        call battle_attack
 
-        # 防御：这回合 AC 再加武器的 guard（长剑配盾 +2, 巨剑 +3）；盾牌本身的 +1 已经算在 player_ac() 里
-        # 熟练手上的武器才能防御（作者已定）
-        "防御" if ap >= 1 and not light_state and can_guard():
-            $ ap -= 1
-            $ guard_up = True
-            "你压低重心，举盾盯住它的动作。"
+    # 以下照“攻击”的写法补齐（Claude）, 每段照搬原来 menu 选项下面的代码
+    elif cmd == "strong":
+        $ ap -= 2
+        call battle_attack(strong=True)
 
-        # 光芒状态下, 防御变成光芒之盾：这回合 AC +5, 回复 2d4 生命, 黑暗斩打不穿
-        "光芒之盾" if ap >= 1 and light_state:
-            $ ap -= 1
-            $ shield_up = True
-            $ hp = min(hp + roll_damage((2, 4, 0)), HP_MAX)
-            $ play_sfx("heal.mp3")
-            "你抬起手，吊坠的光在你身前展开，包裹了你的周身。暖意顺着光芒流遍全身。"
+    # 防御：这回合 AC 再加武器的 guard（长剑配盾 +2, 巨剑 +3）；盾牌本身的 +1 已经算在 player_ac() 里
+    # 熟练手上的武器才能防御（作者已定）
+    elif cmd == "guard":
+        $ ap -= 1
+        $ guard_up = True
+        "你压低重心，举盾盯住它的动作。"
 
-        "等待":
-            # 这回合没用上应对, 下回合多 1 点；battle_react 用掉应对时会清零
-            $ ap_carry = 1
-            "你站定身体，等待时机。"
+    # 光芒状态下, 防御变成光芒之盾：这回合 AC +5, 回复 2d4 生命, 黑暗斩打不穿
+    elif cmd == "shield":
+        $ ap -= 1
+        $ shield_up = True
+        $ hp = min(hp + roll_damage((2, 4, 0)), HP_MAX)
+        $ play_sfx("heal.mp3")
+        "你抬起手，吊坠的光在你身前展开，包裹了你的周身。暖意顺着光芒流遍全身。"
 
-        # 施法：打开神术小菜单（battle_cast）。放了就结束这回合；“算了”回到这里
-        "施法" if known_spells and spell_slots >= 1 and (ap >= 2 or (ap >= 1 and not dawn_pending)):
-            call battle_cast
-            if not _return:
-                jump battle_menu
+    elif cmd == "wait":
+        # 这回合没用上应对, 下回合多 1 点；battle_react 用掉应对时会清零
+        $ ap_carry = 1
+        "你站定身体，等待时机。"
 
-        "说话" if ap >= 1:
-            call battle_talk
-            # 话题可以直接结束冲突, 比如念出祷文
-            if _return == "pacified":
-                $ battle_result = "pacified"
-                jump battle_end
-            # 你可能在说话时挨打倒下（答错史东的自问）, 交给敌人回合开头判定
-            if enemy_hp <= 0 or hp <= 0:
-                jump battle_enemy_phase
-            if ap >= 1:
-                jump battle_menu
+    # 施法大类：咏唱不结束回合, 回到指令窗；初光、瞬发初光放了就结束这回合
+    elif cmd == "chant":
+        call battle_chant
+        jump battle_menu
+    elif cmd == "dawn":
+        call battle_dawn
+    elif cmd == "dawn_quick":
+        call battle_dawn_quick
 
-        "查看敌人":
-            nvl clear
-            $ enemy_name = ENEMIES[enemy_id]["name"]
-            "[enemy_name]"
-            if ENEMIES[enemy_id].get("arm_block"):
-                if enemy_block_down == 0:
-                    "它的手臂抬在身前，普通攻击很可能被挡开。"
-                else:
-                    "它的手臂还垂着，防备露出了空隙。"
-            "[intent_text]"
+    elif cmd == "talk":
+        call battle_talk
+        # 话题可以直接结束冲突, 比如念出祷文
+        if _return == "pacified":
+            $ battle_result = "pacified"
+            jump battle_end
+        # 你可能在说话时挨打倒下（答错史东的自问）, 交给 battle_after_player 判定
+        if enemy_hp <= 0 or hp <= 0:
+            jump battle_after_player
+        if ap >= 1:
             jump battle_menu
 
-        # 被恐惧之容吓住时腿软, 逃不掉
-        "逃跑！" if not player_feared:
-            "该使用必胜法了，伊斯平！"
-            # 史东守誓时不追；侵蚀时追上来砍一剑, 被砍倒就算输
-            if enemy_stance == "oath":
-                "“去吧。”他没有追。"
-            elif enemy_stance == "corrupt":
-                $ play_sfx("greatsword_slash.mp3")
-                "他追了上来，巨剑擦着你的后背划过。"
-                $ hp -= roll_damage((1, 8, 4))
-                if hp <= 0:
-                    jump player_down
-                "你受伤了。"
-            $ battle_result = "flee"
-            jump battle_end
+    # 唱歌：和交谈一样花 1 点、不结束回合；“算了”会退回那 1 点
+    elif cmd == "sing":
+        call battle_sing
+        if enemy_hp <= 0 or hp <= 0:
+            jump battle_after_player
+        if ap >= 1:
+            jump battle_menu
 
+    elif cmd == "look":
+        nvl clear
+        $ enemy_name = ENEMIES[enemy_id]["name"]
+        "[enemy_name]"
+        if ENEMIES[enemy_id].get("arm_block"):
+            if enemy_block_down == 0:
+                "它的手臂抬在身前，普通攻击很可能被挡开。"
+            else:
+                "它的手臂还垂着，防备露出了空隙。"
+        "[intent_text]"
+        jump battle_menu
 
+    # 被恐惧之容吓住时腿软, 逃不掉（按钮的 sensitive 是 not player_feared）
+    elif cmd == "flee":
+        "该使用必胜法了，伊斯平！"
+        # 史东守誓时不追；侵蚀时追上来砍一剑, 被砍倒就算输
+        if enemy_stance == "oath":
+            "“去吧。”他没有追。"
+        elif enemy_stance == "corrupt":
+            $ play_sfx("greatsword_slash.mp3")
+            "他追了上来，巨剑擦着你的后背划过。"
+            $ hp -= roll_damage((1, 8, 4))
+            if hp <= 0:
+                jump player_down
+            "你受伤了。"
+        $ battle_result = "flee"
+        jump battle_end
 
-# 敌人回合：先手时从这里开始
-label battle_enemy_phase:
-    # 恐惧之容只管你接下来那一个回合, 到这里就过去了
+# ---------- 你的行动做完：先看分没分出胜负, 再轮到下一个 ----------
+label battle_after_player:
+    # 恐惧之容只管你接下来那一个回合, 你动完就过去了（原来放在敌人回合开头；先攻每轮重排以后要放在这里）
     $ player_feared = False
     if enemy_hp <= 0:
-        "它被击倒了，邪恶的气息逐渐消散。"
+        # 敌人表里写了 defeat_text 就用它（母野猪是逃走, 不是被打散）
+        $ defeat_text = ENEMIES[enemy_id].get("defeat_text", "它被击倒了，邪恶的气息逐渐消散。")
+        "[defeat_text]"
+        $ battle_result = "win"
+        jump battle_end
+    # 你在自己的回合里倒下了（比如被还击打到 0）
+    if hp <= 0:
+        jump player_down
+
+# 这一个人的回合结束：轮到 turn_order 里的下一个
+label battle_turn_done:
+    $ turn_index += 1
+    jump battle_next_turn
+
+# ---------- 敌人的回合 ----------
+label battle_enemy_phase:
+    if enemy_hp <= 0:
+        # 敌人表里写了 defeat_text 就用它（母野猪是逃走, 不是被打散）
+        $ defeat_text = ENEMIES[enemy_id].get("defeat_text", "它被击倒了，邪恶的气息逐渐消散。")
+        "[defeat_text]"
         $ battle_result = "win"
         jump battle_end
     # 你在自己的回合里倒下了（比如被还击打到 0）
@@ -666,20 +777,20 @@ label battle_enemy_phase:
     if enemy_stunned:
         $ enemy_stunned = False
         "它撞空后还没稳住身形，这回合没有动作。"
-        jump battle_round
+        jump battle_turn_done
     if enemy_skip:
         $ enemy_skip = False
         "它还没站稳，这回合还不能行动。"
         "抓住机会，伊斯平。"
-        jump battle_round
+        jump battle_turn_done
     if enemy_hesitant:
         $ enemy_hesitant = False
         "它迟疑着，这回合并没有出手。"
-        jump battle_round
+        jump battle_turn_done
     if enemy_dazed:
         $ enemy_dazed = False
         "圣言还在神殿里回响。他踉跄着退了一步，这回合没有出手。"
-        jump battle_round
+        jump battle_turn_done
 
     # 这一招不攻击（史东的驱赶、恐惧之容、动摇时）：预兆在回合开头已经说过了, 直接进下一回合
     $ intent = current_intents()[enemy_intent]
@@ -695,7 +806,7 @@ label battle_enemy_phase:
             else:
                 $ player_feared = True
                 "寒意攫住了你，你的腿在发软。"
-        jump battle_round
+        jump battle_turn_done
 
     # 这一招打几下（横扫两下）, 每一下都在 enemy_strike 里。打到你倒下就不再打
     $ hits_left = intent.get("hits", 1)
@@ -706,7 +817,7 @@ label battle_enemy_phase:
     $ enemy_disadv = False
     if hp <= 0:
         jump player_down
-    jump battle_round
+    jump battle_turn_done
 
 # 敌人的一下攻击：掷骰 → 命中就问你怎么应对 → 扣血；没中就说落空。
 # 被 battle_enemy_phase 用 call 调用, 所以这里不能 jump 走（返回地址会悬空）, 一律 return；
@@ -799,7 +910,10 @@ label game_over:
 label battle_end:
     # 战斗结束：翻页, 后面的剧情（比如战后的吐槽）从新的一页开始
     nvl clear
+    hide screen battle_scene
+    $ narrator = field_narrator
     $ in_battle = False
+    $ turn_order = []
     $ dawn_pending = False
     $ dawn_pending_chanted = False
     $ dawn_chanted = False
@@ -852,41 +966,72 @@ label battle_attack(strong = False):
 # 施法小菜单。初光：普通 1 点, 下回合开头（敌人打完以后）才生效；瞬发 2 点, 当场生效。都花 1 个环位。
 # 这回合咏唱过, 光已经缠在剑上了, 所以聚集的描述换一句。
 # 返回 True：放了；False：“算了”, 没花行动点。
-label battle_cast:
-    menu (keep_page=True):
-        "要施展哪一道神术？"
+# ---------- 施法：指令窗的“施法”大类 → 咏唱 / 神术（初光、瞬发初光）（作者已定 2026-11-21：施法单独一个大类, 学会法术才出现）----------
+# 能不能点写在按钮的 sensitive 里（screens/battle.rpy）。返回 True：这回合结束；False：回到指令窗接着选
+# 咏唱（施法 → 咏唱）：念出初光的咒文, 这回合放的初光增强（伤害骰变大）, 敌人下一次攻击劣势。不结束回合, 接着可以放初光
+# 从随身物品的法术书里选一段来念；合上就退回行动点。现在只有初光一段
+label battle_chant:
+    $ ap -= 1
+    call screen belongings(pick=True, only="spells")
+    $ picked = _return
+    if not isinstance(picked, str):
+        $ ap += 1
+        return False
+    $ chant_text = SPELLS[picked]["text"]
+    "你低声念道："
+    "[chant_text]"
+    "吊坠在你胸口微微发烫。光从里面渗了出来，缠绕在了你的剑身之上。"
+    # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀。刚被激怒的他不会被这一次咏唱震住
+    $ chant_desecrated = enemy_stance == "oath"
+    if chant_desecrated:
+        call stance_change("corrupt")
+    # 咏唱驱散恐惧之容
+    if player_feared:
+        $ player_feared = False
+        "你心里的寒意随着咏唱散去了。"
+    # 侵蚀的史东：圣言把黑暗逼退, 他这回合眩晕不出手。震住以后隔一回合才能再震
+    if enemy_stance == "corrupt" and not chant_desecrated:
+        if enemy_daze_cooldown == 0:
+            $ enemy_dazed = True
+            $ enemy_daze_cooldown = 2
+            "圣言落下，他身上的黑暗退缩了一下。"
+        else:
+            "黑暗翻涌得更厉害了，圣言没能震住他。"
+    $ dawn_chanted = True
+    # 光晃了它的眼：它的下一次攻击劣势
+    $ enemy_disadv = True
+    return False
 
-        "初光" if ap >= 1 and not dawn_pending:
-            $ ap -= 1
-            $ spell_slots -= 1
-            $ dawn_pending = True
-            # 这回合咏唱过的话, 增强跟着这一发留到下回合
-            $ dawn_pending_chanted = dawn_chanted
-            if dawn_chanted:
-                "缠在剑身上的光一点一点向前爬去，凝聚在了剑尖之上。"
-            else:
-                "光在你的吊坠中一点一点聚集了起来，顺着你持剑的手臂，凝聚在了剑尖之上。"
-            # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀
-            if enemy_stance == "oath":
-                call stance_change("corrupt")
-            return True
+# 初光：光先聚在剑尖, 下回合开头才放出去（battle_player_turn 里的 dawn_pending）
+label battle_dawn:
+    $ ap -= 1
+    $ spell_slots -= 1
+    $ dawn_pending = True
+    # 这回合咏唱过的话, 增强跟着这一发留到下回合
+    $ dawn_pending_chanted = dawn_chanted
+    if dawn_chanted:
+        "缠在剑身上的光一点一点向前爬去，凝聚在了剑尖之上。"
+    else:
+        "光在你的吊坠中一点一点聚集了起来，顺着你持剑的手臂，凝聚在了剑尖之上。"
+    # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀
+    if enemy_stance == "oath":
+        call stance_change("corrupt")
+    return True
 
-        "瞬发初光" if ap >= 2:
-            $ ap -= 2
-            $ spell_slots -= 1
-            if dawn_chanted:
-                "剑身上的光芒骤然收拢。"
-            else:
-                "光芒极速聚集。"
-            # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀（先切, 光再打中他时才会反扑）
-            if enemy_stance == "oath":
-                call stance_change("corrupt")
-            call cast_dawn(dawn_chanted)
-            $ dawn_chanted = False
-            return True
-
-        "算了":
-            return False
+# 瞬发初光：多花 1 点, 当场放出去
+label battle_dawn_quick:
+    $ ap -= 2
+    $ spell_slots -= 1
+    if dawn_chanted:
+        "剑身上的光芒骤然收拢。"
+    else:
+        "光芒极速聚集。"
+    # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀（先切, 光再打中他时才会反扑）
+    if enemy_stance == "oath":
+        call stance_change("corrupt")
+    call cast_dawn(dawn_chanted)
+    $ dawn_chanted = False
+    return True
 
 # 初光结算。chanted：这一发有没有咏唱增强。
 # 亡灵必中；其他敌人 d20 + 魅力调整值, 对比 AC（D&D 的法术攻击）, 天然 20 伤害骰翻倍。
@@ -943,95 +1088,60 @@ label cast_dawn(chanted=False):
 label battle_react(damage):
     $ react_dc = 10 + ENEMIES[enemy_id]["attack"]
 
-    menu (keep_page=True):
-        "伊斯平，你将如何应对？"
+    # 选应对的时候, 被打的人的卡片闪红（screens/battle.rpy 的 react_blink）；选完就停
+    $ react_target = "ispin"
+    call screen battle_commands(mode="react")
+    $ cmd = _return
+    $ react_target = None
 
-        "格挡":
-            $ ap-=1
-            $ ap_carry = 0
-            call do_check("athletics", react_dc, can_reroll=False, partial=False, sight=True)
-            $ check = _return
-            if check["result"] == "success":
-                $ damage //= 2
-                $ play_sfx("shield_block.mp3")
-                $ react_text = pick(BATTLE_TEXTS["block_ok"])
-            else:
-                $ react_text = pick(BATTLE_TEXTS["block_fail"])
-            "[react_text]"
+    # 应对窗（battle_commands 的 react 模式）返回 block / dodge / none, 按返回值分发（Claude 照 battle_menu 的写法补）
+    if cmd == "block":
+        $ ap -= 1
+        $ ap_carry = 0
+        call do_check("athletics", react_dc, can_reroll=False, partial=False, sight=True)
+        $ check = _return
+        if check["result"] == "success":
+            $ damage //= 2
+            $ play_sfx("shield_block.mp3")
+            $ react_text = pick(BATTLE_TEXTS["block_ok"])
+        else:
+            $ react_text = pick(BATTLE_TEXTS["block_fail"])
+        "[react_text]"
 
-        "闪避":
-            $ ap-=1
-            $ ap_carry = 0
-            call do_check("acrobatics", react_dc, can_reroll=False, partial=False, sight=True)
-            $ check = _return
-            if check["result"] == "success":
-                $ damage = 0
-                # 闪开了：放这一招落空的声音（巨剑挥空）。intent 是 enemy_strike 里正在打的那一招
-                $ play_sfx(intent.get("miss_sfx"))
-                if enemy_intent == "charge":
-                    $ enemy_stunned = True
-                $ react_text = pick(BATTLE_TEXTS["dodge_ok"])
-            else:
-                $ react_text = pick(BATTLE_TEXTS["dodge_fail"])
-            "[react_text]"
+    elif cmd == "dodge":
+        $ ap -= 1
+        $ ap_carry = 0
+        call do_check("acrobatics", react_dc, can_reroll=False, partial=False, sight=True)
+        $ check = _return
+        if check["result"] == "success":
+            $ damage = 0
+            # 闪开了：放这一招落空的声音（巨剑挥空）。intent 是 enemy_strike 里正在打的那一招
+            $ play_sfx(intent.get("miss_sfx"))
+            if enemy_intent == "charge":
+                $ enemy_stunned = True
+            $ react_text = pick(BATTLE_TEXTS["dodge_ok"])
+        else:
+            $ react_text = pick(BATTLE_TEXTS["dodge_fail"])
+        "[react_text]"
 
-        "不应对":
-            pass
+    # "none"：不应对, 什么都不做
 
     return damage
 
 # 说话：花 1 点行动点, 不结束回合。可以交谈（敌人的话题）、唱歌语, 学会初光后还能咏唱；“算了”退回行动点
 label battle_talk:
+    # 交谈：花 1 点, 不结束回合。各敌人的话题在敌人表的 talk_label 里（残骨的【笔记】也在那里）；话题里“算了”会退回这 1 点
+    # （第 6 步照规格拆开：原来这里还有一层菜单“交谈 / 歌语 / 咏唱”, 唱歌挪到指令窗的“唱歌”, 咏唱挪到施法）
     $ ap -= 1
-    menu (keep_page=True):
-        "说点什么，还是来一段？"
+    call expression ENEMIES[enemy_id]["talk_label"]
+    # 不写 _return 的话, 这里的 return 会把话题的结果清成 None
+    return _return
 
-        # 有战意的敌人（史东）只在动摇时才能交谈；其他时候说什么都没用, 不显示
-        "交谈" if enemy_stance in (None, "waver"):
-            call expression ENEMIES[enemy_id]["talk_label"]
-            # 不写 _return 的话, 这里的 return 会把话题的结果清成 None
-            return _return
-
-        "歌语":
-            call battle_song
-            return _return
-
-        # 咏唱：念出初光的咒文, 这回合放的初光增强（伤害骰变大）, 敌人下一次攻击劣势。不结束回合, 接着可以放初光
-        # 从随身物品的法术书里选一段来念；合上就退回行动点。现在只有初光一段
-        "咏唱" if "dawn" in known_spells and not dawn_chanted:
-            call screen belongings(pick=True, only="spells")
-            $ picked = _return
-            if not isinstance(picked, str):
-                $ ap += 1
-                return None
-            $ chant_text = SPELLS[picked]["text"]
-            "你低声念道："
-            "[chant_text]"
-            "吊坠在你胸口微微发烫。光从里面渗了出来，缠绕在了你的剑身之上。"
-            # 第一次在守誓的史东面前引导光芒：亵渎, 切到侵蚀。刚被激怒的他不会被这一次咏唱震住
-            $ chant_desecrated = enemy_stance == "oath"
-            if chant_desecrated:
-                call stance_change("corrupt")
-            # 咏唱驱散恐惧之容
-            if player_feared:
-                $ player_feared = False
-                "你心里的寒意随着咏唱散去了。"
-            # 侵蚀的史东：圣言把黑暗逼退, 他这回合眩晕不出手。震住以后隔一回合才能再震
-            if enemy_stance == "corrupt" and not chant_desecrated:
-                if enemy_daze_cooldown == 0:
-                    $ enemy_dazed = True
-                    $ enemy_daze_cooldown = 2
-                    "圣言落下，他身上的黑暗退缩了一下。"
-                else:
-                    "黑暗翻涌得更厉害了，圣言没能震住他。"
-            $ dawn_chanted = True
-            # 光晃了它的眼：它的下一次攻击劣势
-            $ enemy_disadv = True
-            return None
-
-        "算了":
-            $ ap += 1
-            return None
+# 唱歌：花 1 点, 不结束回合；语调菜单（battle_song）里“算了”会退回这 1 点
+label battle_sing:
+    $ ap -= 1
+    call battle_song
+    return _return
 
 # 歌语。都不是魔法, 只是普通人也做得到的本事（规格 02-systems 第 15 节）。
 # 恶毒语调：打击士气, 不用豁免, 它的下一次攻击 -1d4；亡灵没有士气可打, 无效。
@@ -1058,6 +1168,11 @@ label battle_song:
         "算了":
             $ ap += 1
 
+    return None
+
+# 母野猪：听不懂人话（作者看过）
+label sow_talk:
+    "你冲它喊了两句。它只是喷了喷鼻子。"
     return None
 
 label bones_talk:
@@ -1259,6 +1374,7 @@ label player_down:
         if "desecrated" in talk_used:
             "“是……是主的光？汝这亵渎之徒，竟敢窃用主的力量！”"
         call stance_change("corrupt")
-        jump battle_round
+        # 接着这一轮往下走（先攻每轮重排以后, 跳回轮开头会让这一轮还没动的人白白少一回合）
+        jump battle_turn_done
     $ battle_result = "lose"
     jump battle_end

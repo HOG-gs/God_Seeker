@@ -74,15 +74,16 @@ label morning_farewell:
     "“知道了。”"
     "“还有，当心昨天的落石！”"
     "“好好好，拜拜拜拜。”"
-    "她挥了挥手，朝码头那边跑去了。"
+    "你挥了挥手，向村口走去。"
+    "她也挥了挥手，朝码头那边跑去了。"
 
-    # 自己点地图上的“村口”出发, 进⑤丛林（还没写）
+    # 自己点地图上的“村口”出发, 进⑤丛林（story/jungle/jungle.rpy）
     call move_to("village_gate")
-    jump jungle_todo
+    jump jungle_start
 
-# 村口：⑤丛林还没写, 先到这里回主菜单
+# 村口：进⑤丛林
 label gate_enter:
-    jump jungle_todo
+    jump jungle_start
 
 label jungle_todo:
     $ map_locked = False
