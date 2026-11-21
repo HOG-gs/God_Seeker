@@ -648,6 +648,10 @@ label battle_player_turn:
     $ shield_up = False
     $ guard_up = False
     # 原来的“本回合你所拥有的行动点：[ap]”去掉了：卡片上一直显示着行动点
+    # 第一次战斗的提示（只出现一次；第一章是野猪战, 山洞 Demo 是外厅残骨）。文字作者已定（2026-11-21）
+    if "hint.battle.turn" not in visited:
+        $ visited.add("hint.battle.turn")
+        "{size=-6}{color=#9a8f7e}（在左下角选择你的行动。把鼠标停在按钮上，可以看到说明。每一轮都会重新决定先后，没用完的行动点可以留着，用来进行应对。）{/color}{/size}"
     # 攻击检定：力量 + 熟练（熟练手上的武器才加）, 见 skill_mod 的 "attack"
     $ tag_attack = check_tag("attack", ENEMIES[enemy_id]["ac"], sight=True)
 
@@ -1088,6 +1092,10 @@ label cast_dawn(chanted=False):
 label battle_react(damage):
     $ react_dc = 10 + ENEMIES[enemy_id]["attack"]
 
+    # 第一次能应对时的提示（只出现一次）。文字作者已定（2026-11-21）
+    if "hint.battle.react" not in visited:
+        $ visited.add("hint.battle.react")
+        "{size=-6}{color=#9a8f7e}（被打中时，可以花费行动点应对：格挡让伤害减半，闪避能使攻击无效。）{/color}{/size}"
     # 选应对的时候, 被打的人的卡片闪红（screens/battle.rpy 的 react_blink）；选完就停
     $ react_target = "ispin"
     call screen battle_commands(mode="react")
