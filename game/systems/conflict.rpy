@@ -13,6 +13,9 @@ define ENEMIES = {
         "undead": True,
         "hp": 13,
         "ac": 8,
+        # 先攻（作者已定 2026-11-21）：敏捷 12（+1）, 先攻 = 敏捷调整值 +0 = +1
+        "dex": 12,
+        "init": 1,
         "attack": 2,
         "damage": (1, 6, 2),
         "stages": [
