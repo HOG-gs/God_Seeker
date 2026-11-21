@@ -259,29 +259,3 @@ screen battle_choice(items):
                 else:
                     # 菜单开头那句说明（比如“来一段？”）当标题, 和“应对！”一个样子
                     text i.caption size 32 color "#e8c170"
-
-
-# ---------- 测试：战斗画面和叙述浮窗（第 3 步做完指令窗后删掉）----------
-# 用法：Shift+O 打开控制台, 输入 jump battle_ui_test。点两下看浮窗, 测完回到主菜单
-label battle_ui_test:
-    $ enemy_id = "wild_sow"
-    show screen battle_scene
-    # 第 5 步：先攻。掷一次, 看先攻条的顺序和高亮
-    $ turn_order = roll_initiative()
-    $ turn_index = 0
-    $ narrator = battle_narrator
-    "先攻：[turn_order]"
-    "它压低了头，前蹄在地上一下一下地刨。"
-    "看样子下一下要直冲过来。"
-    # 第 3 步：指令窗。行动点先给 2, 不然按钮全是灰的
-    $ ap = 2
-    # 攻击按钮上的预感提示：真正的战斗在 battle_round 里算, 测试时自己算一下
-    $ tag_attack = check_tag("attack", ENEMIES[enemy_id]["ac"], sight=True)
-    call screen battle_commands
-    "你选了 [_return]。"
-    # 第 4 步：应对窗（红框）
-    call screen battle_commands(mode="react")
-    "你选了 [_return]。"
-    $ narrator = field_narrator
-    hide screen battle_scene
-    return
