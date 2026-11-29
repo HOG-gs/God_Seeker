@@ -32,7 +32,7 @@ define MUSIC_STONE_LIGHT = "audio/music/boss_dark.ogg"
 define MUSIC_WAVER = "audio/music/temple.ogg"
 define MUSIC_GAME_OVER = "audio/music/game_over.ogg"
 # 第一章渔村（来源和授权见 docs/audio-sources.md）
-define VILLAGE_NODES = {"village_home", "village_fire", "village_drink", "village_gate"}
+define VILLAGE_NODES = {"village_home", "village_fire", "village_gate", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"}
 define MUSIC_FESTIVAL = "audio/music/commons/festival_branle_des_chevaux.ogg"
 define MUSIC_SONG = "audio/music/commons/ancient_cantiga_100_santa_maria.ogg"
 define MUSIC_DRINK = "audio/music/commons/drink_pavane_arbeau_piano.ogg"
@@ -102,7 +102,12 @@ init python:
     # 地区音乐：看 nid 是洞穴还是神殿。
     # 外厅例外：见过尸体（hall.seen）、还没推理（hall.deduced）的时候放不安的曲子, 案子破了才回到洞穴曲
     def area_music(nid, fade=1.5):
-        # 渔村：码头尽头的旧船是喝酒的曲子, 其余节庆那晚都放节庆曲（以后第二天早上再分）
+        # 洞口的风（作者已定加上, 2026-11-21）：洞穴口、洞顶有风声, 往里走就没有了。音量是试听用的, 试玩再调
+        if nid in ("cave_mouth", "cave_top"):
+            play_ambience(AMB_WIND, volume=0.3)
+        elif nid.startswith("cave_"):
+            stop_ambience(fade)
+        # 渔村：夜里荆棘堡塔顶是喝酒的曲子, 其余节庆那晚都放节庆曲（以后第二天早上再分）
         # 第二天早上：村子里不放音乐, 只有海浪和海鸥（morning.rpy）
         # 丛林：凯尔特竖琴（作者已定）。迷路区要不要换（比如只剩风声）还没定, 现在照常接着放
         if nid.startswith("jungle_"):
@@ -112,15 +117,16 @@ init python:
             store.music_now = None
             renpy.music.stop(channel="music", fadeout=fade)
             return
-        # 旧船：刚到时先没有音乐, 游历四选一选完才淡入（作者已定, night_origin）
-        if nid == "village_drink":
+        # 夜聊（荆棘堡塔顶, 2026-11-24 从旧船挪过来）：刚到时先没有音乐, 游历那段聊完才淡入（作者已定, night_origin）
+        # 下午去荆棘堡照常放节庆曲；night.keep 是 festival.rpy 去喝酒前设的
+        if nid == "village_keep" and "night.keep" in visited:
             if "night.origin_done" in visited:
                 play_music(MUSIC_DRINK, fade)
             else:
                 store.music_now = None
                 renpy.music.stop(channel="music", fadeout=fade)
             return
-        # 夜里从旧船回家：不换回节庆曲, 由 night_end 自己收掉喝酒的曲子、换睡前的
+        # 夜里从荆棘堡回家：不换回节庆曲, 由 night_end 自己收掉喝酒的曲子、换睡前的
         if nid in VILLAGE_NODES and "night.origin_done" in visited:
             return
         if nid in VILLAGE_NODES:

@@ -170,6 +170,7 @@ label path_sing_end:
             $ torch_lit = False
             "噗的一声，火把灭了。"
             "好极了，伊斯平。"
+            call hint_dark
     # 已经走过通道、残骨还跪着：蝙蝠直接涌进外厅, 把它吵醒
     if "path.passed" in visited and bones_state == "dormant":
         $ bones_state = "awake"

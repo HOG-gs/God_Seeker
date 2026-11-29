@@ -15,15 +15,27 @@ init python:
             return skill in SIGHT_SKILLS
         return sight
 
-# 用 1 份木材重新点燃火把, 然后回到当前地点。开场第一次是自动点的, 不花木材（mouth_intro）。
+# 第一次身处黑暗时的说明, 只弹一次（作者 2026-11-24：放在荆棘堡地窖；没去地窖的, 山洞里火把第一次灭掉时弹）。【待润色】
+label hint_dark:
+    if "hint.dark" not in visited:
+        $ visited.add("hint.dark")
+        "{size=-6}{color=#9a8f7e}（黑暗里看不清东西：要用眼睛的检定会更难。有些东西可以伸手摸一摸。有光就好了。）{/color}{/size}"
+    return
+
+# 用 1 份木材（没有就用 1 份陈年灯油）重新点燃火把, 然后回到当前地点。开场第一次是自动点的, 不花木材（mouth_intro）。
 # 用法：点左栏的“黑暗”按钮（left_panel）, 用 Jump 进来, 和地图节点一样只在菜单等选择时能点。
 # 回到地点才能重新算选项上的预感, 所以不留在子菜单里。
 # 读写：torch_lit、inventory
 label light_torch:
     nvl clear
-    $ lose_item("wood")
     $ torch_lit = True
-    "你把木柴削了削，重新缠好，火苗慢慢爬了起来。"
+    # 先用木材；没有木材才用陈年灯油（能用几次, 作者 2026-11-24）。灯油那句【待润色】
+    if has_item("wood"):
+        $ lose_item("wood")
+        "你把木柴削了削，重新缠好，火苗慢慢爬了起来。"
+    else:
+        $ lose_item("lamp_oil")
+        "你往火把头上淋了点灯油。火石一擦，呼地就着了，熏得你直咳嗽。"
     "驾驭光明罢，伊斯平。"
     "你拉开了与黑暗的距离。"
     jump expression MAP_NODES[current_node]["hub"]

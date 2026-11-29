@@ -77,6 +77,11 @@ define ORIGIN_SKILLS = {
 }
 default origin = None   # 还没选（山洞 Demo 直接开局时也是 None）
 
+# 婆婆的草药小屋（story/village/herb.rpy）
+default tea_drunk = False   # 喝了润喉茶, 下一次表演检定优势（作者 2026-11-26 定）, 用掉就关
+default herb_task = False   # 正在做跟草药有关的检定：《草药通识》+1 只在这时算
+define HERB_BOOK_SKILLS = ("nature", "medicine", "survival")
+
 # 检定结果提示：roll_check 的结果 id -> (显示文字, 颜色)
 define ROLL_INFO = {
     "success":         ('成功', '#e8c170'),     # 淡金
@@ -108,7 +113,30 @@ init python:
             mod += PROFICIENCY
         # 力竭：每级所有检定 -2（预感、被动检定、战斗里的检定都算）
         mod -= EXHAUSTION_PENALTY * exhaustion
+        # 大树下供奉过：所有检定 +1, 直到下次睡觉（作者已定，2026-11-22；story/village/afternoon.rpy）
+        if blessed:
+            mod += 1
+        # 《草药通识》：只在跟草药有关的检定里 +1（herb_passive / herb_tag / herb_check 打开 herb_task）
+        if herb_task and skill in HERB_BOOK_SKILLS and has_item("herb_book"):
+            mod += 1
         return mod
+
+    # 身上带着的优势：喝了润喉茶, 下一次表演检定优势（do_check 掷完就用掉, check_tag 预览也算上）
+    def buff_adv(skill):
+        return skill == "performance" and tea_drunk
+
+    # 跟草药有关的被动检定和选项标签：《草药通识》在背包里就 +1
+    def herb_passive(skill, dc):
+        store.herb_task = True
+        ok = passive_check(skill, dc)
+        store.herb_task = False
+        return ok
+
+    def herb_tag(skill, dc):
+        store.herb_task = True
+        tag = check_tag(skill, dc)
+        store.herb_task = False
+        return tag
 
     # 力竭 +n 级, 最多 EXHAUSTION_MAX 级。去掉力竭见篝火短休（systems/rest.rpy）
     def gain_exhaustion(n=1):
@@ -179,13 +207,13 @@ init python:
             score -= 5
         return score >= dc
 
-    def check_tag(skill, dc, sight=None, adv=False):
+    def check_tag(skill, dc, sight=None, adv=False, dis=False):
         name, color = SKILL_INFO[skill]
         name_part = "{color=" + color + "}" + name + "{/color}"
         # 预感关着（神还没在看你）：只显示技能名, 不显示成功率（规格 02-systems“预感的来源”）
         if not divine_sight:
             return "{image=gui/icons/dice.png}" + "[" + name_part + "]"
-        risk = risk_label(skill, dc, adv=adv, dis=dark_penalty(skill, sight))
+        risk = risk_label(skill, dc, adv=adv or buff_adv(skill), dis=dis or dark_penalty(skill, sight))
         risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
         return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
 
@@ -198,9 +226,14 @@ init python:
 # sight：这次要不要用眼睛, 黑暗时要用眼睛的检定劣势（见 systems/light.rpy）。选项标签 check_tag 要传同样的值。
 # auto_wait：自动滚动的演出里（比如唱歌）用：结果那一行停这么多秒就自己翻过去, 不用点。默认 None 是照常等玩家点
 # adv：这次有优势（比如游历给的小加成）。选项标签 check_tag 也要传同样的值
-label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=None, adv=False):
-    # 劣势：黑暗里看不清, 或者被恐惧之容吓住了（史东战）
-    $ check_dis = dark_penalty(skill, sight) or player_feared
+# dis：这次有劣势（比如喝了缬草茶犯困）。check_tag 也要传同样的值。优势劣势同时有就抵掉（5e）
+label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=None, adv=False, dis=False):
+    # 劣势：黑暗里看不清, 或者被恐惧之容吓住了（史东战）, 或者调用的地方给的
+    $ check_dis = dark_penalty(skill, sight) or player_feared or dis
+    # 润喉茶：这一次表演检定优势, 掷完就用掉（重掷也照样有）
+    if buff_adv(skill):
+        $ adv = True
+        $ tea_drunk = False
     $ check_roll = roll_check(skill, dc, adv=adv, dis=check_dis)
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
@@ -255,3 +288,10 @@ label check_result(skill, check, auto_wait=None):
         $ line += "{w=" + str(auto_wait) + "}{nw}"
     "[line]"
     return
+
+# 跟草药有关的主动检定（用自然认植物、用医药使用草药、用生存在野外找草药）：《草药通识》在背包里就 +1。参数和 do_check 一样
+label herb_check(skill, dc, can_reroll=True, partial=False):
+    $ herb_task = True
+    call do_check(skill, dc, can_reroll=can_reroll, partial=partial)
+    $ herb_task = False
+    return _return

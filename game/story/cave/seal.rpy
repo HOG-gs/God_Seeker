@@ -41,6 +41,7 @@ label seal_menu:
             "[PRAYER_3]"
             "你念完最后一个字，后颈一凉。门后面，或者更遥远的地方，有什么东西在看着你。"
             $ gain_clue("prayer_third")
+            call seal_song_missing
             jump seal_menu
 
         "你要怎么做呢？":
@@ -111,6 +112,7 @@ label seal_open_menu:
             "[PRAYER_3]"
             "你念完最后一个字，后颈一凉。门后面，或者更遥远的地方，有什么东西在看着你。"
             $ gain_clue("prayer_third")
+            call seal_song_missing
             jump seal_open_menu
 
         "穿过封印门，走进墓室":
@@ -124,3 +126,14 @@ label seal_open_menu:
         "顺着门外的通路走下去" if "cave_hall" not in revealed:
             $ enter_location("cave_hall")
             jump hall_enter
+
+
+# 老歌里少了的一段（作者已定加入, 2026-11-21）：只在第一章（从村子来）有。
+# 丰收之歌的古调只有创世的前两段（SONG_ANCIENT 到“护之，而不役之”就完了）, 门顶这一句（幽者不肯起誓）歌里一个字都没有。
+# 对上 08-world“那首老歌的写法”：整段缺的第三段就是新信息。文字是 Claude 的占位, 作者已润色 2026-11-21
+label seal_song_missing:
+    if from_village() and has_clue("harvest_song") and not has_clue("song_missing_verse"):
+        "你在心里把那首歌从头唱到尾。好像根本没有这一句。"
+        "不论你怎么回想，那个老头教的古调到“护之，而不役之”就结束了。"
+        $ gain_clue("song_missing_verse")
+    return

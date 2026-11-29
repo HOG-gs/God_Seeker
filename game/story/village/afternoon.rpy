@@ -1,0 +1,2013 @@
+# 第一章 节庆白天（下午）。文案以 Claude Docs「第一章下午：待润色汇总」为准（作者在那里改），骨架在「第一章：节庆白天（骨架）」。
+# 流程（作者定的顺序，2026-11-23）：到村口 → 地图第一次出现, 先回家 → 家里听见号子, 地图上出现民兵空地
+#       → 点去民兵空地：哈根先发现你, 让你教新兵 → 贝克林出场 → 和新兵切磋（第一场战斗）→ 叙旧 → 哈根托你取锣 → 吊坠被捡走
+#       → 下午的地点全画出来, 自由逛 → 回家“等到天黑” → 拿琴 → 贝克林敲门（festival.rpy 的 home_knock）
+# 写选项的思路（作者已定，2026-11-23）：伊斯平是刚回来的本地人, 他会好奇什么就问什么；线索在别人回答时顺嘴带出来。
+# 这一版写了：吊坠和货郎埃尔多、民兵空地、哈根的屋子、广场、晒网场、码头的钓鱼大赛、大树下的祭坛。
+# 骰子、鱼王（钓鱼）、修琴、螃蟹在 sidequests.rpy。
+# 台词和旁白除了标“作者已润色”“作者的句子”的, 都是 Claude 写的草稿, 待润色。
+#
+# 写的 visited 标记：
+#   spar.done                        切磋那一串演完了（之后才能等到天黑）
+#   spar.won / spar.lost / spar.fled 切磋的结果（夜聊里她会提）
+#   spar.pep / spar.pep.good         切磋前给新兵打气 / 打气成了（他不再闭眼乱抡）
+#   spar.taunt / spar.taunt.good     切磋前说了垃圾话 / 威吓成了；spar.trick 骗他回头抢先手；spar.refused 不打
+#   pendant.lost                     吊坠丢了；pendant.saw 当场看见被小个子捡走；pendant.back 拿回来了
+#   pendant.ask.militia / .kids / .auntie / .elders / .sailor / .becklin / .hagen   问过谁
+#   pendant.lead_reef                知道他去了礁石那边（只有两条路：钓鱼处看脚印、码头问孩子们；作者 2026-11-23）
+#   reef.looked                      在钓鱼处往礁石那边望过（好像有人）；reef.tracks 看过木板上的脚印
+#   pendant.halfling                 知道是半身人（心声或者哈根说的；【已知】那条用它）；pendant.halfling.voice 心声说过了
+#   pendant.smallguy                 听人说起过那个小个子（问吊坠以外的闲聊里也算：老人们、渔夫们）
+#   home.self                        回家看过身上的东西（吊坠第一次交代；丢的时候不再重复那句心声）
+#   home.window                      推开过窗户
+#   militia.becklin.*                空地上跟贝克林聊过的话头
+#   eldo.peeked                      先偷看了他的本子；eldo.story.good 故事讲得好
+#   eldo.trade / eldo.fake_name      在他本子上写了名字 / 写的不是“伊斯平”；eldo.fish 分了他一串烤鱼
+#   eldo.rule / eldo.scared / eldo.militia    按半身人的规矩讲了来历 / 吓唬 / 交给民兵（说是你的他就还, 不再有“直接要”）
+#   eldo.claimed                     礁石上说了吊坠是你的；eldo.dusk 下午没找到, 天黑他自己来广场找你
+#   eldo.c.*                         和他聊过的话头；eldo.askedback 他反过来问过你这几年去了哪
+#   rumor.dice / .crab / .fishking / .lute     听过的传闻（对应的事件还没写）；fishking.spot.eldo 他说过礁石底下的大影子
+#   dock.contest                     第一次到码头钓鱼处, 看到了钓鱼大赛的最后一刻（码头和钓鱼处 2026-11-23 拆成两个地点）
+#   hagen.walked                     跟他一起回的家（受托时说好等他 hagen.waitwalk, 或回空地叫他）；hagen.done 取完锣、拿到小圆盾；hagen.seen 第一次进屋的心声
+#   hagen.look.*                     屋里看过的东西；hagen.citygate 听过进城走东门（第二章城门的【已知】）
+#   hagen.gong                       锣取下来了（晚上敲锣时提一句）；hagen.climb.fail 爬阁楼摔了
+#   hagen.coin / hagen.caught / hagen.told_becklin   翻箱子拿了一枚钱 / 被抓 / 他告诉了贝克林（夜聊提）
+#   hagen.tip                        切磋输了, 他教你看后腿（野猪战多一次提示, 还没接）
+#   netyard.*                        晒网场：greet 打过招呼、mend 补过网、tale 讲过外面的事、fishking 问过鱼王
+#   altar.*                          大树下；pray.village / pray.road / pray.becklin 求的是什么
+#   day.home / day.dusk              回过家 / 选了等到天黑
+#   dock.drift / square.scrap / keep.cellar.planks / keep.beam   木材：码头浮木（求生）、广场边角料、地窖旧箱板、荆棘堡旧梁（运动）；都只一次
+
+# 切磋前的检定难度（候选, 作者 2026-11-23 认可先这样）：垃圾话吓新兵 10；给他打气（说服）10
+define SPAR_TAUNT_DC = 10
+define SPAR_PEP_DC = 10
+# 木材的检定难度（候选, 2026-11-25）：码头挑干透的浮木（求生）、荆棘堡撬旧梁（运动）
+define DRIFT_DC = 10
+define BEAM_DC = 12
+# 你冲新兵喊的那句（夜聊里贝克林会学给你听）
+default spar_taunt = ""
+
+# 哈根回家的进度：托你以后, 再走 HAGEN_STEPS 步他就到家了（作者已定做法：timer；步数候选）
+define HAGEN_STEPS = 2
+default hagen_ready_at = 0
+# 埃尔多“拿东西换”时你给他看过几样
+# 你写在埃尔多本子上的名字（第二章的回响, 还没接）
+default eldo_name = ""
+# 和埃尔多聊过几个话头（聊过两个, 他反过来问你一次）
+default eldo_topics = 0
+
+init python:
+    # 吊坠丢了：从随身物品里拿掉, 魔法触媒那一栏空出来。不弹“失去了”的提示（没察觉到的话, 走到下一个地方才发现）
+    def pendant_drop():
+        inventory.pop("pendant", None)
+        equipped["focus"] = None
+        visited.add("pendant.lost")
+
+    def pendant_back():
+        gain_item("pendant")
+        equipped["focus"] = "pendant"
+        visited.add("pendant.back")
+
+    # 吊坠还在外面（丢了、还没拿回来）
+    def pendant_missing():
+        return "pendant.lost" in visited and "pendant.back" not in visited
+
+    # 在找吊坠：丢了、还没拿回来, 而且已经发现丢了（拿到了线索）
+    def pendant_hunt():
+        return pendant_missing() and has_clue("lost_pendant")
+
+    # 找吊坠时听说过那个小个子（问哈根认不认得这种人、问水手见没见过, 要先听说过）
+    def heard_smallguy():
+        return pendant_hunt() and ("pendant.saw" in visited or "pendant.smallguy" in visited)
+
+    # 礁石上那个小个子还能找着聊天：拿回了吊坠, 而且没吓唬他、没把他交给民兵、不是天黑才见到的
+    def eldo_friendly():
+        return ("pendant.back" in visited and "eldo.claimed" in visited
+                and "eldo.scared" not in visited and "eldo.militia" not in visited)
+
+    def hagen_home():
+        return "hagen.walked" in visited or village_moves >= hagen_ready_at
+
+    # 别人说起那个小个子：记下“听说过”, 在找吊坠的话往笔记「丢了的吊坠」里追加一条
+    def smallguy_note(key):
+        visited.add("pendant.smallguy")
+        if pendant_hunt():
+            add_note("lost_pendant", key)
+
+# ---------- 第一次回家：听见号子, 地图上出现民兵空地 ----------
+# home_enter 第一次进家时调用。待润色：
+label day_home_first:
+    $ visited.add("day.home")
+    "你把行囊往床脚一扔，伸了个懒腰。"
+    # 2026-11-24（作者）：伊斯平是回乡, 不是来调查, 地图全开；但有顺序：问大婶问出来的先亮, 放下行囊以后其余的一起亮。
+    # 码头钓鱼处还是到了码头才亮；礁石上的埃尔多靠线索找。这两句【待润色】
+    # 加上草药小屋（第二十三节, 2026-11-25）
+    "离天黑还早。码头、广场、民兵空地、晒网场，林子边婆婆的草药小屋，还有海崖上的荆棘堡……整个下午，够你把村子走上一圈。"
+    $ revealed.update(["village_fire", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_keep", "village_herb"])
+    "{size=-6}{color=#9a8f7e}（下午可以在村子里随便走走。想等到天黑，就回家在床边坐一会儿。）{/color}{/size}"
+    # 先只走“进村 → 祭坛 → 归家”（作者 2026-11-23）：民兵空地和别的地点暂时不开, 重新排好再接上
+    # "窗外远远地传来一阵整齐的吆喝声，是民兵空地那边。"
+    # $ revealed.add("village_militia")
+    return
+
+# 家里能做的事（festival.rpy 的 home_menu 调用）。待润色：
+# 看看身上的东西：第一次打开背包（作者 2026-11-23：吊坠丢之前就让玩家知道它, 把玩家当第一次玩的人）
+label home_self:
+    $ visited.add("home.self")
+    $ bag_unlocked = True
+    "你解下剑和钱袋，往桌上一放。身上这件皮甲打满了补丁，也该换了。"
+    "最后是脖子上那枚白金吊坠。你没摘，只是从领口拎出来看了一眼。"
+    "小时候那个弹琴的老头走的那天，把它塞进了你手里。这些年走南闯北，你一次都没摘下来过。"
+    "{size=-6}{color=#9a8f7e}（点状态栏上的“随身物品”，可以随时看看身上带着的东西。）{/color}{/size}"
+    return
+
+label home_window:
+    $ visited.add("home.window")
+    "窗户“吱呀”一声推开了。外面就是海，浪一下一下拍在礁石上。在外头这几年，你最想的就是这个声音。"
+    if "dock.contest" not in visited:
+        # 待润色（作者 2026-11-23：原来那句看不出在干什么）
+        "码头上挤满了人。渔夫们在码头边坐成一排，竿子齐刷刷伸向海面，有人扯着嗓子在喊谁钓了几条。"
+        "是节庆下午的钓鱼大赛。看样子还没比完。"
+    return
+
+# 窗框（贝克林小时候拿石子砸出来的凹痕）删了：这时候玩家还没见过贝克林（作者 2026-11-23）
+
+# 没当场看见吊坠被捡走：走到下一个地方才发现（作者已定）。下午各个地点一进来先调用它
+label day_arrive:
+    if "pendant.lost" in visited and not has_clue("lost_pendant"):
+        "你习惯性地往胸口一摸——空的。"
+        # 回家时没看过身上的东西：玩家还不知道有吊坠, 这里交代（作者 2026-11-23）
+        if "home.self" not in visited:
+            "衣服底下本该挂着一枚白金吊坠。那是小时候那个弹琴的老头送你的，这些年，你一次都没摘下来过。"
+        "你把领口翻了个遍，又把身上的口袋都摸了一遍。没有。吊坠不见了！"
+        "最后一次摸到它，是在民兵空地。"
+        $ gain_clue("lost_pendant")
+    return
+
+# ---------- 民兵空地：第一次来 ----------
+# 贝克林的样子和叙旧（作者已润色）：下午在民兵空地第一次见, 或者下午没去空地、晚上她来敲门时第一次见（festival.rpy 的 home_knock）, 两处共用
+label becklin_looks:
+    "你走的时候，她还扎着两根乱糟糟的辫子；现在头发剪得短短的，晒得黝黑，眉骨上多了一道浅浅的疤。"
+    "原来是贝克林，你从小玩到大的朋友。小时候你们一起爬礁石、偷划渔船，挨骂也是一起挨的。"
+    "你走的那年，她刚进了村里的民兵队。现在腰间挂着短棍，比之前健壮精神了许多，看样子已经是队里的老人了。说是民兵，村里其实也没什么好防的，多半是巡夜、帮人修渔网罢。"
+    return
+
+label becklin_catchup:
+    "“你这几年都死哪儿去了？连封信都没有。”"
+    "“写了啊，托商队捎的。”"
+    "“那肯定是商队嫌你字丑，扔海里了。”她上下打量你一眼，“说吧，这回待几天？”"
+    "“过完节就走，明天下午。”"
+    "“……就一天？”她翻了个白眼，“行吧，那今晚咱们好好喝一顿。”"
+    return
+
+label militia_first:
+    nvl clear
+    "还没走近，就听见一阵整齐的吆喝声。"
+    "“一！二！嘿！”"
+    "空地上一排人对着木桩挥棍，喊到“嘿”就一齐落下。"
+    "小时候，你和贝克林天天趴在那堵矮墙上看民兵练。看完就捡两根树枝，躲到礁石后面学着比画，谁先被戳到肚子谁输。"
+    "有个年轻人总慢半拍，那一下一下打上去软绵绵的，惹得旁边的人直笑。看样子是个新兵。"
+    "“慢了！跟上！”领头的人吼了一嗓子。"
+
+    # 先是哈根发现你（作者定的顺序，2026-11-23）；对手是新兵（作者已定，2026-11-23）
+    nvl clear
+    "“哟——这不是小伊斯平吗？”"
+    "场边树荫下，一个拄拐的老头冲你咧嘴笑。"
+    # 心声（作者已润色）：伊斯平眼里的哈根
+    "老哈根。他以前跑商队，给人押货，后来膝盖中了一箭，就回村带民兵了。你现在那几下三脚猫，也是他一棍子一棍子敲出来的，你现在看到他，屁股还有点隐隐作痛。"
+    "这么多年，他还是喜欢坐在那棵树底下骂人。"
+    "“回来了也不打声招呼。”他用拐杖点了点空地，“怎么样，要不要来练练？让我看看你这出去几年是不是懈怠了？”"
+    "“正好，”他拿拐杖朝那个慢半拍的年轻人一指，“那小子交给你。你教他两下，我看看你。”"
+    "那个年轻人一哆嗦，棍子差点掉在地上。"
+
+    # 贝克林的入场介绍（作者已润色）
+    "领头的人听见了，回过头，愣了一下，把棍子往地上一杵。"
+    # 外貌（候选, 待作者定）
+    "你也愣了一下。"
+    call becklin_looks
+    "“哈根，你让他教？他那两下子我还不知道？”她嘴上这么说，人已经从兵器架上抽了一根短棍扔给你，“行，教吧。教坏了算你的。”"
+    "她拍了拍新兵的肩膀：“别怕，他打不疼人。”新兵的脸更白了。"
+    "这小子攥棍子的手，抖得跟筛糠似的。你第一次站上这块空地的时候，大概也是这副样子。"
+    "哈根在树底下乐了：“好好好，打，打！让我好好看看。”"
+
+# ---------- 切磋：第一场战斗（和新兵） ----------
+# 五种做法（作者已定，2026-11-23，选项全留）：正面打（四选一心态）/ 打气 / 垃圾话 / 骗他回头 / 不打
+label militia_spar:
+    $ spar_free = False
+    $ spar_mocked = False
+    $ spar_first = False
+    $ recruit_steady = False
+    # 带骰子的选项, 可能是玩家第一次见到：先说一句检定是什么（只说一次）
+    call check_hint
+    $ tag_pep = check_tag("persuasion", SPAR_PEP_DC)
+    $ tag_taunt = check_tag("intimidation", SPAR_TAUNT_DC)
+    menu:
+        "接过短棍，正面打":
+            "你掂了掂短棍，冲他勾了勾手。"
+            # 心态四选一（学 RD）：只塑造人物, 不影响数值, 选完就开打
+            menu:
+                "活动活动手腕。好久没拿过棍子了，手有点生。":
+                    pass
+                "想起自己第一次站上这块空地，被哈根一棍子敲在屁股上。":
+                    pass
+                "心里有点发虚。要是输给一个新兵，贝克林能笑你一年。":
+                    pass
+                "咧嘴一笑。好久没当过师父了。":
+                    pass
+
+        # 打气（说服）：成了他不再闭眼乱抡（recruit_steady）；没成棍子掉了, 照样开打
+        "先给他打打气 [tag_pep]":
+            $ visited.add("spar.pep")
+            "“别闭眼。看着我的棍子，别看我的脸。”"
+            call do_check("persuasion", SPAR_PEP_DC, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("spar.pep.good")
+                $ recruit_steady = True
+                "他咬着牙点了点头，手不抖了。"
+            else:
+                "他点头点得太用力，棍子“咣当”一声掉在了地上。民兵们哄笑起来。"
+                "他手忙脚乱地捡起棍子。"
+
+        # 垃圾话（作者已定）：玩家自己打字, 打完过一个威吓。对新兵的难度候选 10。
+        # 成了他腿软（第一下攻击 -1d4, 同恶毒语调）；没成他被激起来, 先出手
+        "先说两句垃圾话 [tag_taunt]":
+            $ visited.add("spar.taunt")
+            if "hint.typing" not in visited:
+                $ visited.add("hint.typing")
+                "{size=-6}{color=#9a8f7e}（用键盘打字，写好了点“说”。）{/color}{/size}"
+            call screen spell_input("你冲他喊了一句：", ok_text="说")
+            $ spar_taunt = normalize(_return) if isinstance(_return, str) else ""
+            if spar_taunt:
+                # 玩家打的字里可能有 [ 或 {, 要转义（照 inner_q_who）
+                $ spar_taunt_safe = spar_taunt.replace("[", "[[").replace("{", "{{")
+                "“[spar_taunt_safe]”"
+            else:
+                "你张了张嘴，一时没想好说什么。"
+            call do_check("intimidation", SPAR_TAUNT_DC, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("spar.taunt.good")
+                $ spar_mocked = True
+                "他腿一软，往后退了半步。贝克林在旁边“啧”了一声：“欺负新兵，出息。”"
+            else:
+                $ spar_first = True
+                "他脸涨得通红，大叫一声冲了过来。"
+
+        # 骗他回头：民兵起哄, 突然偷袭, 拿到先手（作者已定留着）。夜聊里贝克林翻旧账
+        "冲围观的民兵使个眼色，趁他分神先动手":
+            $ visited.add("spar.trick")
+            $ spar_free = True
+            "你冲旁边的民兵和围观的村民挤了挤眼。他们心领神会，一齐起哄：“小子！你后面！”"
+            "他真回头了。你的棍子已经到了。"
+
+        # 不打：贝克林替你教；战斗教学留给母野猪（第一次战斗的提示会自动在野猪战弹）
+        "“不打不打，我刚回来，这全身上下还疼得不行。”":
+            $ visited.add("spar.refused")
+            "你把短棍扔了回去。"
+            # 后半句作者删了, 等作者补（2026-11-23）
+            "“出息。”贝克林接住棍子，自己站到了新兵对面，“看见没有。”"
+            "民兵们哄笑起来。哈根在树底下摇了摇头。"
+            jump militia_reunion
+
+    # 切磋时你还没有盾（小圆盾在哈根家给, 作者已定）。打完生命恢复原样：切磋不算伤
+    $ spar_hp = hp
+    $ play_music(MUSIC_BATTLE, fade=1.0)
+    call battle("recruit_spar", free_round=spar_free, enemy_first=spar_first, mocked=spar_mocked)
+    $ spar_result = _return
+    $ hp = spar_hp
+    $ recruit_steady = False
+    $ play_music(MUSIC_FESTIVAL, fade=2.0)
+
+    if spar_result == "win":
+        $ visited.add("spar.won")
+        if "spar.trick" in visited:
+            "“欺负新兵还耍赖？”贝克林抱着胳膊。"
+            "“此乃战斗的核心，你还是太嫩了，小子。”你拍了拍新兵的肩膀。新兵一脸茫然地点了点头。"
+        else:
+            "围着看的民兵吹起了口哨。贝克林撇撇嘴：“赢个新兵，看把你得意的。”"
+    elif spar_result == "flee":
+        $ visited.add("spar.fled")
+        "你把短棍一扔，举起双手：“不打了不打了，我认输。”"
+        "新兵愣在原地，棍子还举着。“出息。”贝克林笑得直不起腰。"
+    else:
+        $ visited.add("spar.lost")
+        "贝克林伸手把你拉起来：“没事罢，伊斯平。你这点水平，在外面这几年，不能是靠唱歌把人唱跑的吧？”"
+        "新兵握着棍子，半天没回过神：“我……赢了？”"
+    if spar_result != "flee":
+        "新兵抱着棍子冲你鞠了一躬：“谢、谢谢伊斯平哥。”"
+
+# 叙旧（作者已润色；作者 2026-11-23：放在打完再说）。打没打都有
+label militia_reunion:
+    call becklin_catchup
+
+# ---------- 哈根 ----------
+# 退休的商队护卫, 带民兵；伊斯平小时候的剑也是他教的（作者已定）。膝盖中过一箭（作者已定, 致敬《上古卷轴》, 台词作者定）
+label militia_hagen:
+    nvl clear
+    "哈根拄着拐走过来，拍了拍你的肩膀。"
+    if "spar.refused" in visited:
+        "“棍子都不接，在外面让人打怕了？”"
+    else:
+        "“看样子剑还拿得稳嘛，小伊斯平。就是脚底下还跟以前一样飘。”"
+    if "spar.lost" in visited:
+        "“输给新兵？待会儿来了，我跟你说说。”"
+    "“然后你正好回来了，下午得空来我那儿搭把手，今晚要用的锣还在阁楼上。我这膝盖，爬不上去喽。”"
+    menu:
+        "“行，待会儿过去。”":
+            "“不急，我这边练完了才回去。”"
+
+        # 2026-11-23（外部意见，作者认可）：受托当下就能跟他一起走, 不用先跑一趟锁着的门。台词作者润色过（2026-11-24）
+        "“我在这里等会，一块儿走。”":
+            $ visited.add("hagen.waitwalk")
+            "“那敢情好。再练一轮就收。”"
+
+        "“您那膝盖不是早好了吗？”":
+            "他拍了拍膝盖：“好？这辈子都好不了咯。”"
+
+        "“怎么不叫贝克林？”":
+            "“她？上去能把我房梁拆了。”"
+            "“我听见了！”贝克林在那边喊。"
+
+    $ gain_clue("hagen_gong")
+    # timer：再走 HAGEN_STEPS 步他才到家（village_moves 由 enter_location 记）
+    $ hagen_ready_at = village_moves + HAGEN_STEPS
+
+# ---------- 吊坠被捡走 ----------
+# 人挤人掉的（作者已定）。自动察觉：成功当场看见是谁捡走、往哪去；失败走到下一个地方才发现（作者已定）
+label militia_pendant:
+    nvl clear
+    "民兵们一窝蜂围上来，有的拍你的肩膀，有的问你外面好不好玩，你被挤得东倒西歪。"
+    $ pendant_drop()
+    call do_check("perception", 12, can_reroll=False)
+    if _return["result"] == "success":
+        $ visited.add("pendant.saw")
+        "脖子上忽然一松。你低头一看：那枚白金吊坠连着断了的绳子，掉进了人堆的脚底下。"
+        if "home.self" not in visited:
+            "那是小时候那个弹琴的老头送你的。这些年走南闯北，你一次都没摘下来过。"
+        "你弯腰去捡，地上已经没了。只瞥见一个小个子从人腿中间钻了出去，往码头那边去了。"
+        $ gain_clue("lost_pendant")
+        $ add_note("lost_pendant", "saw")
+        "等你挤出人堆，早就没影了。"
+    "贝克林把民兵们轰回去接着练：“行了行了，晚上再闹。伊斯平，晚上广场见！”"
+
+    $ visited.add("spar.done")
+    # 2026-11-24：不再一口气全开（“地图全部画出来”已作废, 改成问出来才亮）。哈根托你取锣, 亮出他家
+    # $ revealed.update(n for n in VILLAGE_DAY if n != "village_fishing")
+    $ revealed.add("village_hagen")
+    # 这句提示挪到了回家放下行囊时（day_home_first, 2026-11-24）：
+    # "{size=-6}{color=#9a8f7e}（今天晚上在村里会举办一年一度的丰收节，下午可以在村子里随便走走。或者直接在家等到天黑。）{/color}{/size}"
+    # 说好了等他收操一块儿走：最后一轮练完就跟他回家（作者 2026-11-24 看过）
+    if "hagen.waitwalk" in visited:
+        $ visited.add("hagen.walked")
+        "哈根冲新兵们吼了一嗓子：“最后一轮！练完收工！”"
+        "一轮练完，他拄着拐站了起来：“走吧，小伊斯平。”"
+        call move_to("village_hagen")
+        jump hagen_inside
+    jump militia_menu
+
+# 回家选“等到天黑”：下午到此为止（作者已定）
+label day_dusk:
+    menu:
+        "天一黑就是节庆了。下午没办完的事，只能先放着。"
+
+        "等到天黑":
+            pass
+
+        "再出去转转":
+            jump home_menu
+
+    $ visited.add("day.dusk")
+    # 从这里到唱完是连着的演出, 地图锁住（home_knock 也会锁）
+    $ map_locked = True
+    # 选项改成“在床边坐一会儿”（2026-11-23）, 这句跟着改。待润色：
+    "你在床边坐下，本来只想歇一会儿，往后一靠就躺倒了。窗外的吆喝声慢慢少了，天色一点点暗了下来。"
+    jump home_menu
+
+# ---------- 民兵空地（再来） ----------
+label militia_enter:
+    # 第一次来：哈根、贝克林、切磋、吊坠（上面那一串）
+    if "spar.done" not in visited:
+        jump militia_first
+    call day_arrive
+    "空地上民兵还在练，号子一声比一声响。贝克林冲你挥了挥棍子。"
+    if "hagen.done" not in visited and not hagen_home():
+        "哈根还坐在树荫下，时不时冲新兵吼一嗓子。"
+
+label militia_menu:
+    menu:
+        "你要做什么？"
+
+        "问问民兵，刚才有没有看见谁捡了东西" if pendant_hunt() and "pendant.ask.militia" not in visited:
+            $ visited.add("pendant.ask.militia")
+            "“没注意啊，刚才挤成那样。”一个民兵挠挠头，“不过好像有个小孩钻来钻去的？”"
+            "“小孩哪里允许来这里，小孩都在码头自己玩呢。”另一个说。"
+            $ smallguy_note("militia")
+            jump militia_menu
+
+        "跟贝克林说两句":
+            "贝克林让新兵们自己练着，拄着棍子走过来：“怎么，还想挨一顿？”"
+            jump militia_becklin
+
+        # timer 没满时, 回空地找他：他收工跟你一起走（作者已定做法）
+        "“哈根，现在去你那儿？”" if "hagen.done" not in visited and not hagen_home():
+            $ visited.add("hagen.walked")
+            "他冲新兵们吼了一嗓子：“行行行，今天就到这！”拄着拐站了起来。"
+            "“走吧，小伊斯平。”"
+            call move_to("village_hagen")
+            jump hagen_inside
+
+        "看一会儿他们练":
+            "“一！二！嘿！”那个年轻人看起来还是没掌握要领。"
+            jump militia_menu
+
+# 空地上跟贝克林聊两句（她在带新兵, 聊几句就回去；深的话留到夜聊）
+label militia_becklin:
+    menu:
+        "“你看见我的吊坠没有？”" if pendant_hunt() and "pendant.ask.becklin" not in visited:
+            $ visited.add("pendant.ask.becklin")
+            "“吊坠？……哦，那个啊。”她挠挠头，“没注意，刚才乱成那样。你问问别人吧。”"
+            jump militia_becklin
+
+        "“晚上广场都有什么？”" if "militia.becklin.night" not in visited:
+            $ visited.add("militia.becklin.night")
+            $ visited.add("rumor.dice")
+            "“老样子。投斧、骰子、烤鱼，还有你唱歌。”她想了想，“对了，骰子桌离缺牙那家伙远点。他最近手气好得邪门。”"
+            jump militia_becklin
+
+        "“那个慢半拍的新兵，是谁？”" if "militia.becklin.recruit" not in visited:
+            $ visited.add("militia.becklin.recruit")
+            "“新来的，去年才进队。”她叹了口气，“胆子比虾米还小，一喊开打就闭眼。哈根让我带他。”"
+            jump militia_becklin
+
+        "“民兵队现在归你管了？”" if "militia.becklin.boss" not in visited:
+            $ visited.add("militia.becklin.boss")
+            "“哈根管，我干活。”她冲树底下努了努嘴，“他坐着，我吼。”"
+            jump militia_becklin
+
+        "“缺牙那家伙的骰子有问题。”" if dice_evidence() >= 1 and dice_rigged():
+            call dice_tell_becklin
+            jump militia_becklin
+
+        # 荆棘堡塔顶的风灯和毯子是她的：今晚轮她守塔（作者 2026-11-24）。先去过荆棘堡、进去看过才有。作者润色过
+        "“荆棘堡塔上那盏风灯，是谁放的？”" if "keep.inside" in visited and "keep.ask.lamp" not in visited:
+            $ visited.add("keep.ask.lamp")
+            "“哦，那个是我的。”她一点也不奇怪，“今晚轮到我守塔。全村人都在广场上闹，海上总得有人看着。”"
+            "“你又跑那儿去了？跟小时候一个样。”她哈哈一笑，“正好，晚上喝酒就去那儿。”"
+            jump militia_becklin
+
+        "“不耽误你了，晚上见。”":
+            "“晚上广场见！”她转身冲新兵们吼，“看什么看，接着练！”"
+            jump militia_menu
+
+# ---------- 哈根的屋子 ----------
+label hagen_enter:
+    call day_arrive
+    if "hagen.done" in visited:
+        "哈根坐在门口晒太阳，冲你点了点头。"
+        jump hagen_idle
+    # 2026-11-24：地图全开以后, 他托你取锣之前也能走到这里
+    if not has_clue("hagen_gong"):
+        "门上挂着锁。这个点，他多半还在民兵空地上骂人。"
+        jump hagen_idle
+    if not hagen_home():
+        "门上挂着锁。哈根还在空地那边。他向来是最后一个走的。"
+        jump hagen_idle
+    "哈根刚到家，冲你招招手：“来得正好。”"
+
+label hagen_inside:
+    # 作者加的一句（跟着哈根一起来时）
+    if "hagen.walked" in visited:
+        "“到了，到了，看看这小伊斯平，跟你走的时候没啥变化罢。”"
+    "他摸了半天钥匙，才把门打开。"
+    "屋子不大，东西多得下不去脚：箱子叠着箱子，墙上挂着什么的都有。阁楼口黑洞洞的，锣的一角泛着金属光泽，一闪一闪的。"
+    if "hagen.seen" not in visited:
+        $ visited.add("hagen.seen")
+        "屋里还是那股皮革和旧铁的味道。小时候你和贝克林老往这儿跑，缠着他讲商队路上的事。他讲一个，贝克林能问十个，问到最后，眼睛亮得跟什么似的。"
+
+label hagen_menu:
+    # 翻箱子是带骰子的选项：第一次见到检定时说明（只说一次）
+    call check_hint
+    $ tag_rummage = check_tag("stealth", 12)
+    menu:
+        "你要做什么？"
+
+        # 按类分组（作者 2026-11-23）：屋里的东西在 hagen_look
+        "看看屋里的东西":
+            jump hagen_look
+
+        "“您这膝盖，到底是怎么回事？”" if "hagen.look.knee" not in visited:
+            $ visited.add("hagen.look.knee")
+            # 致敬《上古卷轴》的那句, 作者写（作者已定台词由作者写）。占位：
+            "他拍了拍膝盖：“【占位：膝盖中了一箭那句，作者写】”"
+            jump hagen_menu
+
+        "“您跑商队的时候，见过个子跟孩子一样高的大人吗？”" if heard_smallguy() and "pendant.ask.hagen" not in visited:
+            $ visited.add("pendant.ask.hagen")
+            $ visited.add("pendant.halfling")
+            # 作者 2026-11-23：捡到就算自己的, 所以不是“满世界打听失主”, 是先问一圈、没人要就归自己。待润色：
+            "“半身人？见得多了。”他乐了，“手快，心不坏。捡了东西，先满村子问一圈有没有人要，没人要，那就归他了。”"
+            "他瞟了你一眼：“怎么，你丢东西了？”"
+            $ add_note("lost_pendant", "hagen")
+            jump hagen_menu
+
+        # 翻箱子（作者 2026-11-23）：隐匿检定, 成了拿走一枚钱；没成被抓, 一半一半看他告不告诉贝克林
+        "趁他不注意，翻翻那几个箱子 [tag_rummage]" if "hagen.caught" not in visited and "hagen.coin" not in visited:
+            call do_check("stealth", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("hagen.coin")
+                "他正背对着你，冲阁楼口嘀嘀咕咕。你轻轻掀开一个箱盖，最上面躺着一枚钱币。你顺手揣进了兜里。"
+                $ gain_item("coins")
+            else:
+                $ visited.add("hagen.caught")
+                "你刚掀开一个箱盖——“翻什么呢？”"
+                if renpy.random.random() < 0.5:
+                    "哈根哈哈一笑：“跟小时候一个德性。”"
+                else:
+                    $ visited.add("hagen.told_becklin")
+                    "哈根哼了一声：“晚上看我不在篝火前昭告全村，看大家怎么笑你。”"
+            jump hagen_menu
+
+        "去把锣拿下来":
+            jump hagen_gong
+
+# 哈根屋里的东西
+label hagen_look:
+    menu:
+        "看看墙上那张旧地图" if "hagen.look.map" not in visited:
+            $ visited.add("hagen.look.map")
+            $ visited.add("hagen.citygate")
+            "一张发黄的商路图，大大小小的路像树根一样爬满了纸。而正中间画了个圈。"
+            "“这是中心城。全大陆最大的城。”哈根凑过来，“你要是哪天去，走东门。西门那帮守卫，畜生一群，见了外乡人就伸手。”"
+            jump hagen_look
+
+        "看看门框上那一排刻痕" if "hagen.look.marks" not in visited:
+            $ visited.add("hagen.look.marks")
+            "门框上密密麻麻一排刻痕，越往上越歪。"
+            "“贝克林那丫头刻的。过去她每赢我一回，就刻一道。”"
+            "“……这么多？”"
+            "“后面那些是我让着她的。”他压低了声音，“别跟她说。”"
+            jump hagen_look
+
+        "看看那把磨得发亮的旧剑" if "hagen.look.sword" not in visited:
+            $ visited.add("hagen.look.sword")
+            "“那年在路上，七八个人从林子里冒出来。”他摸了摸剑柄，“最后，虽然货丢了，但至少大家都活着。护卫就是干这个的。”"
+            "“更别说我当时一人。。”"
+            "“哈根，你至少讲过10遍这个故事了。”"
+            jump hagen_look
+
+        "看看阁楼口那面锣" if "hagen.look.gong" not in visited:
+            $ visited.add("hagen.look.gong")
+            "“这锣以前挂在荆棘堡上，当时海上只要有船来就敲。”他眯着眼往上看，“不过后来没人上去了，村长也担心锣没人管生锈了，就搬我这儿了。”"
+            jump hagen_look
+
+        "不看了":
+            jump hagen_menu
+
+label hagen_gong:
+    call check_hint
+    $ tag_climb = check_tag("athletics", 12)
+    menu:
+        "怎么把锣弄下来？"
+
+        "直接爬上阁楼 [tag_climb]":
+            call do_check("athletics", 12, can_reroll=False)
+            if _return["result"] == "success":
+                "你踩着箱子两下就上去了，把锣递了下来。"
+            else:
+                $ visited.add("hagen.climb.fail")
+                "脚下一滑，半个阁楼的东西跟着你一起下来了。"
+                "哈根笑得直拍膝盖：“脚底下飘，我刚刚说什么来着！”"
+                "锣倒是没摔坏。乱七八糟的东西里，还滚出来一只旧铁皮水壶，壶身上刻着一排小记号。"
+                "“商队的记号。一个记号，一个落脚的地方。”他把水壶捡起来，在手里转了转，“这倒是好些年没见着它了。”"
+
+        "先帮他把底下的箱子挪开":
+            "你把箱子一个个搬到门外。哈根坐在门口，搬一个，讲一个：这个是在哪条路上换的，那个是哪年押货时人家送的。"
+            "箱子挪完，阁楼口低了一截，伸手就够得着锣了。"
+
+        "去空地把贝克林叫来":
+            "你跑回空地，把贝克林拽了过来。“叫我？我是你们家长工吗？”"
+            "“哈根，你刚刚说我什么来着？”"
+            "“没有的事，我说的是请，贝克林女士。”"
+            "她嘴上骂着，一只手就把锣拎了下来。"
+
+    $ visited.add("hagen.gong")
+
+    # 小圆盾（作者已定，2026-11-22：在哈根家给, 装备教学也在这里）。他的两句是作者的句子
+    nvl clear
+    "哈根从床底下抽出一面小圆盾，拍了拍上面的灰。"
+    "“哦，伊斯平，你明天又出发了是吧，把这个盾收着，我以前用的，耐用！”"
+    "“很多时候就靠这个救命了。”"
+    menu:
+        "收下":
+            pass
+        "“不过那您用什么？”":
+            "“我？我都不出门了，要它挡雨啊？”"
+    call hagen_shield
+
+    if "spar.lost" in visited:
+        $ visited.add("hagen.tip")
+        "“刚才那几下，你光盯着他的棍子了。”他用拐杖点了点地，“还记得我教你的第一句吗？看人别看手，看脚。”"
+        "“畜生也一样，冲过来之前，都要先蹬一下后腿。”"
+
+    "“锣先放我这儿，天黑前民兵会来扛。”他把你往门外推，“去吧，你好不容易回来一次，去看看其他人。然后晚上好好唱。”"
+    $ visited.add("hagen.done")
+
+label hagen_idle:
+    menu:
+        "你要做什么？"
+
+        "坐一会儿":
+            "门口晒得暖洋洋的。远处空地上，民兵整齐地练习声，还在一声一声地持续。"
+            jump hagen_idle
+
+        "“再给我讲讲商队的事吧。”" if "hagen.done" in visited and "hagen.story" not in visited:
+            $ visited.add("hagen.story")
+            "“那年在河口港，商队里混进来一个半身人，一路上帮我们找丢的东西。”他嘿嘿一笑，“后来才知道，都是他自己先‘捡’走的。”"
+            jump hagen_idle
+
+# 拿到小圆盾、装到副手上（装备教学）。哈根家和第二天早上村口（没去他家的兜底）都调用它
+# 现在还没有装备界面：先用一个选项装上, 提示说清楚装在哪、有什么用。以后有了装备栏再改成“打开随身物品”
+label hagen_shield:
+    $ gain_item("small_shield")
+    menu:
+        "把盾绑在左臂上":
+            $ equip("small_shield")
+            "你把皮带勒紧，抬了抬胳膊。挺趁手。"
+    "{size=-6}{color=#9a8f7e}（小圆盾装在副手上。战斗里，你会更不容易被打中。）{/color}{/size}"
+    return
+
+# ---------- 广场（下午：正在搭台） ----------
+label square_day:
+    call day_arrive
+    "广场上正在搭台。几个人扛着木板来来去去，柴堆才垒到一半。"
+    # 木材（作者 2026-11-25）。【待润色】
+    if "square.scrap" not in visited:
+        "台子底下散了一地锯下来的边角料。"
+    "台子边上，渔夫家的大儿子抱着一把琴在拧弦，拧了半天也不对。"
+    if "fest.fish" not in visited:
+        $ visited.add("fest.fish")
+        "以前每年篝火烧得最旺的时候，都是你站在那堆柴火前面领唱。你走了以后，听说是渔夫家的大儿子顶着。"
+        # 原来晚上那段（作者已润色）挪到下午, 2026-11-24 又挪到离开大树下的 tree_auntie。这里换成短的【待润色】：
+        # "“哎哟，这不是伊斯平吗！”烤鱼摊的大婶正在支摊子，一串烤鱼塞进你手里，“出去这么些年，还以为你在外头饿死了。瘦了瘦了，吃！”"
+        # $ gain_item("grilled_fish")
+        "烤鱼摊的大婶已经把摊子支起来了，看见你，冲你扬了扬铲子：“来啦？”"
+    # 骰子疑云：问过手气以后, 缺牙水手到广场占桌子来了（sidequests.rpy 的 dice_sailor）。待润色：
+    if "sailor.left" in visited:
+        "缺牙水手占了一张桌子，翘着腿啃烤鱼。大婶的白眼都快翻到天上去了。"
+
+label square_day_menu:
+    menu:
+        "你要做什么？"
+
+        # 按人分组（作者 2026-11-23：能按大类整合的整合）。大婶的话头都在 square_auntie
+        "跟烤鱼摊的大婶聊聊":
+            jump square_auntie
+
+        "跟缺牙水手搭话" if "sailor.left" in visited:
+            "“又是你？”他冲你晃了晃手里的鱼。"
+            call dock_sailor
+            jump square_day_menu
+
+        "看他们搭台":
+            "“往左！往左！你那是右！”"
+            jump square_day_menu
+
+        # 搭台剩下的短料：不用检定（作者 2026-11-25）。【待润色】
+        "看看台子底下那堆边角料" if "square.scrap" not in visited:
+            $ visited.add("square.scrap")
+            "长的短的都有，都是今天刚锯下来的，干得很。你蹲下来挑了几根顺手的。"
+            "“要就拿走！”扛木板的人头也不回，“省得晚上绊着人。”"
+            $ gain_item("wood")
+            jump square_day_menu
+
+        # 修琴（骨架五, sidequests.rpy）
+        "走到台子边，看看渔夫家的大儿子" if "lute.taught" not in visited:
+            call lute_son
+            jump square_day_menu
+
+# 烤鱼摊的大婶
+label square_auntie:
+    menu:
+        "“大婶，您这几年还好吧？”" if "square.auntie.how" not in visited:
+            $ visited.add("square.auntie.how")
+            "“好什么好。”她嘴上抱怨，手上没停，“鱼越来越难打，柴越来越贵，你们这帮小崽子一个个都往外跑。”"
+            "她拿铲子点了点你：“也就你还知道回来过节。”"
+            jump square_auntie
+
+        "“大叔呢？今天怎么没帮您看摊？”" if "square.auntie.husband" not in visited:
+            $ visited.add("square.auntie.husband")
+            $ visited.add("rumor.dice")
+            "“别提那个死鬼。”她把鱼翻了个面，“去年把修船的钱全输给缺牙那家伙了，今年还要去，你说气不气人。”"
+            jump square_auntie
+
+        "“今年谁领唱？”" if "square.auntie.singer" not in visited:
+            $ visited.add("square.auntie.singer")
+            $ visited.add("rumor.lute")
+            "“还能有谁，渔夫家大儿子呗。”她朝台子那边努了努嘴，“从中午拧到现在了，那琴叫得跟猫似的。”"
+            "“不过你回来了，今晚还不得是你！”"
+            jump square_auntie
+
+        "“大婶，鱼王爱吃什么饵？”" if "rumor.fishking" in visited and "fish.bait.known" not in visited:
+            $ visited.add("fish.bait.known")
+            "“鱼王？那东西嘴刁，就爱吃活虾。”她撇撇嘴，“我家那死鬼年年用碎鱼，年年空手回来。”"
+            jump square_auntie
+
+        "问问大婶，有没有见过一个白金吊坠" if pendant_hunt() and "pendant.ask.auntie" not in visited:
+            $ visited.add("pendant.ask.auntie")
+            "“白金的？”大婶一拍大腿，“有个小个子刚才来问过我，谁戴着白金的链子！”"
+            "“个子跟十岁的孩子差不多，脸却是大人的脸。光着脚，背着个比他还大的包。之前倒是没见过这家伙，估摸着是来参加节庆的。”"
+            $ smallguy_note("auntie")
+            call pendant_halfling
+            jump square_auntie
+
+        "看她烤鱼":
+            "她一手翻鱼，一手赶苍蝇，嘴里还在骂她家那口子。"
+            jump square_auntie
+
+        "说点别的吧。":
+            jump square_day_menu
+
+
+# 心声认出半身人（玩家不知道、伊斯平知道的事, 用心声补上；作者已定）。只说一次
+label pendant_halfling:
+    if "pendant.halfling.voice" in visited:
+        return
+    $ visited.add("pendant.halfling.voice")
+    $ visited.add("pendant.halfling")
+    "小孩的个子，大人的脸，光着脚……你在路上见过这样的人。是半身人。"
+    # 后半句作者 2026-11-23 改
+    "他们走到哪儿捡到哪儿，捡到的东西就算自己的。但是如果真是有失主找上门，只要能让他们相信是你掉的，他们也不会强占着东西不放。"
+    if pendant_hunt():
+        $ add_note("lost_pendant", "halfling")
+    return
+
+# ---------- 晒网场 ----------
+label netyard_enter:
+    call day_arrive
+    "晒网场上挂满了渔网，几个老人坐在网底下，一边补网一边晒太阳。"
+    if "netyard.greet" not in visited:
+        $ visited.add("netyard.greet")
+        "小时候你最怕路过这儿：一被老人们看见，就得坐下来穿梭子，补不完不许走。村里的闲话，也都是从这片网底下传出去的。"
+        "老人们眯着眼看了你半天。“这是谁家的？”“伊斯平！唱歌那个！”“哦——长这么高了。”"
+
+label netyard_menu:
+    call check_hint
+    $ tag_mend = check_tag("sleight_of_hand", 12)
+    $ tag_tale = check_tag("performance", 12)
+    menu:
+        "你要做什么？"
+
+        # 按人分组（作者 2026-11-23）。跟老人们闲聊的话头在 netyard_elders；补网、讲故事是坐下来干的事, 留在外面
+        "跟老人们聊聊":
+            jump netyard_elders
+
+        # 补网（作者 2026-11-23：加别的检定, 不只为线索服务）：巧手。成了老人们话多, 说到鱼王
+        "坐下来帮他们补一会儿网 [tag_mend]" if "netyard.mend" not in visited:
+            $ visited.add("netyard.mend")
+            "老人们把梭子塞给你，一边看你补，一边摇头。"
+            call do_check("sleight_of_hand", 12, can_reroll=False)
+            if _return["result"] == "success":
+                "你手指一勾一绕，一个破洞眨眼就补上了。一个老人凑过来瞧了瞧：“哟，手艺倒是没丢。”"
+                $ visited.add("rumor.fishking")
+                "老人们一高兴，话就多了。东家的船、西家的媳妇，说着说着，说到了钓鱼大赛：“码头那边比完了吧？又没人钓上鱼王吧。”"
+            else:
+                "“出去几年，手艺倒是一点没长。”"
+            jump netyard_menu
+
+        # 讲外面的事：表演。成败都会提到那个小个子（他缠着老人们问过老故事）
+        "给老人们讲讲外面的事 [tag_tale]" if "netyard.tale" not in visited:
+            $ visited.add("netyard.tale")
+            "老人们一听，梭子都停了。"
+            call do_check("performance", 12, can_reroll=False)
+            if _return["result"] == "success":
+                "你挑了几件路上的趣事讲。讲到一半，几个老人笑得直咳嗽。“比上午那个小个子讲得强。”一个老人抹了抹眼角，“他光会问，不会讲。”"
+            else:
+                "你讲得磕磕绊绊，讲到一半，有个老人已经打起了呼噜。“还不如上午那个小个子，”另一个老人说，“人家起码会问。”"
+            "“哪个小个子？”“缠着我们问了一上午老故事的那个，一边听一边往本子上记。”"
+            $ smallguy_note("elders_chat")
+            jump netyard_menu
+
+        "在网底下坐一会儿":
+            "太阳从网眼里漏下来，在地上晃成一片一片的。老人们的梭子“沙沙”地响。"
+            jump netyard_menu
+
+# 网底下的老人们
+label netyard_elders:
+    menu:
+        "问问老人们，有没有见过一个白金吊坠" if pendant_hunt() and "pendant.ask.elders" not in visited:
+            $ visited.add("pendant.ask.elders")
+            "“白金链子？”一个老人眯起眼，“有个小个子也来问过我们，谁戴白金链子。我们哪戴得起那个。”"
+            "“问完就往码头那边去了。”"
+            $ smallguy_note("elders")
+            jump netyard_elders
+
+        "“鱼王真有那么大？”" if "rumor.fishking" in visited and "netyard.fishking" not in visited:
+            $ visited.add("netyard.fishking")
+            $ visited.add("fish.tip.jump")
+            "“大？”一个老人哼了一声，“我年轻那会儿，差一点就把它拽上来了。”"
+            "他比画了一下：“它要跳之前，线会先静一下，水面鼓个包。我就是那会儿手一松……”他没往下说，低头接着补网。"
+            jump netyard_elders
+
+        # 待润色：
+        "“这些年村里有什么新鲜事？”" if "netyard.news" not in visited:
+            $ visited.add("netyard.news")
+            "“新鲜事？”老人们你一言我一语：东家的船换了新帆，西家的闺女嫁去了河口港，哈根的膝盖一到阴天就疼。"
+            "说来说去，都是你走之前就在说的那些事。"
+            jump netyard_elders
+
+        "说点别的吧。":
+            jump netyard_menu
+
+
+# ---------- 码头 ----------
+# 码头和钓鱼处 2026-11-23 拆开（作者）：码头是船、缺牙水手、玩骰子的孩子们；钓鱼大赛、渔夫们、礁石在钓鱼处。
+label dock_enter:
+    call day_arrive
+    "码头上堆着今年最后一网鱼，海鸥绕着桅杆打转。"
+    if "dock.seen" not in visited:
+        $ visited.add("dock.seen")
+        # 待润色：
+        "小时候你天天泡在这儿，等大人们的船回来，好去抢网底漏下来的小鱼。"
+    if "dock.contest" not in visited:
+        "码头另一头挤满了人，渔夫们的竿子一排伸向海面。"
+    # 到了码头, 地图上才出现钓鱼处（作者 2026-11-23）
+    $ revealed.add("village_fishing")
+    "几个孩子蹲在码头边玩。"
+    # 木材（作者 2026-11-25：调查到才有, 不是摆着等人捡）。【待润色】
+    if "dock.drift" not in visited:
+        "潮线上横着几截冲上来的浮木，被太阳晒得发白。"
+    if "sailor.left" not in visited:
+        "缺了门牙的水手坐在船上补网。"
+    else:
+        "缺牙水手的船空着，那堆渔网胡乱堆在船头。"
+
+label dock_menu:
+    $ tag_box = check_tag("investigation", 12)
+    $ tag_drift = check_tag("survival", DRIFT_DC)
+    menu:
+        "你要做什么？"
+
+        # 按人分组（作者 2026-11-23）。孩子们的话头在 dock_kids, 缺牙水手在 dock_sailor
+        "到孩子们那儿看看":
+            jump dock_kids
+
+        # 第四步：他去广场以后, 船上没人, 才能翻（dice_sailor 里他会走）
+        "趁船上没人，翻翻那堆渔网 [tag_box]" if "sailor.left" in visited and "dice.kids.seen" in visited and "dice.box.tried" not in visited:
+            call dice_boat
+            jump dock_menu
+
+        "跟缺了门牙的水手打个招呼" if "sailor.left" not in visited:
+            if "sailor.met" not in visited:
+                $ visited.add("sailor.met")
+                "“哟，唱歌的回来了！”他咧开嘴，门牙那儿空了一个洞，“晚上骰子桌来不来？我最近走运得很，前几天半夜还让我撞见一件稀奇事——”"
+            else:
+                "“又来了？”他头也不抬，手上的梭子穿来穿去。"
+            call dock_sailor
+            jump dock_menu
+
+        # 浮木：外面晒干了, 里头不一定（现实里浮木吸饱了水, 要挑干透的）。只试一次。【待润色】
+        "看看潮线上那几截浮木 [tag_drift]" if "dock.drift" not in visited:
+            $ visited.add("dock.drift")
+            call do_check("survival", DRIFT_DC, can_reroll=False)
+            if _return["result"] == "success":
+                "大多数只是外面晒白了，掰开里头还是湿的。你一截一截敲过去，挑出两根敲着发脆的。"
+                "海里泡过的木头盐重，烧起来噼啪响，不过能烧。"
+                $ gain_item("wood")
+            else:
+                "你挑了根看着最白的，一掰，里头湿漉漉的，能拧出水来。"
+                "剩下的也差不多。这种烧不着。"
+            jump dock_menu
+
+        "在码头边坐一会儿":
+            "海风吹过来，带着一股鱼腥味。你小时候最讨厌这个味道，现在倒觉得挺好闻。"
+            jump dock_menu
+
+# 缺牙水手：爱吹牛（螃蟹的传闻从他这儿来；骰子疑云的本人, 骨架三）。
+# 下午先在码头的船上, 问过他手气以后去了广场（sailor.left）；两边都调用这里, 说完回到调用的地方
+
+# 码头边玩的孩子们
+label dock_kids:
+    $ tag_weigh = check_tag("investigation", 12)
+    menu:
+        "问问孩子们，鱼王常在哪儿" if "rumor.fishking" in visited and "fish.rock.kids" not in visited:
+            $ visited.add("fish.rock.kids")
+            "“北边那块像乌龟的礁石底下！”孩子们抢着说，“我们老看见它的影子！”"
+            "“石头底下是空的，鱼王就爱往里钻！”"
+            jump dock_kids
+
+        # 找礁石的两条路之一（作者 2026-11-23：问孩子们, 或者钓鱼处看脚印）
+        "问问孩子们，有没有见过一个白金吊坠" if pendant_hunt() and "pendant.ask.kids" not in visited:
+            $ visited.add("pendant.ask.kids")
+            $ visited.add("pendant.lead_reef")
+            "“白金的？没见过。”一个孩子想了想，“不过刚才有个大人一样的小孩，光着脚往礁石那边去了，还冲我们挤眼睛！”"
+            $ smallguy_note("kids")
+            jump dock_kids
+
+        # 骰子疑云第一步：只是觉得怪（作者 2026-11-23：骰子线太快, 多拆几步）
+        "凑过去看看孩子们在玩什么" if "dice.kids.seen" not in visited:
+            $ visited.add("dice.kids.seen")
+            "“又是六！”一个孩子把骰子往地上一拍，“这颗骰子坏了，回回都是六！”"
+            "“缺牙叔叔给的，说是幸运骰子。”"
+            jump dock_kids
+
+        # 第二步：借来看看（调查）。没看出来, 孩子们就抢回去了, 这条证据就没了
+        "跟孩子们借那颗骰子看看 [tag_weigh]" if "dice.kids.seen" in visited and "dice.kids.checked" not in visited:
+            $ visited.add("dice.kids.checked")
+            call check_hint
+            call do_check("investigation", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("dice.ev.kids")
+                "你把骰子放在指尖上掂了掂。一头沉，一头轻。"
+                "六点对面那一面，有个针眼大的小孔，拿蜡封上了。这颗骰子灌了铅。"
+                "孩子们眼巴巴地看着你：“修好了吗？”"
+            else:
+                "你翻来覆去看了半天，也没看出什么毛病。"
+                "孩子们等不及了，一把抢了回去：“你也不会修！”"
+            jump dock_kids
+
+        # 待润色：
+        "“你们怎么不去广场看搭台？”" if "dock.kids.why" not in visited:
+            $ visited.add("dock.kids.why")
+            "“大人们嫌我们碍事！”一个孩子愤愤地说，“晚上才让去。”"
+            jump dock_kids
+
+        "回去":
+            jump dock_menu
+
+label dock_sailor:
+    menu:
+        "“什么稀奇事？”" if "rumor.crab.sailor" not in visited:
+            $ visited.add("rumor.crab.sailor")
+            $ visited.add("rumor.crab")
+            "“两只螃蟹！这么大！”他比画着，“就在这码头边上打架，赢的那只，肚子里有宝石！”"
+            "旁边的人笑成一片：“别听他吹。”"
+            jump dock_sailor
+
+        # 第三步：他吹自己手气, 不给看骰子, 然后去广场占桌子（船空了, 才能翻）
+        "“你走运？赢了谁的钱？”" if "rumor.dice" in visited and "dock.sailor.dice" not in visited:
+            $ visited.add("dock.sailor.dice")
+            call dice_sailor
+            if "sailor.left" in visited and current_node == "village_dock":
+                return
+            jump dock_sailor
+
+        # 吊坠的线：他见过小个子（不再指去礁石：礁石只有孩子们和脚印两条路, 作者 2026-11-23）
+        "“你见没见过一个光脚的小个子？”" if heard_smallguy() and "pendant.ask.sailor" not in visited:
+            $ visited.add("pendant.ask.sailor")
+            $ visited.add("dice.ev.brag")
+            "“见过啊！我拿一个故事，跟他换了颗幸运骰子。”他拍了拍胸口的口袋，没往外掏，“人往码头那头去了。”"
+            $ add_note("lost_pendant", "sailor")
+            jump dock_sailor
+
+        # 最后一步：至少两样证据才能私下摊牌（作者 2026-11-23：原来一样就够, 太快）
+        "“你那颗骰子，灌了铅吧。”（私下摊牌）" if dice_evidence() >= 2 and dice_rigged():
+            call dice_private
+            jump dock_sailor
+
+        "“回头再聊。”":
+            return
+
+# ---------- 码头钓鱼处 ----------
+label fishing_enter:
+    call day_arrive
+    # 第一次来：钓鱼大赛的最后一刻（作者 2026-11-23：来到码头能看到钓鱼大赛）
+    if "dock.contest" not in visited:
+        $ visited.add("dock.contest")
+        $ visited.add("rumor.fishking")
+        "码头这头挤满了人。渔夫们一字排开坐在码头边上，竿子齐刷刷伸向海面。村长站在一只倒扣的木桶上，怀里抱着一根黑亮的鱼竿。"
+        "“太阳过了桅杆顶就收竿！”村长喊。"
+        "钓鱼大赛。每年节庆下午都在这儿比，谁钓上鱼王，那根鱼竿就归谁用一年。你小时候也报过一回名，钓上来一只螃蟹。"
+        "忽然，一个大胡子渔夫的竿子弯成了一张弓。码头上一下子没了声音。"
+        "“啪。”"
+        "线断了。大胡子把竿子往地上一摔：“又是它！又是那条鱼王！”"
+        "人群哄笑起来。村长清了清嗓子：“今年……还是没人钓上来。鱼竿，再挂一年。”"
+        "鱼王，村里谁都钓不上来的那条大鱼。小时候你和贝克林偷划渔船出去找过它，船差点翻了，回来各挨了一顿揍。"
+        "人群慢慢散了。"
+    else:
+        "几个渔夫还坐在码头边上，竿子伸向海面。"
+    "再往外，是一片黑乎乎的礁石。"
+
+label fishing_menu:
+    menu:
+        "你要做什么？"
+
+        # 按人和地方分组（作者 2026-11-23）：渔夫们在 fishing_fishers, 礁石在 fishing_reef
+        "跟渔夫们聊聊":
+            jump fishing_fishers
+
+        "看看外头的礁石":
+            jump fishing_reef
+
+        "在码头边坐一会儿":
+            "渔夫们的竿子一动不动。偶尔有人打个哈欠，浮漂在浪里一晃一晃。"
+            jump fishing_menu
+
+# 钓鱼处的渔夫们（村长也在这儿）
+label fishing_fishers:
+    menu:
+        "“大叔，断了几回了？”" if "dock.fisher" not in visited:
+            $ visited.add("dock.fisher")
+            "“第三回了！”大胡子心疼地捋着断了的线，“那东西精得很，一咬钩就往北边礁石那片拖，一拖一个准。”"
+            "旁边一个渔夫接话：“比赛的时候，那边礁石上还蹲着个小孩，看了我们好半天，问东问西的，问鱼王长什么样。”"
+            "“谁家的孩子？”“没见过。光着脚。”"
+            $ visited.add("fish.tip.drag")
+            $ smallguy_note("fishers")
+            jump fishing_fishers
+
+        "“那根鱼竿，就没人拿下来过？”" if "dock.rod" not in visited:
+            $ visited.add("dock.rod")
+            "村长把鱼竿裹进一块布里：“得是钓上鱼王的人才拿得走。这么多年，它就一直挂在我家墙上落灰。”"
+            # 村规（2026-11-23，外部意见、作者认可）：比赛散了不算完，节庆这一天谁把鱼王拖上岸都算。台词作者写的（2026-11-24）
+            "“可惜你回来晚了，小伊斯平，比赛已经结束了。不过好消息是，没有任何人钓到鱼王，所以按照往年的规矩，直到天黑之前，钓起鱼王的奖励依然有效。”"
+            "旁边的渔夫们发出一片悲鸣：“这算哪门子好消息啊，村长。”"
+            jump fishing_fishers
+
+        "“怎么挑鱼才不吃亏？”" if "fish.tip.pick" not in visited:
+            $ visited.add("fish.tip.pick")
+            "“看眼睛，看鳃。”渔夫头也不抬，“眼珠子发浑的、鳃发黑的，都是死了好几天的。”"
+            jump fishing_fishers
+
+        # 钓鱼王（骨架四, sidequests.rpy）。作者已定：很花时间, 开始前提示, 钓完天就黑了
+        "“我能试试吗？”":
+            "渔夫把一根旧竿子塞给你：“它只在太阳落山前那一阵出来。你要钓，就得在这儿耗上整个下午。”"
+            "{size=-6}{color=#9a8f7e}（钓鱼王要花上整个下午，钓完天就黑了。）{/color}{/size}"
+            if pendant_missing():
+                "吊坠还没找回来呢。"
+            menu:
+                "现在就去":
+                    jump fish_start
+                "先去办别的事":
+                    pass
+            jump fishing_fishers
+
+        "回去":
+            jump fishing_menu
+
+# 礁石：第一次先远远望一眼（作者 2026-11-23：先给个描述, 好像有人）。待润色：
+label fishing_reef:
+    if "reef.looked" not in visited:
+        $ visited.add("reef.looked")
+        "礁石一块叠着一块，一直伸进海里，浪打上去碎成白沫。小时候你和贝克林常在那儿捡海螺。"
+        "最外头那块大礁石后面，好像有人。一小团影子，蹲着，一动不动。"
+        if heard_smallguy():
+            "……会是那个光脚的小个子吗？"
+    $ tag_track = check_tag("survival", 10)
+    menu:
+        # 找礁石的两条路之一：看脚印（求生）。没看出来, 还能去码头问孩子们
+        "低头看看码头木板上的脚印 [tag_track]" if pendant_hunt() and "pendant.lead_reef" not in visited and "reef.tracks" not in visited:
+            $ visited.add("reef.tracks")
+            call check_hint
+            call do_check("survival", 10, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("pendant.lead_reef")
+                "木板上全是渔夫们的大脚印，靴子底下沾着鱼鳞。"
+                "可夹在里面的，有一串小小的光脚印，脚趾头分得很开。湿漉漉的，还没干透，一直通到礁石那边。"
+                $ add_note("lost_pendant", "tracks")
+            else:
+                "脚印叠着脚印，踩得乱七八糟，你什么也看不出来。"
+            jump fishing_reef
+
+        "去礁石后面看看" if pendant_hunt() and "pendant.lead_reef" in visited:
+            jump eldo_reef
+
+        "去礁石那边找埃尔多" if eldo_friendly():
+            "埃尔多还盘腿坐在那块礁石上，冲你挥了挥本子。"
+            jump eldo_chat
+
+        "再望一会儿":
+            if "pendant.back" in visited:
+                "浪一下一下拍在礁石上。"
+            else:
+                "那团影子还在，一动不动。"
+            jump fishing_reef
+
+        "回去":
+            jump fishing_menu
+
+# ---------- 找到埃尔多 ----------
+# 货郎埃尔多：半身人（候选）, 原型是作者跑团的坎德人游骑兵（作者已定）。他不觉得自己在偷：地上的东西谁捡到归谁；
+# 捡了先问一圈, 没人要就归他；失主找上门、让他相信是你掉的, 他也不强占（作者 2026-11-23）
+# 每一种做法都能拿回来, 只是回响不同（作者已定）
+label eldo_reef:
+    nvl clear
+    "你踩着湿滑的石头，绕到礁石后面。"
+    if "reef.seen" not in visited:
+        $ visited.add("reef.seen")
+        "小时候你和贝克林常在这片礁石上捡海螺。家里窗台上那排海螺壳，大半是从这儿捡回去的。"
+    call check_hint
+    $ tag_sneak = check_tag("stealth", 12)
+    menu:
+        "先躲在石头后面看一眼 [tag_sneak]":
+            call do_check("stealth", 12, can_reroll=False)
+            if _return["result"] == "success":
+                $ visited.add("eldo.peeked")
+                "一个小个子盘腿坐在礁石上，面前摊着一堆零碎：贝壳、半截蜡烛、一只没了盖的铁盒……还有你的吊坠。"
+                "他正往一个本子上写字。你瞄了一眼：“白金的吊坠：来历？”"
+            else:
+                "你刚探出头，他就抬起了头。"
+
+        "直接走过去":
+            pass
+
+        # 作者 2026-11-23：除了走过去和隐匿, 还能先不过去
+        "先不过去":
+            "你退了回来。"
+            jump fishing_menu
+
+    # 作者 2026-11-23：他先打招呼, 你说吊坠是你的, 他才知道
+    "他抬头看见你，也不起身：“来捡贝壳的？这片我早捡过了。”"
+    # 亲眼看见他：心声认出半身人（没听过的话, 在这里补上）
+    call pendant_halfling
+
+label eldo_greet:
+    menu:
+        "“那个吊坠是我的。”":
+            pass
+
+        "“你是谁？我在村里没见过你。”" if "eldo.g.who" not in visited:
+            $ visited.add("eldo.g.who")
+            "“路过的。”他咧嘴一笑，“你呢？总不会真是来捡贝壳的吧？”"
+            jump eldo_greet
+
+        "（指着他面前那堆零碎）“这些都是你捡的？”" if "eldo.g.junk" not in visited:
+            $ visited.add("eldo.g.junk")
+            "“今天的收成。”他得意地一样样点过去，“贝壳，半截蜡烛，没盖的铁盒……”"
+            "他把你的吊坠拎起来晃了晃：“还有这个，最好的一样。”"
+            jump eldo_greet
+
+        # 吓唬、交给民兵（作者已定）挪到说明来意之前：把他当贼的人才会这么做（2026-11-23 外部意见：直接要就该直接还）
+        "把手按在剑柄上":
+            jump eldo_scared
+        "揪着他去民兵空地":
+            jump eldo_militia
+
+    # 2026-11-23（外部意见，作者认可）：他一直在找失主, 你一说是你的, 他就还。
+    # 讲来历、写名字都是拿回来以后你自己愿不愿意陪他。台词作者润色过（2026-11-24）
+    $ visited.add("eldo.claimed")
+    $ pendant_back()
+    "他眼睛一亮：“我想你就是这个漂亮吊坠的主人了！”说着就把吊坠放进你手心。"
+    "“白金的，这可是个值钱的老东西。……你戴了很多年吧？”"
+    "他翻开本子，舔了舔笔尖：“东西还你了。它什么来历，能说说吗？我一向难以抗拒这种故事。”"
+
+label eldo_deal:
+    $ tag_story = check_tag("performance", 12)
+    menu:
+        "讲讲它的来历 [tag_story]":
+            call eldo_story
+        "{color=#e8c170}【已知】{/color}“按你们的规矩，用故事进行交换。那我就讲给你听。”" if "pendant.halfling" in visited:
+            # 听过半身人的规矩：不用检定, 他当你是行家（原“按半身人的规矩”那条）
+            $ visited.add("eldo.rule")
+            $ visited.add("eldo.story.good")
+            "他愣了一下，咧嘴笑了：“行家啊！”"
+            "你讲起小时候那个坐在礁石上弹琴的老头，讲金色的小鸟、讲他走的那天把吊坠塞进你手里。"
+            "他听得眼睛都直了，笔在本子上沙沙地记。"
+        "“一两句说不完。要不，我给你留个名字？”":
+            jump eldo_name
+        "分他一串烤鱼" if has_item("grilled_fish"):
+            $ lose_item("grilled_fish")
+            $ visited.add("eldo.fish")
+            "他闻了闻：“广场大婶摊上的吧？我刚吃过两串。她说晚上要在广场上摆摊，给走过去的人都塞了一串。”嘴上这么说，手已经接过去了。"
+        "“下回吧。”":
+            "“那这页先给你留着。”他在页角折了一道。"
+
+    jump eldo_return
+
+# 讲故事：表演检定。失败他也照样记, 只是嫌你讲得干巴巴（作者已定）。下午和天黑都用它
+label eldo_story:
+    call do_check("performance", 12, can_reroll=False)
+    if _return["result"] == "success":
+        $ visited.add("eldo.story.good")
+        "你讲起小时候那个坐在礁石上弹琴的老头，讲金色的小鸟、讲他走的那天把吊坠塞进你手里。"
+        "他听得眼睛都直了，笔在本子上沙沙地记。"
+    else:
+        "你干巴巴地讲完了。他撇撇嘴：“就这？你讲故事跟念账本似的。”"
+    return
+
+# 写名字（原“拿东西换”的结尾, 作者已定的打字输入）。现在是你自己愿意留个名字
+label eldo_name:
+    "他把本子翻到新的一页，推到你面前。"
+    "“那就写个名字罢。我感觉这个名字，以后会很值钱。”"
+    # 打字的提示只说一次（切磋的垃圾话可能已经说过）
+    if "hint.typing" not in visited:
+        $ visited.add("hint.typing")
+        "{size=-6}{color=#9a8f7e}（用键盘打字，写好了点“写”。）{/color}{/size}"
+    call screen spell_input("你要在他的本子上写下什么名字？", ok_text="写")
+    $ eldo_name = normalize(_return) if isinstance(_return, str) else ""
+    $ visited.add("eldo.trade")
+    if not eldo_name:
+        $ eldo_name = "唱歌的那个"
+        "“写都不写？那我替你写：‘唱歌的那个’。”"
+    elif eldo_name == "伊斯平":
+        "“伊斯平。好，记下了。”"
+    else:
+        $ visited.add("eldo.fake_name")
+        # 玩家打的字里可能有 [ 或 {, 要转义（照 inner_q_who）
+        $ eldo_name_safe = eldo_name.replace("[", "[[").replace("{", "{{")
+        "“[eldo_name_safe]……行，记下了。”他看了你一眼，没多问。"
+    jump eldo_return
+
+# 拿回吊坠以后坐下来聊（他也是别的线的线索, 作者已定）
+label eldo_return:
+    "“我叫埃尔多。”他把地上的零碎一件件往包里塞，“你这人有意思。坐会儿？”"
+    "你在他旁边找了块平一点的石头坐下。他翻开本子，舔了舔笔尖，好像随时准备记点什么。"
+
+# 和埃尔多聊（作者 2026-11-23：不为线索开选项, 伊斯平问自己好奇的事, 线索在回答里）。
+# 话头：先问一句, 他答完只出这一句的追问和“说点别的吧”；没问完的话头留在总菜单。聊过两个话头, 他反问你一次
+label eldo_chat:
+    if eldo_topics >= 2 and "eldo.askedback" not in visited:
+        jump eldo_askback
+    menu:
+        "“你是从哪儿来的？”" if "eldo.c.home" not in visited:
+            $ visited.add("eldo.c.home")
+            $ eldo_topics += 1
+            "“很远。”他掰着手指头数了数，放弃了，“反正挺远。”"
+            # 作者 2026-11-23 改：
+            "“我们那儿的人都恋家。但是我不一样，我喜欢故事，所以我天生就比其他人高一点，走得更远一点。”"
+            jump eldo_home
+
+        "“你怎么跑到我们这种小地方来了？”" if "eldo.c.why" not in visited:
+            $ visited.add("eldo.c.why")
+            $ eldo_topics += 1
+            "“过节啊。”他理所当然地说，“过节的地方，人话多。人一高兴，什么都肯讲。”"
+            jump eldo_why
+
+        "“你为什么要拿我的吊坠？”" if "eldo.c.pendant" not in visited:
+            $ visited.add("eldo.c.pendant")
+            $ eldo_topics += 1
+            "“拿？”他瞪圆了眼睛，“它自己掉在地上的。地上的东西，谁捡到就是谁的。”"
+            # 作者 2026-11-23 改：
+            "“不过你既然已经证明了自己就是它的主人，我也不能强占着不放。”"
+            jump eldo_pendant
+
+        "“你那本子上都记了些什么？”" if "eldo.c.book" not in visited:
+            $ visited.add("eldo.c.book")
+            $ visited.add("rumor.dice")
+            $ eldo_topics += 1
+            "“什么都记。”他拍拍本子，“就今天：码头那个缺门牙的水手，拿一个故事跟我换了颗骰子。好骰子，我的骰子可特别喜欢六。”"
+            jump eldo_book
+
+        "“你晚上住哪儿？”" if "eldo.c.sleep" not in visited:
+            $ visited.add("eldo.c.sleep")
+            $ eldo_topics += 1
+            "“昨晚还睡在这儿呢，礁石上，风大。”"
+            jump eldo_sleep
+
+        "“你是货郎？都卖些什么？”" if "eldo.c.wares" not in visited:
+            $ visited.add("eldo.c.wares")
+            $ eldo_topics += 1
+            "他把包往前一推：针、线、扣子、半面小镜子，还有几枚哪儿也花不出去的钱。"
+            "“卖是卖，”他说，“不过我更喜欢换。”"
+            jump eldo_chat
+
+        "“你觉得我们村怎么样？”" if "eldo.c.village" not in visited:
+            $ visited.add("eldo.c.village")
+            $ visited.add("rumor.lute")
+            $ eldo_topics += 1
+            "“挺好。”他认真想了想，“烤鱼好吃，老人们故事多。就是广场上那个拧琴弦的……”他捂了捂耳朵，“拧了一下午了，越拧越不对。”"
+            "“还有大树底下那块石头，刻的那个长角的，是谁？”"
+            menu:
+                "“听老人讲，是很久以前一个耳朵尖尖的旅人刻的。”" if "altar.seen" in visited:
+                    "“精灵啊！”他眼睛一亮，赶紧记了下来。"
+                "“不知道。从我记事起它就在那儿。”":
+                    "“那我得找个老人问问。”"
+            jump eldo_chat
+
+        "“过完节，你去哪儿？”" if "eldo.c.next" not in visited:
+            $ visited.add("eldo.c.next")
+            $ eldo_topics += 1
+            "“往中心城走。那儿人多，故事也多。”"
+            menu:
+                "“巧了，我明天也走。”":
+                    "“是吗？”他歪着头看你，“那说不定，路上还能碰见。”"
+                "说点别的吧。":
+                    pass
+            jump eldo_chat
+
+        "“晚上广场见。”":
+            "“晚上广场见。我要听你唱。”"
+
+    # 第一次聊完才系吊坠（之后从码头再来聊, 不再重复这句）
+    if "eldo.chat.left" not in visited:
+        $ visited.add("eldo.chat.left")
+        "你把吊坠重新系好，塞回衣服底下。"
+    jump fishing_menu
+
+label eldo_home:
+    menu:
+        "“那你多久没回去了？”" if "eldo.c.home.long" not in visited:
+            $ visited.add("eldo.c.home.long")
+            "“等这本子写满了就回去。”他翻了翻，还剩一大半，“……快了。”"
+            jump eldo_home
+        "“家里人不惦记你？”" if "eldo.c.home.family" not in visited:
+            $ visited.add("eldo.c.home.family")
+            "“惦记啊。所以我每到一个地方，就托商队往回捎一个故事。”"
+            "但愿商队别嫌他字丑。"
+            jump eldo_home
+        "说点别的吧。":
+            jump eldo_chat
+
+label eldo_why:
+    menu:
+        "“所以你是来收故事的？”" if "eldo.c.why.story" not in visited:
+            $ visited.add("eldo.c.why.story")
+            "“收故事，也收东西。”他拍了拍鼓鼓囊囊的包，“不过东西会丢、会坏，还会被失主要回去。”"
+            "他瞥了你一眼：“故事不会。”"
+            jump eldo_why
+        "“那你今天收到什么好故事了？”" if "eldo.c.why.fish" not in visited:
+            $ visited.add("eldo.c.why.fish")
+            $ visited.add("rumor.fishking")
+            "“你们村那条鱼王，是真的吗？”他反倒先问你，“刚才比赛我就坐在这儿看。有个大胡子，竿子都拽弯了，最后线断了，骂了半天鱼王。”"
+            menu:
+                "“真的。我小时候跟贝克林偷划渔船去找过它。”":
+                    "“找到了吗？”“船差点翻了。”他乐得直拍大腿，飞快地往本子上记。"
+                "“哪有什么鱼王。他们钓不上来，给自己找个台阶。”":
+                    "“是吗？”他咧嘴一笑。"
+                "“你问这个干嘛？想钓？”":
+                    "“我？我连竿子都扛不动。”"
+            # 鱼王的一个钓点（骨架四：埃尔多脚下那片礁石）
+            $ visited.add("fishking.spot.eldo")
+            "“他们都蹲在码头那头钓。”他指了指脚边，“可这底下，有一大片影子，来来回回地游。礁石上还缠着好几截断了的鱼线。”"
+            jump eldo_why
+        "说点别的吧。":
+            jump eldo_chat
+
+label eldo_pendant:
+    menu:
+        "“那你干嘛到处打听，谁戴着白金链子？”" if ("pendant.ask.auntie" in visited or "pendant.ask.elders" in visited) and "eldo.c.pendant.ask" not in visited:
+            $ visited.add("eldo.c.pendant.ask")
+            # 作者 2026-11-23：他不是在找失主, 是问一圈, 没人要就归他。待润色：
+            "“问一圈呗。”他理所当然地说，“这儿的人都问一遍，要是没人要，那它就是我的了。”"
+            jump eldo_pendant
+        "“要是我一直没找来呢？”" if "eldo.c.pendant.if" not in visited:
+            $ visited.add("eldo.c.pendant.if")
+            "“那它就归我了呗。”他一点也不心虚，“我问过了嘛。”"
+            jump eldo_pendant
+        "说点别的吧。":
+            jump eldo_chat
+
+label eldo_book:
+    menu:
+        "“缺牙那家伙拿什么故事跟你换的？”" if "eldo.c.book.crab" not in visited:
+            $ visited.add("eldo.c.book.crab")
+            $ visited.add("rumor.crab")
+            "“两只螃蟹。”他压低了嗓子，学着水手的腔调，“半夜，码头边，两只这么大的螃蟹打架，赢的那只，肚子里有宝石！”"
+            "他自己先笑了：“喝多了吧。”"
+            jump eldo_book
+        "“你的骰子，特别喜欢六？”" if "eldo.c.book.dice" not in visited:
+            $ visited.add("eldo.c.book.dice")
+            "“嗯。它就是喜欢，我也没办法。”他一脸无辜地眨眨眼。"
+            jump eldo_book
+        "说点别的吧。":
+            jump eldo_chat
+
+label eldo_sleep:
+    menu:
+        "“过节村里管吃管住，你怎么不去？”" if "eldo.c.sleep.why" not in visited:
+            $ visited.add("eldo.c.sleep.why")
+            $ visited.add("rumor.crab")
+            "“屋里太闷。这儿多好，听得见海。”他伸了个懒腰，“就是半夜吵。”"
+            "“吵什么？”“咔嗒咔嗒的，石缝那边，像有什么东西在打架。”他缩了缩脖子，“我没敢过去看。”"
+            jump eldo_sleep
+        "说点别的吧。":
+            jump eldo_chat
+
+# 他反过来问你一次（聊过两个话头以后）。不碰游历四选一：那在夜聊才选
+label eldo_askback:
+    $ visited.add("eldo.askedback")
+    "“该我问了。”他把笔一转，“你这几年，都去哪儿了？”"
+    menu:
+        "“到处走，到处唱。”":
+            "“唱歌的？”他眼睛一亮，“那今晚篝火边上唱歌的，就是你？”"
+            "“就是我。”"
+            "“那我可得占个好位置。”"
+        "“这可不是一两句说得完的。”":
+            "“那就留着。”他把这一页折了个角，“下回见面，你接着讲。”"
+    jump eldo_chat
+
+# 吓唬他：他还, 但记仇（第二章在市场撞见他, 他先溜；作者已定）
+label eldo_scared:
+    $ visited.add("eldo.scared")
+    $ pendant_back()
+    "你把手按在剑柄上，一句话也没说。"
+    "他把吊坠往你手里一塞，抱着包缩到了石头后面。"
+    jump fishing_menu
+
+# 交给民兵：拿回吊坠, 民兵训他一顿；晚上他不在人群里, 第二章古董商也没听说过你（作者已定）
+label eldo_militia:
+    $ visited.add("eldo.militia")
+    nvl clear
+    "你揪着他的后领，一路拎到了民兵空地。"
+    call move_to("village_militia")
+    "民兵们围上来，七嘴八舌地把他训了一顿。他把吊坠还给你，嘟囔着：“我又没说不还……”"
+    $ pendant_back()
+    jump militia_menu
+
+# 一直没找到：天黑他自己来广场找你（作者已定）。只剩讲故事、拿东西换、直接要三种。保证唱歌前拿回来
+label eldo_dusk:
+    $ visited.add("eldo.dusk")
+    "一个小个子从人腿中间钻出来，手里拎着你的吊坠。"
+    # 2026-11-23：他找到失主就还, 来历和名字是你愿不愿意给（台词作者润色过，2026-11-24）
+    "“这个是你的吧？我打听了一下午，总算问到了。”他把吊坠放进你手心。"
+    $ pendant_back()
+    call pendant_halfling
+    "“白金的，老东西。……你戴了很多年吧？”他翻开本子，“能不能冒昧地问下来历？”"
+    call check_hint
+    $ tag_story = check_tag("performance", 12)
+    menu:
+        "讲讲它的来历 [tag_story]":
+            call eldo_story
+        "“一两句说不完。要不，我给你留个名字？”":
+            call eldo_dusk_name
+        "“要开唱了，下回再说。”":
+            "“今天是你唱啊，那我可得占个好位置。”"
+    "“我叫埃尔多。唱好点，我要记的。”他一转身，又钻回人群里去了。"
+    return
+
+# 天黑版的写名字：广场上人多, 说完就走
+label eldo_dusk_name:
+    "“那就写个名字罢。我感觉这个名字，以后会很值钱。”"
+    if "hint.typing" not in visited:
+        $ visited.add("hint.typing")
+        "{size=-6}{color=#9a8f7e}（用键盘打字，写好了点“写”。）{/color}{/size}"
+    call screen spell_input("你要在他的本子上写下什么名字？", ok_text="写")
+    $ eldo_name = normalize(_return) if isinstance(_return, str) else ""
+    $ visited.add("eldo.trade")
+    if not eldo_name:
+        $ eldo_name = "唱歌的那个"
+        "“写都不写？那我替你写：‘唱歌的那个’。”"
+    elif eldo_name == "伊斯平":
+        "“伊斯平。好，记下了。”"
+    else:
+        $ visited.add("eldo.fake_name")
+        $ eldo_name_safe = eldo_name.replace("[", "[[").replace("{", "{{")
+        "“[eldo_name_safe]……行，记下了。”他看了你一眼，没多问。"
+    return
+
+# ---------- 大树下的祭坛 ----------
+# 刻像（作者已定）：长着枝角的人形, 看不出是人还是鹿。只给伊斯平的心声, 不问人（作者已定）。“森林之主”第一章不出现
+label tree_enter:
+    call day_arrive
+    if "altar.seen" not in visited:
+        $ visited.add("altar.seen")
+        # 村子的两段来历（作者给的骨架, Claude 润色, 待作者润色 2026-11-23）。
+        # 村里人只知道传说：没有名字, 不说“骑士”是谁、“尖耳朵的旅人”是什么（揭示和伊斯平同步）
+        "村里的老人常说，这个村子有两段来历。"
+        "一段是村子的主人。他住在海崖上那座堡里，后来进了山，就在山里睡下了。那座堡如今只剩几面爬满荆棘的墙，大家叫它荆棘堡。"
+        "一段是一个尖耳朵的旅人。他从林子里走出来，在村口种下这棵树，替村子向森林讨了一份祝福，然后朝着海那边去了。"
+        "这两段谁先谁后，已经没人说得清了。老人们只认一条：丰收节好好过，森林就会送礼物来。"
+        "年轻人不信这些。不过，谁会不喜欢过节呢。"
+        nvl clear
+        # 吟游诗人的启蒙只用两句带过；第一章的梦（渔网后偷听）是另一回事, 不冲突
+        "十来年前，森林送来一个老头。他把那些传说编成了一首歌。那一年的丰收节，是大家记得最热闹的一次。"
+        "你那时还小，挤在人堆最前面，听他从头唱到尾。从那天起，你就想当一个吟游诗人。"
+        # 身世：只说到“捡到”, 给第六章留着（作者 2026-11-23：弃婴还是伏笔都行, 不重要）
+        "再往前十年，也是丰收节的早上，有人在这棵树下捡到一个裹在襁褓里的孩子。"
+        "那就是你。"
+        nvl clear
+        # 下面是原来的祭坛描述, 合进了新开场。“刻了野兽就不进村”那句删了, 和两段来历重复
+        "你站在大树底下。树干粗得三个人抱不过来。树根之间嵌着一块小石头，上面刻着一个长着枝角的人形，看不出是人还是鹿。刻痕很浅，被摸得发亮。"
+        "石头前面已经摆满了东西：一束束新麦穗、晒干的海带、几个挑出来的大贝壳，还有不知道谁家孩子放的一条小鱼干。"
+        "听说这刻像也是那个尖耳朵的旅人留下的。你小时候不信，还偷偷拿石子在旁边刻过一只鹿，结果被贝克林笑话像只狗。她是和你一起长大的，打小就爱笑话你。"
+        "后来在路上见过精灵，你才知道“耳朵尖尖的”是怎么回事。"
+    else:
+        "村口那棵大树还是老样子。刻像前的供品又多了几样。"
+
+label tree_menu:
+    menu:
+        "你要做什么？"
+
+        "摸一摸树皮" if "altar.touched" not in visited:
+            $ visited.add("altar.touched")
+            "树皮粗糙、温热，和你小时候摸的时候一样。"
+            jump tree_menu
+
+        "对着刻像说两句":
+            $ visited.add("altar.talked")
+            menu:
+                "“好久不见。你一点没变，我变帅了。”":
+                    pass
+                "“这些年野兽真的没进村？那你干得不错。”":
+                    pass
+                "“我明天又要走了。”":
+                    pass
+            "只有风吹过树叶的声音。它当然不会回答你。"
+            jump tree_menu
+
+        # 在这里祈祷, 第六章森林之主会呼应（作者已定）；当下什么都不发生。伊斯平不信神, 所以是“就当是”
+        "就当是祈祷吧" if "altar.prayed" not in visited:
+            $ visited.add("altar.prayed")
+            "你在树下蹲下来，学着村里老人的样子，把手按在树根上。"
+            menu:
+                "保佑村子平平安安。":
+                    $ visited.add("pray.village")
+                "保佑明天的路顺顺当当。":
+                    $ visited.add("pray.road")
+                "保佑贝克林……算了，保佑别人别被她揍。":
+                    $ visited.add("pray.becklin")
+            "什么也没有发生。你拍拍手上的土，站了起来。"
+            jump tree_menu
+
+        "放点东西上去" if "altar.offer.day" not in visited:
+            call altar_offer("altar.offer.day")
+            jump tree_menu
+
+        "在树荫下坐一会儿":
+            "树叶沙沙地响。远处广场上传来敲敲打打的声音。"
+            jump tree_menu
+
+        # 第一次来：笔记记下第一笔（兼任务提示）, 地图上亮出家（作者 2026-11-23：进村 → 祭坛 → 归家）
+        "该回家放下行囊了" if "day.home" not in visited:
+            "离天黑还早。你掂了掂肩上的行囊，往家的方向看了一眼。"
+            $ gain_clue("harvest_festival")
+            $ revealed.add("village_home")
+            # 离开大树下撞见烤鱼摊的大婶（只一次）：三问三答, 问一个亮一个地点
+            if "tree.auntie" not in visited:
+                call tree_auntie
+            jump leave_here
+
+        # 常驻：保证菜单不会一项都没有（空菜单会直接往下掉）
+        "离开这里" if "day.home" in visited:
+            jump leave_here
+
+# ---------- 荆棘堡（海崖上的旧堡） ----------
+# 作者 2026-11-24：下午就开；门口有描述；有“进去看看”；是伊斯平和贝克林小时候常来的地方。
+# 晚上骑士梦的夜聊挪到这里（作者提议, night.rpy 还没改）：民兵拿它当瞭望哨, 她今晚在这儿站岗。
+# 只说村里的传说, 不提史东、骑士团（揭示和伊斯平同步）。台词全部【待润色】
+label keep_enter:
+    call day_arrive
+    if "keep.seen" not in visited:
+        $ visited.add("keep.seen")
+        # 门口和传说：作者润色过（2026-11-24）
+        "顺着海崖上的小路往上走，今日的风甚是喧嚣啊。"
+        "荆棘堡就蹲在崖顶上。说是堡，其实只剩几面墙，墙缝里长满了荆棘和藤蔓，开着细碎的白花。"
+        # 门楣：候选, 到了墓室才认出是王冠纹章（线索表 crown_order, 作者待定）。现在只写看不清
+        "门早就没了，门洞塌了一半。门楣上原本刻着什么，被海风磨得只剩一圈模糊的印子。"
+        # 灯塔的传说（作者 2026-11-24）：一开始什么都没有, 只有灯塔, 人聚到光底下, 才有了村子。
+        # 和大树下“村子的主人住在海崖上那座堡里”接上：灯塔的主人就是村子的主人。光暗暗伏着驭光者, 不点名
+        nvl clear
+        "村里老人们说，最早这片海边什么都没有，只有崖顶上一座灯塔。夜里海里的人迷了路，向着这束光来。"
+        "来的人多了，有人就在光底下搭起了屋子。后来塔边砌起了墙，成了堡；崖下的屋子越盖越多，成了村子。"
+        "而这座灯塔的主人，就是村子的主人。"
+        "不过，那盏灯早就灭了，只剩下了这座堡垒。"
+        nvl clear
+        "小时候，这儿是你和贝克林的地盘。村里大人从来不让来，说太危险，那你们就专挑大人出海的时候来。"
+    else:
+        "荆棘堡还是老样子。海风从门洞里灌进去，呜呜地响。"
+
+label keep_menu:
+    $ tag_stash = check_tag("investigation", 12)
+    $ tag_wallclimb = check_tag("athletics", 10)
+    $ tag_beam = check_tag("athletics", BEAM_DC)
+    menu:
+        "你要做什么？"
+
+        "进去看看" if "keep.inside" not in visited:
+            $ visited.add("keep.inside")
+            nvl clear
+            # 作者润色过（2026-11-24）
+            "你侧着身子，从荆棘中间挤了进去，有点痛。"
+            "院子里的草长到了膝盖。不过正中间那块塌了一半的石台还在。"
+            "小时候你们在这儿玩骑士打仗。贝克林永远要当骑士，站在石台上挥树枝；你只能当海怪，蹲在底下假装准备要袭击村庄。"
+            "她说，等她长大了，这座堡就归她。"
+            nvl clear
+            # 瞭望台就是当年灯塔剩下的那截（2026-11-24）
+            # 风灯和毯子是贝克林的, 今晚轮她守塔（作者 2026-11-24）；空地上能问她, 夜里在塔顶点上
+            "墙角那截塔还留在原地，但顶上早没了灯，现在民兵拿它当瞭望台。墙根下有几个新踩的泥脚印，垛口边放着一盏没点的风灯和一卷毯子。看样子，今晚有人要在这儿守夜。"
+            "台顶的木梁上有一圈磨亮的印子，像是以前挂过什么东西。"
+            "往远处看，能看到环绕村庄的山与森林。"
+            # 小时候怎么看山和海（作者 2026-11-24 的稿, 删了骑士的强调；下面是 Claude 的润色候选, 【待作者确认】）
+            # 接夜聊里贝克林那句“我小时候真以为山里有个骑士”
+            "小时候，你们觉得山是好东西，海是坏东西。商队总是从山里来，带来各种新鲜玩意儿；村里的人死了，却是送到海上去的。"
+            "可大人们总说林子危险，天黑了还在村外晃的小孩，会被山里的骑士抓走。"
+            "你每回都吓得不敢出门。贝克林从来不怕，她最喜欢骑士了。"
+            "你们就趴在垛口上盯着山那边，看今天又有什么新鲜东西从山里出来。常常等到天都黑了，也没等到。"
+            # 木材（作者 2026-11-25）：先在描写里带一句。【待润色】
+            "墙根底下横着一根塌下来的旧梁，一头还卡在墙里。"
+            jump keep_menu
+
+        "看看门楣上的印子" if "keep.lintel" not in visited:
+            $ visited.add("keep.lintel")
+            # 作者润色过（2026-11-24）
+            "你踮起脚摸了摸。石头被磨得溜光，只摸得出边上一圈尖尖的角。不过终于能看到上面的情形了。"
+            "小时候贝克林说这是一顶王冠。你说是一圈荆棘。为这个，你们吵了一下午，吵到最后各扯了一根荆条下来决斗，当然最后是她赢了。"
+            jump keep_menu
+
+        # 下午的探索（作者 2026-11-24：要给玩家一点探索惊喜, 奖励要实在, 学 Roadwarden）。进去看过才有, 一层一层露出来
+        # 墙缝：你们小时候藏“赃物”的地方。翻出真的钱, 晚上能跟贝克林说（night.rpy）。第一次没找着, 再点就想起来了, 不卡人
+        "找找你们小时候藏东西的那块砖 [tag_stash]" if "keep.inside" in visited and "keep.stash" not in visited and "keep.stash.miss" not in visited:
+            call do_check("investigation", 12, can_reroll=False)
+            if _return["result"] == "success":
+                call keep_stash
+            else:
+                $ visited.add("keep.stash.miss")
+                "你沿着墙根一块一块地敲过去，敲得手指头都疼了，也没敲出哪块是空的。"
+                "明明记得就在这儿。难道是被谁拿走了？"
+            jump keep_menu
+
+        "再找找那块砖" if "keep.stash.miss" in visited and "keep.stash" not in visited:
+            "你闭上眼睛，想着小时候是从哪儿钻进来的：进门，左手边，数到第三个垛口底下……"
+            call keep_stash
+            jump keep_menu
+
+        "爬上塔顶看看" if "keep.inside" in visited:
+            jump keep_tower
+
+        "看看院子角落那块塌下去的石板" if "keep.inside" in visited and "keep.cellar.done" not in visited:
+            jump keep_cellar
+
+        # 旧梁：常年风吹日晒, 干透了, 但一头卡死在墙里。只试一次。份数是占位。【待润色】
+        "把墙根那根旧梁撬一截下来 [tag_beam]" if "keep.inside" in visited and "keep.beam" not in visited:
+            $ visited.add("keep.beam")
+            call do_check("athletics", BEAM_DC, can_reroll=False)
+            if _return["result"] == "success":
+                "你踩住梁身，抓着断口往上一掰。木头早就被风吹干了，咔的一声，断下来一大截。"
+                "敲一敲，声音又脆又空。是好柴。"
+                $ gain_item("wood", 2)
+            else:
+                "你憋红了脸，木梁纹丝不动。卡在墙里那头像是长进了石头里。"
+                "算了，它在这儿躺了这么多年，也不差再躺几年。"
+            jump keep_menu
+
+        # 没有情报、没有数值的选项（规矩, 暂定 2026-11-24）
+        "在墙根坐一会儿":
+            "海风很大，荆棘上的白花被吹得一颤一颤的。远处广场上，有人在试着乐器。"
+            jump keep_menu
+
+# ---------- 荆棘堡：墙缝 ----------
+# 钱的数目是占位（作者待定）。【待润色】
+label keep_stash:
+    $ visited.add("keep.stash")
+    "有一块砖碰上去声音发空。你抠住砖缝一拽，它就松了。"
+    "里面塞着一只油布小包，硬邦邦的，捆得严严实实。是贝克林的手艺，她打结从来打死结。"
+    "你用牙咬开结。里面是一把铜子，有几枚都发绿了。"
+    "那年夏天，你们帮人刮鱼鳞、捡贝壳、跑腿送信，一个子一个子攒下来的，说好了等攒够了就买一条自己的船。"
+    "后来船没买成，你也走了。钱倒是一个都没少。"
+    $ gain_item("coins", 4)
+    return
+
+# ---------- 荆棘堡：塔顶 ----------
+# 作者 2026-11-24：玩家自己打字想看哪儿（照念咒文的输入框）。伊斯平是回乡, 不是来调查：
+# 远处只看得清大轮廓, 这里只有回忆和“变了没变”, 不给情报。唯一的好处是望见弯腰的老树, ⑤丛林岔路多一条【已知】。
+# 文字全部【待润色】
+define KEEP_LOOK_WORDS = [
+    ("dock",     ["码头", "船", "港"]),
+    ("militia",  ["空地", "民兵", "练武", "训练"]),
+    ("houses",   ["民房", "房子", "屋子", "村子", "村庄", "屋顶", "村民"]),
+    ("square",   ["广场", "篝火", "柴堆", "台子", "集市"]),
+    ("forest",   ["林子", "森林", "树林", "丛林", "老树", "弯腰"]),
+    ("mountain", ["山"]),
+    ("sea",      ["海", "大海", "海面", "海上"]),
+    ("home",     ["家", "我家", "自己家", "伊斯平"]),
+    ("altar",    ["祭坛", "大树", "树下", "刻像", "供奉"]),
+]
+
+init python:
+    # 玩家打的字里含哪个关键词就看哪儿；先列的先认（“林子”先于“山”）
+    def keep_look_key(said):
+        for key, words in KEEP_LOOK_WORDS:
+            for w in words:
+                if w in said:
+                    return key
+        return None
+
+label keep_tower:
+    nvl clear
+    # 只能爬墙（作者 2026-11-24：晚上和贝克林也是爬上去的）。没爬上去就再爬一遍, 不卡人
+    if "keep.tower" not in visited:
+        menu:
+            "小时候你们上塔，从来都是顺着墙缝爬。"
+
+            "顺着墙缝爬上去 [tag_wallclimb]":
+                call do_check("athletics", 10, can_reroll=False)
+                if _return["result"] == "success":
+                    "手指一扣，脚尖一蹬，几下就翻上了垛口。身手还在。"
+                else:
+                    "爬到一半，脚下那块石头一松，你蹭着墙出溜了下去，手掌磨掉一层皮。"
+                    "你往手心啐了一口，又爬了一遍。这回总算翻上去了。还好没人看见。"
+        $ visited.add("keep.tower")
+        "风一下子灌了满怀。整个村子都在脚底下。"
+    else:
+        "你又爬上了塔顶。风还是那么大。"
+    if "hint.keep_look" not in visited:
+        $ visited.add("hint.keep_look")
+        "{size=-6}{color=#9a8f7e}（想看哪儿，就打出来。比如：码头、广场、海。）{/color}{/size}"
+
+label keep_tower_menu:
+    menu:
+        "往哪儿看呢？"
+
+        "看看……":
+            call screen spell_input("你往哪儿看？", ok_text="看")
+            if not isinstance(_return, str) or not normalize(_return):
+                jump keep_tower_menu
+            $ keep_look = keep_look_key(normalize(_return))
+            if keep_look is None:
+                "你朝那边望了半天，太远了，看不出什么名堂。"
+            elif ("keep.look." + keep_look) in visited:
+                "还是刚才那个样子。"
+            else:
+                $ visited.add("keep.look." + keep_look)
+                call expression "keep_look_" + keep_look
+            jump keep_tower_menu
+
+        "下去":
+            "你顺着墙缝爬了下去。"
+            jump keep_menu
+
+label keep_look_dock:
+    "码头上桅杆一根挨一根，人小得像撒在木板上的芝麻。几条船正往回划，船尾拖着一道白线。"
+    "小时候你觉得码头就是世界的尽头。后来你从那儿上了船，才知道世界远着呢。"
+    return
+
+label keep_look_militia:
+    "空地上一排小人在挥棍子，号子声顺着风断断续续地飘上来。"
+    "嗓门最大的那个，不用看也知道是谁。"
+    return
+
+label keep_look_houses:
+    "崖下的屋顶一个挨一个，挤得密密的，炊烟东一缕、西一缕。"
+    "有几间屋子你不认得，木头还是新的，白生生的。你走的这几年，村子悄悄长大了一圈。"
+    return
+
+label keep_look_square:
+    "广场中间的柴堆已经垒好了，比旁边的屋子还高。人一团一团地往那边聚。"
+    "今晚，你要站在那堆火跟前唱歌。"
+    return
+
+label keep_look_forest:
+    "村子后面就是林子，绿得发黑，一直连到山脚。"
+    "有一棵树歪得厉害，树冠几乎横着长，大老远就看得见。"
+    "是那棵弯腰的老树。九岁那年你们照着歌去找宝藏，第一站就是它。原来从这儿看，它离村子这么近。"
+    return
+
+label keep_look_mountain:
+    "山比林子远得多，灰蓝灰蓝的，山顶上压着几片云。"
+    "小时候你们就趴在这儿看它。现在看，它还是那么大，一点没变小。"
+    return
+
+label keep_look_sea:
+    "海一直铺到天边，亮得晃眼。"
+    "老人们说，很久以前，出海的人就是望着这座塔往回划的。现在塔上没有灯了，船还是照样回来。"
+    return
+
+label keep_look_home:
+    "你找了好一会儿，才找到自己家的屋顶。"
+    "比记忆里矮，烟囱没冒烟。整个下午，好像只有那一处是安静的。"
+    return
+
+label keep_look_altar:
+    "村里那棵大树最好认，树冠像一把撑开的伞。"
+    "树底下有人影晃了晃，弯腰放下什么，又走开了。"
+    return
+
+# ---------- 荆棘堡：地窖 ----------
+# 作者 2026-11-24：地窖里第一次教黑暗（hint_dark）。两条路下去：摸黑, 或者借塔顶贝克林的风灯（夜里她会发现灯油少了一截）。
+# 前半截是民兵放东西的地方（绷带、药膏, 拿不拿随你, 不做道德审判）；后半截是灯塔时代的旧油窖, 有一罐陈年灯油（能用几次）。
+# 摸黑也拿得到：药膏摸得出来, 油窖靠手摸到墙缝发现；有光用察觉看出来。地窖里锁住地图, 免得从地图走开、或者点火把跳回地点
+# 文字全部【待润色】
+default keep_cellar_lit = False   # 这次下地窖有没有带风灯
+
+label keep_cellar:
+    nvl clear
+    if "keep.cellar.seen" not in visited:
+        $ visited.add("keep.cellar.seen")
+        "院子角落有一块石板塌了下去，底下黑洞洞的，一架木梯斜插在里头。"
+        "小时候你们往里扔石头，听半天才听见响。贝克林说底下住着海怪，谁也没敢下去。"
+    else:
+        "那个黑洞还在院子角落张着嘴。"
+    menu:
+        "要下去吗？"
+
+        "摸黑下去":
+            $ keep_cellar_lit = False
+        "借塔顶那盏风灯下去" if "keep.tower" in visited:
+            $ visited.add("keep.lamp_borrowed")
+            $ keep_cellar_lit = True
+            "你上塔把那盏风灯拎了下来，掏出火石点上。火苗在玻璃罩里晃了晃，站稳了。"
+        "算了":
+            jump keep_menu
+
+    $ map_locked = True
+    if "keep.cellar.down" not in visited:
+        $ visited.add("keep.cellar.down")
+        "梯子看着有些年头了。"
+        call do_check("athletics", 10, can_reroll=False)
+        if _return["result"] == "success":
+            "你一级一级试着往下踩，梯子吱呀吱呀地叫，总算撑到了底。"
+        else:
+            "踩到第三级，咔嚓一声，梯子断了。你连人带梯子摔了下去，屁股着地，疼得眼前发黑。"
+            $ hp = max(hp - 3, 1)
+    else:
+        "你踩着剩下那半截梯子下去。"
+
+    if keep_cellar_lit:
+        $ torch_lit = True
+        "风灯照出一间低矮的石室，墙上挂满了水珠。靠墙码着几只木箱，最里头堆着一排破架子。"
+    else:
+        $ torch_lit = False
+        "头顶那一方天光只照得到脚边。再往里，就什么也看不见了。"
+        call hint_dark
+
+label keep_cellar_menu:
+    $ tag_box_look = check_tag("perception", 10)
+    $ tag_wall_feel = check_tag("investigation", 10, sight=False)
+    $ tag_wall_look = check_tag("perception", 12)
+    menu:
+        "地窖里。"
+
+        "翻翻那几只木箱" if "keep.cellar.box" not in visited:
+            $ visited.add("keep.cellar.box")
+            if torch_lit:
+                "箱子上烙着民兵的记号。打开一看：几卷绷带、一捆火绒，还有一小罐黑乎乎的药膏。"
+            else:
+                "你伸手往前摸，摸到几只木箱。掀开盖子，里面软的是布卷，硬的是一只小陶罐，凑到鼻子底下一闻，一股烂海草味。药膏。"
+            "看样子是民兵备在这儿的。"
+            menu:
+                "拿一罐药膏和一卷绷带":
+                    $ visited.add("keep.cellar.took")
+                    $ gain_items({"salve": 1, "bandage": 1})
+                    "反正贝克林是民兵。约等于是她给的。"
+                "不拿了":
+                    "你把盖子盖了回去。"
+            # 木材（作者 2026-11-25）：先带一句, 下面再出拆箱板的选项。【待润色】
+            "最底下还压着一只散了架的旧箱子。"
+            jump keep_cellar_menu
+
+        # 散架的旧箱子：板子刷过松焦油（现实里防潮的做法）, 外头潮, 里头还干。不用检定。【待润色】
+        "把那只散了架的旧箱子拆了" if "keep.cellar.box" in visited and "keep.cellar.planks" not in visited:
+            $ visited.add("keep.cellar.planks")
+            if torch_lit:
+                "板子外头刷过一层松焦油，黑亮黑亮的。"
+            else:
+                "板子摸上去黏糊糊的，凑近一闻，是松焦油。"
+            "外面摸着是潮的，掰开里头还干。焦油烧起来旺。你拆了几块，捆在一起。"
+            $ gain_item("wood")
+            jump keep_cellar_menu
+
+        # 后半截：有光用眼睛看出架子后面还有路；摸黑用手摸出墙缝透风（不靠眼睛, 不劣势）
+        "看看那排破架子后面 [tag_wall_look]" if torch_lit and "keep.oilroom" not in visited and "keep.wall.tried" not in visited:
+            $ visited.add("keep.wall.tried")
+            call do_check("perception", 12, can_reroll=False)
+            if _return["result"] == "success":
+                "风灯的火苗往一边歪。架子后面有风。"
+                call keep_oilroom
+            else:
+                "架子后面只有湿漉漉的石墙。"
+            jump keep_cellar_menu
+
+        "顺着墙摸过去 [tag_wall_feel]" if not torch_lit and "keep.oilroom" not in visited and "keep.wall.felt" not in visited:
+            $ visited.add("keep.wall.felt")
+            call do_check("investigation", 10, can_reroll=False, sight=False)
+            if _return["result"] == "success":
+                "摸到一排破架子后面，手背上一凉：墙缝里在往外透风。"
+                call keep_oilroom
+            else:
+                "墙又湿又滑，摸了一手青苔，什么也没摸出来。"
+            jump keep_cellar_menu
+
+        "上去":
+            $ torch_lit = True
+            $ map_locked = False
+            # 两样都看过了, 院子里就不再出现这个选项
+            if "keep.oilroom" in visited and "keep.cellar.box" in visited and "keep.cellar.planks" in visited:
+                $ visited.add("keep.cellar.done")
+            if keep_cellar_lit:
+                "你爬回院子，吹灭风灯，又把它放回了塔顶。"
+            else:
+                "你爬回院子。太阳晃得你直眯眼。"
+            jump keep_menu
+
+label keep_oilroom:
+    $ visited.add("keep.oilroom")
+    "你把架子挪开。后面是一道窄门，门里是一间更小的石室。"
+    "墙边立着一排半人高的陶瓮，大多碎了，墙上的烟熏一圈压着一圈，黑得发亮。"
+    "只有一只瓮还封着口。你撬开封泥，一股冲鼻子的味道扑出来，熏得你直往后仰。是灯油，不知道放了多少年。"
+    "你找了只完好的小罐，舀了满满一罐。"
+    $ gain_item("lamp_oil", 3)
+    return
+
+# ---------- 离开大树下：烤鱼摊的大婶 ----------
+# 方案（作者 2026-11-23）：她来送供品, 先说欢迎的话（体现伊斯平虽然是孤儿, 在村里很受欢迎）,
+# 然后三问三答, 问一个在地图上亮一个地点；最后催你先回家。问几个都行, 一个不问也能走。
+# 地点亮起来是“今天谁在哪儿、那儿有什么”, 不是“知道了某处在哪”（规矩, 暂定 2026-11-24）。
+# 领唱那一问只讲近况、不托付（2026-11-23 改, 作者认可）。台词全部【待润色】
+label tree_auntie:
+    $ visited.add("tree.auntie")
+    nvl clear
+    "刚走出树荫，迎面过来一个挎着篮子的大婶，篮子里是一捆小鱼干和几串还冒着热气的烤鱼。"
+    "是村里烤鱼摊的大婶。她来送供品。"
+    # 下面这句是作者润色过的（原来在广场, 挪到这里；“正在支摊子”去掉了）
+    "“哎哟，这不是伊斯平吗！”她一串烤鱼塞进你手里，“出去这么些年，还以为你在外头饿死了。瘦了瘦了，吃！”"
+    $ gain_item("grilled_fish")
+    # 外部意见里的细节（作者认可）+ 百家饭（候选, 见 08-world 伊斯平的身世）
+    "鱼尾巴烤糊了一截。小时候也是这样：好的留着卖，糊的塞给你们这帮小崽子。"
+    "你是吃村里的百家饭长大的。她家的烤鱼，少说占了一半。"
+    "“今年可算等着你回来过节了。”"
+
+    # 游历四选一（作者 2026-11-25：从夜聊挪到大婶这里, 下午起技能熟练就生效）。
+    # 四句选项照 06-idea-pool, 和 night.rpy 原来那四句一样；大婶的问话照作者的句子, 回应【待润色】
+    "“这几年到底死哪去了？信也不捎一封！”"
+    menu:
+        "“我跟着朝圣者走过一段，见过一些祭祀。”":
+            $ visited.add("origin.pilgrim")
+            $ origin = "pilgrim"
+            "“朝圣？那一路上有口热饭吃没有？”她又往你手里塞了一串，“难怪瘦成这样。”"
+
+        "“我抄过一段时间古书。”":
+            $ visited.add("origin.scribe")
+            $ origin = "scribe"
+            "“哎哟，咱们村出了个识文断字的！”她拍拍你的胳膊，“回头帮婶子写块招牌。”"
+
+        "“我在山野里独自过了一段日子。”":
+            $ visited.add("origin.wilds")
+            $ origin = "wilds"
+            "“一个人在山里？吃啥？啃树皮？”她又往你手里塞了一串，“吃，多吃点。”"
+
+        "“我在集市和码头卖过唱。”":
+            $ visited.add("origin.street")
+            $ origin = "street"
+            "“卖唱好啊，饿不着。”她笑起来，“晚上也给婶子唱一个，不收钱的那种。”"
+
+label tree_auntie_menu:
+    menu:
+        "“今天村里有什么热闹？”" if "auntie.q.fun" not in visited:
+            $ visited.add("auntie.q.fun")
+            "“码头上比钓鱼呢！”她朝海那边一指，“一年一回，一帮大老爷们坐成一排，比谁能把鱼王钓上来。”"
+            "“年年钓不上来，年年比。我家那口子也在里头凑数。”"
+            $ revealed.add("village_dock")
+            "{size=-6}{color=#9a8f7e}（地图上标出了：码头）{/color}{/size}"
+            jump tree_auntie_menu
+
+        "“哈根老头还在带民兵吗？”" if "auntie.q.hagen" not in visited:
+            $ visited.add("auntie.q.hagen")
+            "“带着呢！膝盖都那样了，还天天往空地上跑。”"
+            "“现在是贝克林替他吼人。今天下午他们还在民兵空地上练着，说是晚上要给节庆站岗。”"
+            $ revealed.add("village_militia")
+            "{size=-6}{color=#9a8f7e}（地图上标出了：民兵空地）{/color}{/size}"
+            jump tree_auntie_menu
+
+        "“今年谁领唱？”" if "auntie.q.singer" not in visited:
+            $ visited.add("auntie.q.singer")
+            # 广场上就不再问一遍（square_auntie 的同一问用这个 flag 藏掉）
+            $ visited.add("square.auntie.singer")
+            $ visited.add("rumor.lute")
+            "“渔夫家老大。这两年，都是他带着唱的。”"
+            "“他？他跟我学了三天琴就跑去打鱼了。”"
+            "“嗯。你走了以后，他又自己捡起来了。”她朝广场那边努了努嘴，“这会儿在台子边上拧琴呢。”"
+            $ revealed.add("village_fire")
+            "{size=-6}{color=#9a8f7e}（地图上标出了：广场）{/color}{/size}"
+            jump tree_auntie_menu
+
+        # 常驻：她催你先回家
+        "“不耽误您了，我先回家放东西。”":
+            "“去吧去吧。晚上广场见，给你留最大的那串！”"
+            "她挎着篮子，往大树那边去了。"
+    return
+
+# 供奉：任何自然产物或者钱币都可以（作者已定）。所有检定 +1, 直到下次睡觉（blessed, night_bed 清掉）。
+# 叙述不露数值（作者已定）。flag：这一天供过的标记（下午 altar.offer.day, 第二天早上 altar.offer.morning）
+label altar_offer(flag):
+    menu:
+        "放什么上去？"
+
+        "一枚钱币" if has_item("coins"):
+            $ lose_item("coins")
+        "那串烤鱼" if has_item("grilled_fish"):
+            $ lose_item("grilled_fish")
+        "那包熏鱼干" if has_item("smoked_fish"):
+            $ lose_item("smoked_fish")
+        "一份干粮" if has_item("rations"):
+            $ lose_item("rations")
+        "算了":
+            return
+
+    $ visited.add(flag)
+    $ blessed = True
+    "你把东西放在刻像前，和贝壳、干花摆在一起。"
+    "说不上为什么，你觉得手脚轻快了些。"
+    return
+
+# 第二天早上出发前也能来供奉（作者已定）。从 morning_farewell 调用
+label altar_morning:
+    "清早的大树下没有人。刻像前的贝壳又多了几个。"
+    menu:
+        "放点东西上去" if "altar.offer.morning" not in visited:
+            call altar_offer("altar.offer.morning")
+        "摸一摸树皮就走":
+            "树皮上还挂着露水，凉凉的。"
+    return
+
+# 切磋里“说话”（作者已定 2026-11-23）：提醒他注意呼吸。说完他稳住了架势, 不再闭眼乱抡（recruit_steady）
+label spar_talk:
+    menu (keep_page=True):
+        "提醒他注意呼吸" if "spar.breath" not in talk_used:
+            $ talk_used.add("spar.breath")
+            $ recruit_steady = True
+            "“喘气！别憋着，跟着呼吸走！”"
+            # 作者的句子（2026-11-23）
+            "你感觉新兵振作了起来，尝试调整呼吸，稳定架势。"
+        "再冲他喊两句" if "spar.breath" in talk_used:
+            "他已经稳住了，眼睛死死盯着你的棍子。"
+        # 不说了：退回“说话”花掉的行动点
+        "算了":
+            $ ap += 1
+    return None

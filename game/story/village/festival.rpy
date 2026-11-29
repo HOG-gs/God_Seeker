@@ -19,7 +19,8 @@
 label village_intro:
     scene black
     # 渔村是一张新地图：只留家这一个节点。吊坠一开始就带着, 不弹提示（和 mouth_intro 一样）
-    $ revealed = {"village_home"}
+    # 进村先到大树下, 再回家（作者 2026-11-23：进村 → 祭坛 → 归家）
+    $ revealed = {"village_tree"}
     $ current_node = None
     # 还没点进任何地点时, 状态栏显示的地名（默认是山洞 Demo 的“洞前”, state.rpy）
     $ current_place = "渔村"
@@ -27,9 +28,10 @@ label village_intro:
     # 开局带着 10 枚金币（作者已定）。和吊坠一样不弹提示, 赌骰子时用得上
     $ inventory["coins"] = 10
     # 开局穿戴的装备也在随身物品里（equipped 记着它们装在哪一栏, systems/equipment.rpy）
+    # 小圆盾不在开局：下午哈根家给, 装备教学也在那里（作者已定，2026-11-22；afternoon.rpy 的 hagen_shield）
     $ inventory["longsword"] = 1
-    $ inventory["small_shield"] = 1
     $ inventory["travel_armor"] = 1
+    $ equipped["offhand"] = None
     # 预感关着：神还没在看你, 检定选项上只有技能名。闷响之后才打开（festival_rumble）
     $ divine_sight = False
     # 灵感也先不显示：重掷要到⑤丛林才教（作者已定）
@@ -39,10 +41,13 @@ label village_intro:
     $ torch_lit = True
 
     # 开场一样一样地出来（学 Roadwarden）：引子（正史）→ 章节标题 → 音乐 → 状态栏 → 几句入场 → 地图。
-    # 新加的入场几句和章节标题待润色
+    # 新加的入场几句和章节标题作者已润色 2026-11-21
     call prologue
     $ renpy.pause(1.0, hard=True)
-    show expression Text("{size=64}第一章{/size}\n\n{size=40}丰收节{/size}", text_align=0.5, color="#e8c170") as chapter_title at truecenter
+    # 章节标题：像伊斯平晚年写的回忆录, 一章一个“地方 · 那件事”（作者 2026-11-23）。
+    # 下面一行小字的落款和引子的“——《大典》新卷·序”对照：那边是正史, 这边是他自己的记录。
+    # 落款的书名是 Claude 的占位, 待作者定
+    show expression Text("{size=30}{color=#9a8f7e}第一章{/color}{/size}\n\n{size=60}渔村 · 丰收节{/size}\n\n\n{size=26}{color=#9a8f7e}——伊斯平手记{/color}{/size}", text_align=0.5, color="#e8c170") as chapter_title at truecenter
     with Dissolve(1.5)
     $ renpy.pause(2.0)
     hide chapter_title
@@ -53,12 +58,19 @@ label village_intro:
     show screen status_bar
     with Dissolve(1.0)
 
-    "海风里混着烤鱼和麦酒的味道。"
-    "你站在村口的坡上，望着底下的渔村。几年没回来，屋顶好像都矮了一截。"
-    "广场那边已经搭起了木台，有人在往篝火堆上添柴。远远地，你听见有人在调一把走了音的琴。"
-    "你是今天下午才回到村子的。离节庆开场还有一会儿，先回家放下东西罢。"
+    # 原来的入场四句（作者已润色 2026-11-21）先留着, 新开场定稿后再删：
+    # "海风里混着烤鱼和麦酒的味道。"
+    # "你站在村口的坡上，望着底下的渔村。几年没回来，屋顶好像都矮了一截。"
+    # "广场那边已经搭起了木台，有人在往篝火堆上添柴。远远地，你好像听见有人在调一把走了音的琴。"
+    # "你是今天下午才回到村子的。离节庆开场还有一会儿，先回家放下东西罢。"
+    # 新开场（作者给的骨架, Claude 润色, 待作者润色 2026-11-23）：进村 → 大树下
+    "你是今天下午才回到村子的。"
+    "进村的路上，海风里已经混着烤鱼和麦酒的味道。广场那边搭起了木台，远远地，有人在调一把走了音的琴。"
+    "村口那棵大树还在老地方。树底下围着几个人，手里都拎着东西。"
+    "是去送丰收节的供品。年年如此。"
+    "好不容易回来一趟，也去拜一拜罢。"
 
-    # 地图第一次出现：和提示同时淡入（照 mouth_intro）
+    # 地图第一次出现：和提示同时淡入（照 mouth_intro）。先回家, 从家里再去民兵空地（作者定的顺序，2026-11-23）
     show screen left_panel
     with Dissolve(1.0)
     # 全游戏第一次点地图：提示只在这里说一次（作者已定）
@@ -67,25 +79,52 @@ label village_intro:
     window show
     call screen left_panel(choosing=True)
     show screen left_panel
-    $ enter_location("village_home")
+    $ enter_location("village_tree")
     nvl clear
-    jump home_enter
+    jump tree_enter
 
 # ---------- 回家 ----------
 label home_enter:
-    "家里的门还是那样，要用肩膀顶一下才推得开。屋里一股潮气，桌上落了层灰，窗台上那排海螺壳还是你小时候摆的。"
+    if "day.home" not in visited:
+        "家里的门还是那样，要用肩膀顶一下才推得开。屋里一股潮气，桌上落了层灰，窗台上那排海螺壳还是你小时候摆的。"
+        # 第一次回家：放下行囊, 听见民兵空地的号子, 地图上出现民兵空地（afternoon.rpy）
+        call day_home_first
+    else:
+        # 吊坠丢了还没察觉的话, 走到这里才发现（afternoon.rpy 的 day_arrive）
+        call day_arrive
+        # 待润色：
+        "你推开家门。屋里还是那股潮气。"
 
 label home_menu:
     menu:
         "你要做什么？"
+
+        # 看看身上的东西：第一次打开背包, 吊坠的来历（作者 2026-11-23；afternoon.rpy 的 home_self）
+        "看看身上的东西" if "home.self" not in visited:
+            call home_self
+            jump home_menu
+
+        "推开窗户" if "home.window" not in visited:
+            call home_window
+            jump home_menu
 
         "打开行囊" if "home.pack.seen" not in visited:
             $ visited.add("home.pack.seen")
             "行囊里是这几年走南闯北攒下的家当：几件换洗衣服、一小包干粮、火绒……还有你的鲁特琴。"
             jump home_menu
 
-        # 第一次拿东西：拿完背包就能打开了（gain_item 设 bag_unlocked）
-        "拿上鲁特琴":
+        # 下午到此为止：回家在床边坐下才进晚上（作者已定，2026-11-22；2026-11-23 改成这个说法, 括号里写明会等到晚上）。
+        # 2026-11-24：不切磋也能等到天黑（新流程里切磋可以不打；吊坠没丢的话, 埃尔多那条线就不出现）。
+        # 原来是“切磋完才有”：if "spar.done" in visited and "day.dusk" not in visited
+        "在床边坐一会儿（会等到晚上）" if "day.dusk" not in visited:
+            jump day_dusk
+
+        # 出门：右栏提示去点左边的地图（作者 2026-11-23）。天黑后地图锁着, 由敲门那段带你走
+        "离开家门" if "day.dusk" not in visited:
+            jump home_leave
+
+        # 天黑以后才拿琴（2026-11-22 改：下午先逛村子）。拿完背包就能打开了（gain_item 设 bag_unlocked）
+        "拿上鲁特琴" if "day.dusk" in visited:
             "今晚是要唱歌的。你把鲁特琴从行囊里抽出来，拨了两下，拧紧了一根松了的弦。"
             $ gain_item("lute")
             # 装进乐器栏：从此表演检定多加一次熟练
@@ -103,9 +142,44 @@ label home_menu:
             $ gain_item("treasure_map")
             jump home_menu
 
+# 离开家门：右栏只留一行提示, 等玩家点地图上的地点。点回家里就当没出门。
+# “离开家门”天黑前一直都在, 所以家里的菜单不会一项都没有（菜单空了 Ren'Py 会直接往下走, 掉进 home_knock）
+# 从任何地点出门：和 home_leave 一样, 右栏只留一行提示, 等玩家点地图。点回当前地点就回到它的菜单（MAP_NODES 的 hub）。
+# 回家走 home_enter, 别的地点走各自的入口 label
+label leave_here:
+    nvl clear
+    "{size=-6}{color=#9a8f7e}（点击左侧地图，选择要去的地方）{/color}{/size}{nw}"
+    window show
+    call screen left_panel(choosing=True)
+    $ _dest = _return
+    show screen left_panel
+    nvl clear
+    if _dest == current_node:
+        $ renpy.jump(MAP_NODES[_dest]["hub"])
+    $ enter_location(_dest)
+    $ renpy.jump(MAP_NODES[_dest]["label"])
+
+label home_leave:
+    nvl clear
+    "{size=-6}{color=#9a8f7e}（点击左侧地图，选择要去的地方）{/color}{/size}{nw}"
+    window show
+    call screen left_panel(choosing=True)
+    $ _dest = _return
+    show screen left_panel
+    nvl clear
+    if _dest == "village_home":
+        jump home_menu
+    $ enter_location(_dest)
+    $ renpy.jump(MAP_NODES[_dest]["label"])
+
 label home_knock:
     # 从这里到唱完都是连着的演出, 锁住地图免得点走
     $ map_locked = True
+    # 钓了一下午鱼王：贝克林是在码头找到你的, 陪你回家拿琴, 不再敲门（sidequests.rpy 的 fish_dusk）。待润色：
+    if "fish.done" in visited:
+        "贝克林在门口直跺脚：“快点快点，要点篝火了！”"
+        call move_to("village_fire")
+        jump square_intro
     # 敲门：音乐先暂停（不是停掉, 后面从原处接着放）；敲门声隔一会儿敲一次, 玩家不点就一直敲。
     # "<silence 1.5>" 是 Ren'Py 播放列表里的一段静音, 两次敲门之间空 1.5 秒
     $ renpy.music.set_pause(True, channel="music")
@@ -113,30 +187,42 @@ label home_knock:
     "琴还没调好，就有人来砸门了。"
     # 玩家点了才走到这里：敲门声停下
     $ renpy.music.stop(channel="sound", fadeout=0.2)
-    # 篝火改成开唱前才点（作者已定，2026-11-20）, 这句跟着改, 待润色：
+    # 篝火改成开唱前才点（作者已定，2026-11-20）, 这句跟着改, 作者已润色 2026-11-21：
     "“快点快点，要点篝火了！”"
     "是贝克林。她一把把你拽出门，往广场那边拖。"
     # 开始介绍她：音乐从刚才暂停的地方接着放, 音量慢慢回来
     $ renpy.music.set_volume(0.0, channel="music")
     $ renpy.music.set_pause(False, channel="music")
     $ renpy.music.set_volume(1.0, delay=2.0, channel="music")
-    # 贝克林的入场介绍（待润色）。只写玩家此刻该知道的：从小的朋友、现在是民兵；骑士梦留到③夜聊
-    "贝克林，你从小玩到大的朋友。小时候你们一起爬礁石、偷划渔船，挨骂也是一起挨的。"
-    "你走的那年，她刚进了村里的民兵队。现在腰间挂着短棍，胳膊粗了一圈，看样子已经是队里的老人了。说是民兵，村里其实也没什么好防的，多半是巡夜、帮人修渔网。"
-    "“你这几年都死哪儿去了？连封信都没有。”"
-    "“写了啊，托商队捎的。”"
-    "“那肯定是商队嫌你字丑，扔海里了。”她上下打量你一眼，“说吧，这回待几天？”"
-    "“过完节就走，明天下午。”"
-    "“……就一天？”她翻了个白眼，“行吧，那今晚咱们好好喝一顿。”"
+    # 贝克林的入场介绍和“死哪儿去了”那几句, 2026-11-22 挪到下午民兵空地（afternoon.rpy 的 militia_first）。
+    # 这里改成下午已经见过面的口气。待润色：
+    if "spar.done" in visited:
+        "“你下午睡了一觉吧？脸上还有席子印呢。”"
+        "“养精蓄锐。今晚是要唱歌的。”"
+        "“唱砸了，别说认识我。”"
+    else:
+        # 下午没去民兵空地（2026-11-24 起切磋可以不打）：这是第一次见她。样子和叙旧照下午那版（作者已润色）, 头尾两句【待润色】
+        "跑到半路，她才回过头，借着各家门口的灯上下打量你。"
+        call becklin_looks
+        "“回来了一下午，也不来空地找我。还得我上门来逮你。”"
+        call becklin_catchup
     # 自己点地图走去广场（作者已定：渔村里换地点都让玩家手动点）
     call move_to("village_fire")
     jump square_intro
 
 # ---------- 广场 ----------
 label square_intro:
-    # 篝火还没点（作者已定，2026-11-20）；前半句待润色
+    # 篝火还没点（作者已定，2026-11-20）；前半句作者已润色 2026-11-21
     "广场中央的柴堆垒得比人还高，还没点火。码头上堆着今年最后一网鱼，孩子们在人腿之间钻来钻去。远处，林子黑压压地连着山，山顶还挂着最后一点夕阳。"
     "你已经好几年没在家过节了。"
+    # 下午的支线带来的（sidequests.rpy）。待润色：
+    if "fish.landed" in visited:
+        "柴堆旁边架起了一口大锅。大婶抡着刀，冲你喊：“今晚的主菜是你钓的鱼王！”"
+    if "fish.wet" in visited:
+        "大婶看了你一眼就乐了：“下午掉海里了吧？衣服还没干呢！”"
+    # 下午一直没找到吊坠：埃尔多自己找上门来（作者已定；afternoon.rpy 的 eldo_dusk）。保证唱歌前拿回来
+    if "pendant.lost" in visited and "pendant.back" not in visited:
+        call eldo_dusk
 
 # 小菜单：可以都点, 也可以直接往篝火去
 label square_menu:
@@ -149,19 +235,24 @@ label square_menu:
             $ gain_item("grilled_fish")
             jump square_menu
 
-        # 节庆小游戏：全游戏第一次检定在这里（唱歌那次是第二次）。各玩一次, “算了”可以回头再来
+        # 节庆小游戏。各玩一次, “算了”可以回头再来（检定说明 2026-11-23 挪到下午第一个带骰子的选项, check_hint 只说一次）
         "去民兵的投斧摊看看" if "fest.axe" not in visited:
             jump fest_axe
 
         "去旁边水手和渔夫的桌子看看掷骰子" if "fest.dice" not in visited:
             jump fest_dice
 
+        # 鲜鱼猜谜（骨架四, sidequests.rpy）
+        "去鲜鱼猜谜的摊子看看" if "fish.riddle" not in visited:
+            call fish_riddle
+            jump square_menu
+
         "往篝火那边去":
             jump square_gong
 
 # ---------- 节庆小游戏 ----------
 # 教属性检定：两样游戏用不同的属性（投斧是力量, 赌骰子是感知、魅力或敏捷）。都不给重掷（重掷在丛林才教）。
-# 文字照 Claude Docs「第一章：丰收节」的广场小游戏, 标了“待润色”的是 Claude 补的。
+# 文字照 Claude Docs「第一章：丰收节」的广场小游戏, 标了“作者已润色 2026-11-21”的是 Claude 补的。
 
 # 第一次碰到带骰子的选项时, 先用一行小字说清楚检定是什么, 只说一次
 label check_hint:
@@ -205,6 +296,12 @@ init python:
 
 label fest_dice:
     "旁边水手和渔夫围着一张桌子掷骰子比大小。缺了门牙的水手冲你招手：“来来来伊斯平，还是老规矩，谁出千就双倍。”"
+    if "fish.snapped" in visited:
+        "“哟，下午线断了那位！”他冲桌上的人挤眼睛，“鱼王没钓着，钱可别再输了。”"
+    # 骰子疑云（sidequests.rpy）：下午做过的事改变这张桌子
+    call dice_night
+    if _return:
+        jump square_menu
     if not has_item("coins", DICE_BET):
         "你摸了摸钱袋，空的。还是算了。"
         jump square_menu
@@ -213,7 +310,7 @@ label fest_dice:
     $ tag_deception = check_tag("deception", 12)
     $ tag_cheat = check_tag("sleight_of_hand", 12)
     # 结果记在 fest.dice.won / fest.dice.lost / fest.dice.caught（出千被抓）, ③夜聊可以提
-    # 下面每个分支的文字都是 Claude 补的, 待润色
+    # 下面每个分支的文字都是 Claude 补的, 作者已润色 2026-11-21
     menu:
         "盯着他的脸再加注 [tag_insight]":
             $ visited.add("fest.dice")
@@ -234,12 +331,12 @@ label fest_dice:
             call do_check("deception", 12, can_reroll=False)
             if _return["result"] == "success":
                 $ visited.add("fest.dice.won")
-                "你慢悠悠地把注加了一倍，脸上一点表情都没有。缺牙水手犹豫了半天，把骰子一推：“不玩了，算你狠。”"
+                "你慢悠悠地把注加了一倍，脸上一点表情都没有。缺牙水手犹豫了半天，把骰子一推：“妈的，不玩了，算你狠。”"
                 call dice_won
                 $ gain_item("coins", DICE_BET)
             else:
                 $ visited.add("fest.dice.lost")
-                "你刚开口吹，旁边的渔夫就笑出了声：“唱歌行，骗人不行！”"
+                "你刚开口吹，旁边的渔夫就笑出了声：“诶诶诶，又要玩那套，这次不行，伊斯平！”"
                 call dice_lost
                 $ pay_coins(DICE_BET)
 
@@ -266,7 +363,8 @@ label fest_dice:
         "老老实实掷骰子":
             $ visited.add("fest.dice")
             "你把骰子往桌上一扔。"
-            if renpy.random.random() < 0.5:
+            # 他在出千：老老实实掷几乎必输（作者已定，2026-11-22）
+            if renpy.random.random() < (0.1 if dice_rigged() else 0.5):
                 $ visited.add("fest.dice.won")
                 "掷了个大的。缺牙水手骂骂咧咧地认了账。"
                 call dice_won
@@ -281,7 +379,7 @@ label fest_dice:
             pass
     jump square_menu
 
-# 赢了：水手的哀嚎；输了：水手叫你常来（作者已定, 文字待润色）
+# 赢了：水手的哀嚎；输了：水手叫你常来（作者已定, 文字作者已润色 2026-11-21）
 label dice_won:
     "缺牙水手抱着脑袋哀嚎：“我这一晚上的酒钱啊！”"
     return
@@ -293,12 +391,17 @@ label dice_lost:
 label square_gong:
     # 敲锣：作者觉得太突兀（2026-11-20）。先给一句铺垫, 音乐慢慢压下去, 锣声也放轻；锣声过了, 叫好声起来时从原处接着放
     # 点篝火：给今年走了的人照路（作者已定，2026-11-20）。渔村丧葬习俗的一部分, 村里人只当老规矩, 不说路通到哪里。
-    # 第一章安息结局收尾那颗星接的就是这句（cave/inner.rpy inner_finale）。村长的话作者已定, 其余待润色：
+    # 第一章安息结局收尾那颗星接的就是这句（cave/inner.rpy inner_finale）。村长的话作者已定, 其余作者已润色 2026-11-21：
     "天色暗了下来。村长举着火把走到柴堆前，广场上慢慢静了。"
     "“给今年走了的人照个亮，让他们找得到路。”"
     "火把一碰，干柴噼啪作响，火苗一路窜了上去。火星子越飘越高，散进了夜空里。"
-    # 待润色：
+    # 下午润喉茶没配成：婆婆把茶送到广场（作者已定, 2026-11-25；herb.rpy 的 herb_night）
+    call herb_night
+    # 作者已润色 2026-11-21：
     "篝火边，村长提起了锣槌。"
+    # 下午从哈根阁楼上取下来的那面（afternoon.rpy 的 hagen_gong）。待润色：
+    if "hagen.gong" in visited:
+        "那面锣，就是你下午从哈根的阁楼上取下来的。"
     $ renpy.music.set_volume(0.0, delay=1.0, channel="music")
     $ renpy.pause(1.0, hard=True)
     $ renpy.music.set_pause(True, channel="music")
@@ -310,8 +413,21 @@ label square_gong:
     $ renpy.music.set_volume(1.0, delay=2.0, channel="music")
     "台下一片叫好。这几年替你领唱的是渔夫家的大儿子，他刚清了清嗓子，就有人喊：“今年伊斯平回来了，让他唱！”"
     "“伊斯平！伊斯平！”"
-    "渔夫家的大儿子如释重负：“可算回来了！我这嗓子，再唱一年估计是把鱼都吓跑了。”"
+    # 下午教他弹过琴：这句换掉（骨架五）。待润色：
+    if "lute.taught" in visited:
+        "渔夫家的大儿子如释重负：“可算回来了！唱我是不唱了……琴我倒想接着学。”"
+    else:
+        "渔夫家的大儿子如释重负：“可算回来了！我这嗓子，再唱一年估计是把鱼都吓跑了。”"
     "背后有人推了你一把。“愣着干嘛，”贝克林说，“今晚的酒钱就指望你了。”"
+    # 润喉茶（婆婆的草药小屋, herb.rpy）：上台前喝一份, 下一次表演检定优势（作者 2026-11-26 定）。“使用道具”还没做, 先在这里问。待润色：
+    if has_item("throat_tea") and not tea_drunk:
+        menu:
+            "上台前，先喝一口润喉茶":
+                $ lose_item("throat_tea")
+                $ tea_drunk = True
+                "你拧开小罐子，一口灌了下去。甜丝丝的，嗓子一下子润开了。"
+            "直接上台":
+                pass
     "你跳上了木台。"
 
     # 开唱前的选择：无检定, 记下冲谁打的招呼
@@ -347,7 +463,13 @@ label festival_song:
     "你抱起鲁特琴，拨了拨弦。台下慢慢静了下来，等你起头。"
 
 label festival_song_open:
-    $ tag_perform = check_tag("performance", 12)
+    # 下午的润喉茶里放了缬草（臭根）：唱歌犯困, 表演劣势（规格「草药图鉴」④）。只管直接开唱这条路, 弹琴起头是小游戏, 不受影响
+    $ song_sleepy = "tea.valerian" in visited
+    if song_sleepy and "tea.valerian.yawn" not in visited:
+        $ visited.add("tea.valerian.yawn")
+        # 待润色：
+        "下午那碗茶的劲儿上来了。你眼皮发沉，差点当着全村人打个哈欠。"
+    $ tag_perform = check_tag("performance", 12, dis=song_sleepy)
     menu:
         "弹出丰收之歌的开头":
             call perform("harvest")
@@ -356,7 +478,7 @@ label festival_song_open:
                 jump festival_song_open
 
         "直接开唱 [tag_perform]":
-            call do_check("performance", 12, can_reroll=False)
+            call do_check("performance", 12, can_reroll=False, dis=song_sleepy)
             # 掷骰这条路没有经过 perform, 歌从头放
             $ play_music(MUSIC_SONG)
 
@@ -364,9 +486,12 @@ label festival_song_open:
         $ visited.add("fest.song.good")
         # 作者的意思, Claude 润色（待作者看）：
         "第一个音从你指尖弹了出来。台下先是几个人跟着哼，接着全场都慢慢地齐唱起来。"
+    # 下午帮他调好了琴：他在旁边伴奏（骨架五）。待润色：
+    if "lute.tuned" in visited:
+        "渔夫家的大儿子抱着调好的琴坐在台边，跟着你拨起了和弦。"
     else:
-        # 待润色：
-        "第一个音就有点发紧。你干咳一声，硬着头皮唱了下去。"
+        # 作者已润色 2026-11-21：
+        "第一个音喉咙有点发紧。你干咳一声，硬着头皮唱了下去。"
 
     nvl clear
     "{color=[LYRIC_COLOR]}[SONG_STORY]{/color}{w=[LYRIC_WAIT]}{nw}"
@@ -546,7 +671,7 @@ label fest_stranger_menu:
     "他拄着手杖走进了人群。走之前，他回头往山的方向望了一眼。"
     $ gain_clue("stranger")
 
-    # 贝克林拉你去喝酒：地图上的旧船这时才出现
+    # 贝克林拉你去喝酒：老地方是荆棘堡（2026-11-24 从码头尽头的旧船挪过来, 作者）
     nvl clear
     "“发什么呆呢？”贝克林端着两大杯酒回来了，“那人谁啊？”"
     # 问过名字就说得出来
@@ -555,16 +680,17 @@ label fest_stranger_menu:
     else:
         "“不认识，一个外乡人。”"
     "“行了行了，别跟人聊了，酒都要臭了。走，老地方。”"
-    call move_to("village_drink")
+    $ visited.add("night.keep")
+    call move_to("village_keep")
     jump drink_enter
 
-# ---------- 还没写的部分 ----------
-# 地图上的“篝火”先指到这里, 免得点了报错
+# ---------- 地图上的“广场” ----------
+# 下午自己点进来：正在搭台（afternoon.rpy 的 square_day）。晚上是 move_to 走过来、接 square_intro, 不经过这里
 label fire_enter:
-    jump festival_todo
+    jump square_day
 
 label fire_menu:
-    jump festival_todo
+    jump square_day_menu
 
 label festival_todo:
     $ map_locked = False

@@ -14,6 +14,8 @@ label mouth_intro:
     # 顶部状态栏一直挂着（以前在 start 里显示, 现在由各自的开场决定什么时候淡入）
     show screen status_bar
     with dissolve
+    # 洞口的风：一开场就有（开场文字写的就是风）；之后按地点切换, 见 audio.rpy 的 area_music
+    $ play_ambience(AMB_WIND, volume=0.3)
 
     # 从渔村一路过来（⑥, 作者已定）：不再重新介绍伊斯平和吊坠, 第一章都交代过了；口子丛林最后已经写过, 这里不重复
     if from_village():
@@ -90,9 +92,7 @@ label mouth_menu:
             # 进入通道, 它也随之出现在地图上
             $ enter_location("cave_path")
             jump path_enter
-
-        "转身离开山洞":
-            jump mouth_leave
+        # “转身离开山洞”和结局“未曾踏入”删掉了（作者已定 2026-11-21）
 
 
 # ---------- 石碑 ----------
@@ -492,7 +492,7 @@ label mouth_staff_menu:
             else:
                 $ visited.add("mouth.staff.looked")
                 "木头被手磨得发亮，握的地方甚至都凹下去一小段，正好能放下四根手指。杖头缠着褪色的布条，上面端包着铁，已经磨歪了，这样的设计，显然不是为了战斗。似乎是专门为了僧侣和朝圣者设计的手杖，让他们能在漫长的旅途中稳住脚步。"
-                # ⑥（作者已定）：认出昨晚那个外乡人。缩写用“V”是 Claude 选的, 待作者看
+                # ⑥（作者已定）：认出昨晚那个外乡人。缩写用“V”（作者已定 2026-11-21）
                 if from_village() and "fest.met_stranger" in visited:
                     "你认得这根手杖。杖头缠着褪色的布条，和昨晚那个外乡人拄的一模一样，这上面好像还有他名字的缩写：一个“V”。"
                     if "fest.stranger.name" in visited:
@@ -518,19 +518,3 @@ label mouth_staff_menu:
 
         "先不看了":
             jump mouth_camp
-
-
-# ---------- 离开：直接结束游戏 ----------
-
-label mouth_leave:
-    menu:
-        "真的要就这样离开吗？"
-
-        "还真是":
-            "你在洞口站了很久，最后还是转过身去。"
-            "也许有些传说，就该一直只是传说。"
-            "【结局：未曾踏入】"
-            return
-
-        "还是算了":
-            jump mouth_menu

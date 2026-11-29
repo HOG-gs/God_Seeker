@@ -36,6 +36,13 @@ label jungle_edge:
             call move_to("jungle_stone")
             jump jungle_stone
 
+        # 下午在荆棘堡塔顶望见过它（afternoon.rpy 的 keep_look_forest, 作者 2026-11-24）。【待润色】
+        "{color=#e8c170}【已知】{/color}“在荆棘堡塔顶望见过，那棵歪得最厉害的树。”" if "keep.look.forest" in visited:
+            $ visited.add("jungle.via_tower")
+            "你认准了那棵树歪过去的方向，拐上了左边的小径。"
+            call move_to("jungle_stone")
+            jump jungle_stone
+
         "{color=#e8c170}【已知】{/color}“藏宝图上，弯腰的老树在石头左边。”" if has_item("treasure_map"):
             $ visited.add("jungle.via_map")
             "你拐进左边的小径，直接往石头那边去。"
@@ -47,7 +54,7 @@ label jungle_edge:
             # 路过石头时让玩家自己选停不停（作者已定, 2026-11-20）：不停的话拿不到“跟着唱”, 迷路区第一关更难
             "你路过那块会唱歌的石头，风从石缝里呜呜地吹过。"
             menu:
-                # 选项文字待润色
+                # 选项文字作者已润色 2026-11-21
                 "停下来听听":
                     call move_to("jungle_stone")
                     jump jungle_stone
@@ -81,7 +88,7 @@ label jungle_stone_menu:
         # 演奏小游戏第三档“靠耳朵学”还没做, 先用表演检定占位（文档）
         "弹出哨声里的那个音 [tag_listen]" if "jungle.stone.play" not in visited:
             $ visited.add("jungle.stone.play")
-            call do_check("performance", 12)
+            call perform("stone", by_ear=True)
             if _return["result"] == "success":
                 "琴弦和风声对上的一瞬间，那个低音变得清清楚楚。“就是这个！”"
                 jump jungle_stone_tone
@@ -188,10 +195,10 @@ label jungle_boar:
             call do_check("intimidation", 12)
             if _return["result"] == "success":
                 $ visited.add("jungle.boar.scared")
-                # 【占位】威吓成功、失败的两句, 待作者定
+                # 威吓成功、失败的两句（作者已润色 2026-11-21）
                 "你猛地张开双臂，大吼一声。它往后一缩，带着猪崽钻进了林子。"
                 jump jungle_after_boar
-            "它没被唬住，反而更火了。"
+            "它没被唬住，反而愤怒地向你冲来了。"
             call jungle_boar_fight()
             jump jungle_after_boar
 
@@ -210,6 +217,14 @@ label jungle_boar:
             $ lose_item("smoked_fish")
             $ visited.add("jungle.boar.fish")
             "味道太冲了。野猪的鼻子动了两下，带着一串猪崽拱过去了。"
+            jump jungle_after_boar
+
+        # 荆棘堡地窖里的陈年灯油（afternoon.rpy 的 keep_oilroom）, 用掉一份。和熏鱼干一个靠味道、一个靠火。【待润色】
+        "{color=#e8c170}【物品】{/color}往火把上浇一点灯油" if has_item("lamp_oil"):
+            $ lose_item("lamp_oil")
+            $ visited.add("jungle.boar.oil")
+            "你拔开罐塞，往火把头上一浇，呼地一下，火苗窜起半人高，黑烟裹着那股冲鼻子的味道往前一扑。"
+            "野猪嗷地叫了一声，掉头就跑，猪崽们一个跟着一个滚进了灌木丛。"
             jump jungle_after_boar
 
         "【游历·山野】别跑，侧着身子慢慢往后退 [tag_back]" if origin == "wilds":
@@ -400,7 +415,7 @@ label jungle_maze_lost:
         "“再一次，伊斯平，石头在追着你跑吗？”"
     # 力竭：第二次和第四次回来各 +1, 最多 +2（作者已定）
     if jungle_maze_loops in (2, 4):
-        # 力竭时给一句描写（作者已定；这句 Claude 写的, 待润色）
+        # 力竭时给一句描写（作者已定；这句 Claude 写的, 作者已润色 2026-11-21）
         "腿越走越沉，你感觉越来越累了。"
         $ gain_exhaustion()
     # 提示一次比一次明显（作者已定）
@@ -429,7 +444,7 @@ label jungle_cliff:
     "{color=[LYRIC_COLOR]}“看见山的影子，低下头，别张望。”{/color}"
     "你低下头。"
 
-    # 接⑥洞口。⑥的改写（认出手杖、外乡人并进先行者……）还没做, 先接原来的 mouth_intro。
+    # 接⑥洞口（mouth_intro 里 from_village() 的那一版）。
     # 进洞前把火把熄掉、地图换成山洞（mouth_intro 会点火把）
     nvl clear
     $ stop_ambience(fade=2.0)

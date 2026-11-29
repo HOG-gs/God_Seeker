@@ -9,6 +9,9 @@ init python:
         store.map_fresh = nid if nid not in nodes_entered else None
         # 真正走进来过的地点（地图上画成“去过”的圆点）
         nodes_entered.add(nid)
+        # 渔村里走了几步：哈根回家的进度看它（story/village/afternoon.rpy）
+        if nid.startswith("village_"):
+            store.village_moves += 1
         # 走进一个地点：左栏还是整张地图（作者要的）, 玩家点右上角“场景”才放大成这个地点的场景
         store.map_view = "map"
         # 洞穴 / 神殿的 BGM（systems/audio.rpy）。同一首在放就不重来

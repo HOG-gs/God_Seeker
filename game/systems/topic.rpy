@@ -18,7 +18,7 @@ define TOPICS = {
         "skeleton": "becklin_on_skeleton",
         "_default": "becklin_on_other",              # 挑到表里没有的：“你拿这个给我看干嘛？”
     },
-    # 第一章节庆夜里, 码头尽头的旧船上（story/village/night.rpy）
+    # 第一章节庆夜里, 荆棘堡塔顶（story/village/night.rpy）
     "becklin_night": {
         "pendant": "becklin_n_pendant",
         "harvest_song": "becklin_n_song",

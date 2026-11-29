@@ -154,6 +154,51 @@ define ENEMIES = {
         "talk_label": "sow_talk",
     },
 
+    # 第一章下午：和贝克林在民兵空地切磋（story/village/afternoon.rpy）。第一场战斗（作者已定，2026-11-22）
+    # spar：切磋。输了不算倒下（player_down 里用 down_text, 不放倒下的音乐）, 打完生命恢复原样
+    # 数值是占位：她是民兵, 旧皮甲 AC 13（08-world 贝克林的属性候选）；短棍伤害压低, 反正打完不算伤
+    # 描写全是 Claude 写的, 待润色
+    # 第一章下午的切磋：哈根让你教那个胆小的新兵（作者已定，2026-11-23, 替代原来和贝克林切磋）。
+    # 数值是候选（作者已认可先这样）：比贝克林弱一截。名字就叫“新兵”（作者已定）
+    # 招式里的 unless：这个 store 变量为 True 时不出这一招（他不再闭眼乱抡：打过气、或者你提醒过他注意呼吸）
+    # attack_bonus（招式里可选）：这一招额外的命中加值
+    "recruit_spar": {
+        "name": "新兵",
+        "pronoun": "他",
+        "spar": True,
+        "hp": 8,
+        "ac": 11,
+        "dex": 10,
+        "init": 0,
+        "attack": 2,
+        "damage": (1, 4, 0),
+        "stages": [
+            (6, "手抖个不停"),
+            (3, "喘着粗气"),
+            (1, "脚下乱了"),
+            (0, "扔了棍子认输"),
+        ],
+        "defeat_text": "他手一松，棍子掉在了地上：“我、我输了……”",
+        "down_text": "你一屁股坐在了地上。新兵愣住了，民兵们炸了锅：“新兵把伊斯平打趴下了！”",
+        "intents": {
+            "flail": {
+                "weight": 2,
+                "unless": "recruit_steady",
+                "text": ["他闭上眼睛，大叫了一声。"],
+                "attack_text": ["棍子胡乱抡了过来！"],
+                "hit_text": ["棍子歪歪扭扭砸在你胳膊上，倒是不怎么疼。"],
+                "miss_text": ["你往旁边一让，他自己差点摔出去。"],
+            },
+            "thrust": {
+                "text": ["他咬着牙，棍头对准你的肚子，手还在抖。"],
+                "attack_text": ["他往前一戳！"],
+                "hit_text": ["一棍子戳在你肚子上，你“哎哟”一声。他比你还慌：“对、对不起！”"],
+                "miss_text": ["你把棍子拨开，他踉跄了半步。"],
+            },
+        },
+        "talk_label": "spar_talk",
+    },
+
     # 内厅：王冠骑士史东。设计见 Claude Docs「内厅与史东草稿」
     # 和残骨不同, 他的招式按战意分组, 放在 stance_intents 里（不用 intents）：
     #   "oath" 守誓（手甲, 多半只赶你走）/ "corrupt" 侵蚀（巨剑）/ "waver" 动摇（不出手, 等你回答自问）
@@ -474,7 +519,8 @@ init python:
     # 按权重抽这回合的招式：招式里的 weight 越大越常见, 没写就是 1
     def choose_intent():
         intents = current_intents()
-        names = list(intents.keys())
+        # 写了 unless 的招式：那个 store 变量为 True 时不出（新兵不再闭眼乱抡）
+        names = [n for n in intents if not getattr(store, intents[n].get("unless", "_no_such_flag"), False)]
         weights = [intents[n].get("weight", 1) for n in names]
         return renpy.random.choices(names, weights=weights)[0]
 
@@ -553,7 +599,8 @@ init python:
 #       stance 开局的战意（只有招式按战意分组的敌人用, 比如史东 "oath" / "corrupt"）
 # 返回：_return = "win" / "lose" / "pacified"。所有结局都经过 battle_end（收回激励语调给的临时灵感）。
 # 登场的文字写在场景里, 这里不写（每个敌人、每种开局都不一样）。
-label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=None, revive=False):
+# mocked：开打前就被打击了士气（切磋前的垃圾话威吓成功）, 它的第一次攻击 -1d4, 和恶毒语调一样
+label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=None, revive=False, mocked=False):
     $ enemy_id = eid
     show screen battle_scene
     $ narrator = battle_narrator
@@ -574,7 +621,7 @@ label battle(eid, enemy_first=False, free_round=False, start_hp=None, stance=Non
     $ enemy_stunned = False
     $ enemy_hesitant = False
     $ enemy_skip = free_round
-    $ enemy_mocked = False
+    $ enemy_mocked = mocked
     $ battle_temp_insp = 0
     $ talk_used = set()
     $ dawn_pending = False
@@ -658,7 +705,7 @@ label battle_player_turn:
     $ shield_up = False
     $ guard_up = False
     # 原来的“本回合你所拥有的行动点：[ap]”去掉了：卡片上一直显示着行动点
-    # 第一次战斗的提示（只出现一次；第一章是野猪战, 山洞 Demo 是外厅残骨）。文字作者已定（2026-11-21）
+    # 第一次战斗的提示（只出现一次；第一章是下午和贝克林切磋, 山洞 Demo 是外厅残骨）。文字作者已定（2026-11-21）
     if "hint.battle.turn" not in visited:
         $ visited.add("hint.battle.turn")
         "{size=-6}{color=#9a8f7e}（在左下角选择你的行动。把鼠标停在按钮上，可以看到说明。每一轮都会重新决定先后，没用完的行动点可以留着，用来进行应对。）{/color}{/size}"
@@ -794,12 +841,15 @@ label battle_enemy_phase:
         jump battle_turn_done
     if enemy_skip:
         $ enemy_skip = False
-        "它还没站稳，这回合还不能行动。"
+        # 敌人表里写了 pronoun 就用它（贝克林是“她”）, 没写是“它”
+        $ enemy_pronoun = ENEMIES[enemy_id].get("pronoun", "它")
+        "[enemy_pronoun]还没站稳，这回合还不能行动。"
         "抓住机会，伊斯平。"
         jump battle_turn_done
     if enemy_hesitant:
         $ enemy_hesitant = False
-        "它迟疑着，这回合并没有出手。"
+        $ enemy_pronoun = ENEMIES[enemy_id].get("pronoun", "它")
+        "[enemy_pronoun]迟疑着，这回合并没有出手。"
         jump battle_turn_done
     if enemy_dazed:
         $ enemy_dazed = False
@@ -851,7 +901,7 @@ label enemy_strike:
     if enemy_mocked:
         $ enemy_roll -= renpy.random.randint(1, 4)
         $ enemy_mocked = False
-    $ enemy_roll += ENEMIES[enemy_id]["attack"]
+    $ enemy_roll += ENEMIES[enemy_id]["attack"] + intent.get("attack_bonus", 0)
 
     $ attack_text = pick(intent["attack_text"])
     $ hit_text = pick(intent["hit_text"])
@@ -1173,7 +1223,7 @@ label battle_sing:
 # 歌语。都不是魔法, 只是普通人也做得到的本事（规格 02-systems 第 15 节）。
 # 恶毒语调：打击士气, 不用豁免, 它的下一次攻击 -1d4；亡灵没有士气可打, 无效。
 # 激励语调：只在灵感为 0 时能唱。灵感 +1, 只在这场战斗里有效, 战斗结束时没用掉的收回（battle_end）。
-# 文字待润色。
+# 文字作者已润色 2026-11-21。
 label battle_song:
     menu (keep_page=True):
         "来一段？"
@@ -1181,7 +1231,7 @@ label battle_song:
         "恶毒语调":
             "你扯着嗓子唱了一段难听得要死的小调，句句都往它的痛处戳。"
             if ENEMIES[enemy_id].get("undead", False):
-                "它空洞的眼窝对着你，一动不动。死人没有脸面可丢。"
+                "它空洞的眼窝对着你，一动不动。“伊斯平，你看他听得懂吗？”"
             else:
                 $ enemy_mocked = True
                 "它的气势明显弱了几分。"
@@ -1363,6 +1413,12 @@ label light_state_on:
 # 你倒下了。三处倒下都跳到这里（逃跑被追砍、敌人回合开头发现你倒下、敌人回合里被打倒）。
 # 这场允许复活（battle 的 revive 参数）、还没用过：吊坠把你救回来, 进光芒状态、他切到侵蚀。否则就输了。
 label player_down:
+    # 切磋：输了只是被撂倒, 不是倒下（不放倒下的音乐、不复活）。打完由切磋那段把生命恢复原样
+    if ENEMIES[enemy_id].get("spar"):
+        $ down_text = ENEMIES[enemy_id]["down_text"]
+        "[down_text]"
+        $ battle_result = "lose"
+        jump battle_end
     # BGM 暂停（不是停止）, 复活后从停下的地方接着放；倒下的音乐放在 sound 声道上, 心跳一响就把它顶掉
     $ renpy.music.set_pause(True, channel="music")
     $ renpy.sound.play(MUSIC_GAME_OVER)

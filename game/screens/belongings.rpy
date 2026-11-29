@@ -170,6 +170,11 @@ screen belongings(pick=False, tab="items", only=None):
                     text body:
                         xsize 850
 
+                    # 道具上写着的原文（婆婆的单子、方子）, 放在说明下面, 颜色暖一点
+                    if page == "items" and "text" in entry:
+                        text entry["text"] color "#c9b48a":
+                            xsize 850
+
                     # 追加笔记：别人补充的说法, 按拿到的先后列在正文下面（systems/clues.rpy 的 NOTE_ADDS）
                     if page == "notes":
                         for note_cid, note_who in note_adds:

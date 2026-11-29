@@ -61,7 +61,10 @@ default turn_order = []     # 这一轮的行动顺序, 比如 ["enemy", "ispin"
 default turn_index = 0      # 现在轮到 turn_order 里的第几个
 default first_order = None  # 第一轮的固定顺序（敌人先手 / 你白赚一回合）, 用过就清掉；见 conflict.rpy 的 battle
 default map_locked = False # 结局演出中：地图和火把按钮都不能点, 免得走开或者跳回地点入口（inner_down / inner_rest 设上）
-default story_stage = 0          # 主线进度，只会往上加
+default village_moves = 0 # 渔村里点地图走了几次（enter_location 记）, 哈根回家的进度用它算
+default recruit_steady = False # 切磋里新兵不再闭眼乱抡（打过气、或者被你喊过“睁眼”）
+default blessed = False # 大树下供奉过：所有检定 +1, 睡一觉就没了（night_bed 清掉）
+default story_stage = 0         # 主线进度，只会往上加
 # 每章占一百：第一章 0–99，第二章 100–199……章内的阶段取中间的数，留空方便插入
 define STAGE_SEAL_OPEN = 40      # 封印门打开（可以绕开不开，严格说是门的状态）
 define STAGE_CH1_DONE = 100      # 第一章完成：拿到巨剑、吊坠亮了一半、决定去城里。第二章从这里起步

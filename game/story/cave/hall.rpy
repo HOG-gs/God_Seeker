@@ -321,13 +321,13 @@ label hall_look(skill, key, touch=False, adv=False):
                 if touch_roll["result"] == "success":
                     $ visited.add(key + ".touched")
                     return "touch"
-                # 待润色
+                # 作者已润色 2026-11-21
                 "摸来摸去，还是分辨不出什么。"
                 return False
 
             "算了":
                 return False
-    # 待润色
+    # 作者已润色 2026-11-21
     "太暗了，看不清。得有光才行。"
     return False
 
@@ -366,7 +366,7 @@ label hall_body_menu:
             call hall_look("investigation", "hall.clue.head", touch=True)
             if _return == "touch":
                 $ visited.add("hall.clue.head")
-                # 待润色
+                # 作者已润色 2026-11-21
                 "你摸到他的后脑，那里软塌塌地陷下去一块。顺着肩背摸下去，别处都是完好的。"
             elif _return:
                 $ visited.add("hall.clue.head")
@@ -377,8 +377,8 @@ label hall_body_menu:
             call hall_look("investigation", "hall.clue.hands", touch=True)
             if _return == "touch":
                 $ visited.add("hall.clue.hands")
-                # 待润色
-                "你握住他的手。掌心光溜溜的，摸不到一道划破的口子。"
+                # 作者已润色 2026-11-21
+                "你握住他的手。掌心光溜溜的。"
             elif _return:
                 $ visited.add("hall.clue.hands")
                 "手掌干干净净，连擦伤都没有。"
@@ -388,7 +388,7 @@ label hall_body_menu:
             call hall_look("investigation", "hall.clue.dagger", touch=True)
             if _return == "touch":
                 $ visited.add("hall.clue.dagger")
-                # 待润色
+                # 作者已润色 2026-11-21
                 "你摸到他腰间的皮鞘，匕首还好好地插在里面。"
             elif _return:
                 $ visited.add("hall.clue.dagger")
@@ -470,8 +470,8 @@ label hall_around_menu:
             call hall_look("perception", "hall.clue.gap", touch=True)
             if _return == "touch":
                 $ visited.add("hall.clue.gap")
-                # 待润色
-                "你伸手往前探，指尖碰到一堆乱石。石头中间留着一道缝，窄得只容侧身挤过去。"
+                # 作者已润色 2026-11-21
+                "你伸手往前探，指尖碰到一堆乱石。石头中间留着一道缝，窄得只能侧身挤过去。"
             elif _return:
                 $ visited.add("hall.clue.gap")
                 "碎石将路堵住了大半，只剩一道侧身才挤得进的缝。"
@@ -481,7 +481,7 @@ label hall_around_menu:
             call hall_look("perception", "hall.clue.pile", touch=True)
             if _return == "touch":
                 $ visited.add("hall.clue.pile")
-                # 待润色
+                # 作者已润色 2026-11-21
                 "你小心地往回摸，膝盖磕到了一堆硬邦邦的东西——是骨头。就堆在通道口边上。"
             elif _return:
                 $ visited.add("hall.clue.pile")

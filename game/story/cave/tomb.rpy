@@ -138,9 +138,9 @@ label tomb_epitaph:
             jump tomb_menu
         $ visited.add("tomb.epitaph.read")
         if _return == "touch":
-            # 待润色
+            # 作者已润色 2026-11-21
             if origin == "scribe":
-                "抄了那么多年书，一笔一画摸过去，对你来说不算难事。"
+                "因为你过去临摹过一些古代文字的经历，辨别这些刻痕并不是难事。"
             "你用指尖顺着棺身，一个字一个字地摸过去。刻痕很深："
         else:
             "棺身四周刻着一圈字："

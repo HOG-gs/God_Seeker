@@ -17,6 +17,7 @@ define PORTRAIT_H = 200          # 立绘的高度（宽度就是卡片里面的
 define ENEMY_STAGE = {
     "wild_sow":      (600, 360, BATTLE_TOP - 40),    # 野兽：整只都在画面里
     "tainted_bones": (400, 620, BATTLE_TOP - 30),    # 人形：顶到场景上沿
+    "recruit_spar":  (360, 580, BATTLE_TOP - 30),    # 人形：第一章下午的切磋（新兵）
     "stone":         (760, 960, BATTLE_TOP + 12),    # Boss：比场景高得多, 头和肩膀出画面
 }
 define ENEMY_STAGE_DEFAULT = (480, 520, BATTLE_TOP - 40)
@@ -57,13 +58,12 @@ screen battle_commands(mode="act"):
                     spacing 40
                     textbutton "格挡":
                         action Return("block")
-                        tooltip "花费 1 行动点。运动检定，成功伤害减半。"
+                        tooltip "花费 1 行动点。尝试卸力，成功时伤害减半。"
                     textbutton "闪避":
                         action Return("dodge")
-                        tooltip "花费 1 行动点。特技检定，成功不受伤。"
+                        tooltip "花费 1 行动点。尝试躲开，成功时不受到攻击。"
                     textbutton "不应对":
                         action Return("none")
-                        tooltip "不花行动点，硬接这一下。"
         else:
 
             hbox:
@@ -98,33 +98,33 @@ screen battle_commands(mode="act"):
                             textbutton "光芒之盾":
                                 action Return("shield")
                                 sensitive ap >= 1
-                                tooltip "花费 1 行动点。这回合 AC +5，回复 2d4 生命。"
+                                tooltip "花费 1 行动点。这回合防御增加，同时恢复部分生命。"
                         else:
                             textbutton "防御":
                                 action Return("guard")
                                 sensitive ap >= 1 and can_guard()
-                                tooltip "花费 1 行动点。这回合举盾，AC +{}。要熟练手上的武器才能用。".format(guard_bonus())
+                                tooltip "花费 1 行动点。尝试用手中的东西进行防御。"
 
                     # 施法 → 咏唱 / 神术；神术再展开一层列出法术（作者已定 2026-11-21）。说明文字待润色
                     elif cat == "cast" and sub == "spells":
                         textbutton "初光":
                             action Return("dawn")
                             sensitive ap >= 1 and spell_slots >= 1 and not dawn_pending
-                            tooltip "花费 1 行动点、1 个环位。光聚在剑尖，下回合开头放出去。"
+                            tooltip "花费 1 行动点、1 个环位。让光芒聚在剑尖，在下回合开头放出去。"
                         textbutton "瞬发初光":
                             action Return("dawn_quick")
                             sensitive ap >= 2 and spell_slots >= 1
-                            tooltip "花费 2 行动点、1 个环位。当场放出去。"
+                            tooltip "花费 2 行动点、1 个环位。直接放出去。"
                         textbutton "返回" action SetScreenVariable("sub", None)
 
                     elif cat == "cast":
                         textbutton "咏唱":
                             action Return("chant")
                             sensitive ap >= 1 and "dawn" in known_spells and not dawn_chanted
-                            tooltip "花费 1 行动点。念出法术书里的咒文：这回合的初光增强，它的下一次攻击劣势。不结束回合。"
+                            tooltip "花费 1 行动点。念出对应的咒文：这回合的初光增强。咏唱不会结束回合。"
                         textbutton "神术":
                             action SetScreenVariable("sub", "spells")
-                            tooltip "选一道神术施展。"
+                            tooltip "选择一道神术施展。"
 
                     elif cat == "act":
                         # 照规格第 17 节（作者已定 2026-11-21）：原来“说话”下面的一层拆开, 交谈、唱歌直接放在这里；咏唱挪到 战斗 → 施法
@@ -133,17 +133,17 @@ screen battle_commands(mode="act"):
                             textbutton "交谈":
                                 action Return("talk")
                                 sensitive ap >= 1
-                                tooltip "花费 1 行动点。对它说点什么，或者从笔记里挑一件说。不结束回合。"
+                                tooltip "花费 1 行动点。对它说点什么，或者从笔记里挑一件说。交谈不会结束回合。"
                         textbutton "唱歌":
                             action Return("sing")
                             sensitive ap >= 1
-                            tooltip "花费 1 行动点。选一种语调唱一段。不结束回合。"
+                            tooltip "花费 1 行动点。选一种语调唱一段。唱歌不会结束回合。"
                         textbutton "查看敌人":
                             action Return("look")
                             tooltip "不花行动点。看看它现在的样子和下一步的动作。"
                         textbutton "等待":
                             action Return("wait")
-                            tooltip "结束这回合。没用上的应对，下回合多 1 行动点。"
+                            tooltip "结束这回合。剩余行动点可以用于应对，且下回合多 1 行动点。"
 
     # 说明浮窗：鼠标停在哪个按钮上, 就显示它的 tooltip
     $ tip = GetTooltip()

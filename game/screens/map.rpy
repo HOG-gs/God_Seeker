@@ -20,9 +20,25 @@ define MAP_NODES = {
     "cave_tomb":  {"name": "墓室",     "pos": (523, 446), "label": "tomb_enter", "hub": "tomb_menu", "area": (345, 106, 201, 124), "links": ["cave_sidehall", "cave_seal", "cave_inner"]},
     "cave_inner": {"name": "内厅",     "pos": (202, 351), "label": "inner_enter", "hub": "inner_enter", "area": (4, 14, 341, 212), "links": ["cave_tomb"]},
     # 第一章渔村（story/village/）。坐标是占位；喝酒的地方要等贝克林拉你去才出现
+    # 下午的地点（afternoon.rpy）：村子小, 下午能去的地方两两相连（VILLAGE_DAY 里列着, 下面用它补 links）
     "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire", "village_gate"]},
-    "village_fire":  {"name": "篝火",       "pos": (480, 480), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home", "village_drink"]},
-    "village_drink": {"name": "码头尽头的旧船", "pos": (760, 820), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
+    "village_fire":  {"name": "广场",       "pos": (480, 520), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home"]},
+    # 码头尽头的旧船（原来的夜聊地点）2026-11-24 去掉：夜聊挪到荆棘堡塔顶（作者）
+    # "village_drink": {"name": "码头尽头的旧船", "pos": (740, 900), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
+    "village_militia": {"name": "民兵空地", "pos": (420, 340), "label": "militia_enter", "hub": "militia_menu", "links": []},
+    "village_hagen":   {"name": "哈根的屋子", "pos": (720, 380), "label": "hagen_enter", "hub": "hagen_enter", "links": []},
+    "village_tree":    {"name": "大树下",   "pos": (180, 330), "label": "tree_enter", "hub": "tree_menu", "links": []},
+    "village_netyard": {"name": "晒网场",   "pos": (520, 720), "label": "netyard_enter", "hub": "netyard_menu", "links": []},
+    "village_dock":    {"name": "码头",     "pos": (760, 760), "label": "dock_enter", "hub": "dock_menu", "links": []},
+    # 码头和钓鱼处分开（作者 2026-11-23）：码头是船、水手、孩子们；钓鱼处是钓鱼大赛、渔夫们, 再往外是礁石
+    # 地点名写在圆点右边 22 像素起, 一个字 24 像素宽：x + 22 + 字数×24 不能超过左栏 960, 不然被右栏盖住
+    # 钓鱼处一开始不画, 到过码头才画出来（afternoon.rpy 的 dock_enter）
+    "village_fishing": {"name": "码头钓鱼处", "pos": (800, 630), "label": "fishing_enter", "hub": "fishing_menu", "links": []},
+    # 荆棘堡：村外海崖上的旧堡（作者 2026-11-24：下午就开, 伊斯平和贝克林小时候常来；晚上和贝克林的夜聊也在这里, 爬上塔顶看着星星聊, 2026-11-24 作者定）。
+    # 晚上是 festival.rpy 用 move_to 走过来、接 night.rpy 的 drink_enter, 不经过 keep_enter。坐标占位
+    "village_keep":    {"name": "荆棘堡",   "pos": (620, 220), "label": "keep_enter", "hub": "keep_menu", "links": []},
+    # 婆婆的草药小屋：林子边上（作者 2026-11-25；story/village/herb.rpy）。坐标占位
+    "village_herb":    {"name": "草药小屋", "pos": (200, 520), "label": "herb_enter", "hub": "herb_hub", "links": []},
     # 第二天早上出发时才出现, 通往⑤丛林
     # 第一章⑤丛林：一条路走下去（作者已定顺序）。pos 是占位, 等丛林地图；label 都由 move_to 走到, 自己点不进来（map_locked）
     "jungle_edge":   {"name": "林子口",       "pos": (480, 960), "label": "jungle_edge",   "hub": "jungle_edge",   "links": ["jungle_stone"]},
@@ -32,6 +48,15 @@ define MAP_NODES = {
     "jungle_cliff":  {"name": "山壁",         "pos": (480, 280), "label": "jungle_cliff",  "hub": "jungle_cliff",  "links": []},
     "village_gate":  {"name": "村口",       "pos": (480, 900), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home"]},
 }
+
+# 第一章下午能去的地点：两两相连（村子小, 哪儿都能直接走过去）。原来写在 links 里的（家—村口）照留
+define VILLAGE_DAY = ["village_home", "village_fire", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"]
+
+init 1 python:
+    for _a in VILLAGE_DAY:
+        for _b in VILLAGE_DAY:
+            if _a != _b and _b not in MAP_NODES[_a]["links"]:
+                MAP_NODES[_a]["links"].append(_b)
 
 # 要满足条件才走得通的连线：两个节点（顺序不限） -> visited 里的标记。没列出的连线一直通。
 # 封印门没开时, 墓室和封印门在地图上都出现了也不能直接穿过去。
@@ -314,7 +339,8 @@ screen left_panel(choosing=False, target=None):
                     text_color "#d8cfc0"
                     text_hover_color "#ffd76a"
                     text_insensitive_color "#8a7a7a"
-                    action If(has_item("wood"), Jump("light_torch"), Notify("没有木材了"))
+                    # 没有木材时用陈年灯油（荆棘堡地窖, 2026-11-24）
+                    action If(has_item("wood") or has_item("lamp_oil"), Jump("light_torch"), Notify("没有木材了"))
                     sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
 
 
