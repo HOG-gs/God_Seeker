@@ -55,6 +55,9 @@ label drink_enter:
         "“下午被新兵打趴下，你在外面这几年光长个子了？”"
     elif "spar.refused" in visited:
         "“下午连棍子都不敢接，最后还是我替你教的。”"
+    # 认输逃跑原来没有一句（2026-11-28 排查）。待润色：
+    elif "spar.fled" in visited:
+        "“下午打到一半就举手投降，我能笑一年。”"
     # 下午的垃圾话：她学给你听（玩家打的字, 要转义）。待润色：
     if spar_taunt:
         $ spar_taunt_safe = spar_taunt.replace("[", "[[").replace("{", "{{")

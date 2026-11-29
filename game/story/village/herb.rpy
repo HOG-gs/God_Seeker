@@ -38,6 +38,31 @@ define POT_STAGES = [
     "锅晾到摸着不烫手了。",
 ]
 # 医药被动（DC 12）过了, 到该放的阶段的心声：阶段 -> 那一句
+# 一起尝：做成了的点评（tea_judge 的 notes -> 那一句）。好几句接在一起说。台词照第二十三节；no_honey 是 Claude 补的：没放蜜算做成, 作者 2026-11-28 定了
+define TEA_REMARKS = {
+    "lic_sweet": "“甜了点，不碍事。”",
+    "lic_late": "“淡了。甜棍子得早下锅。”",
+    "sage_boiled": "“香味跑了。耗子耳朵不能滚着煮。”",
+    "no_honey": "“蜜呢？没蜜就是一碗苦汤。……凑合能喝。”",
+    "honey_hot": "“蜜下早了，劲儿没了。”",
+    "thyme": "“哟，还换了个方子？”",
+    "mint": "喝下去嗓子里凉飕飕的。",
+    "chamomile": "有点苹果味，喝完你打了个哈欠。",
+    "valerian": "一股臭袜子味。她皱起眉头：“你放了臭根？今晚可别唱着唱着睡着了。”",
+}
+# 一起尝：做坏了的那句（tea_judge 的第一个返回值 -> 那一句）。aconite、datura、nothing 是 Claude 补的, 作者 2026-11-28 定了照这样
+define TEA_FAILS = {
+    "lic_low": "喝下去，嗓子反倒更干了。“耗子耳朵放多了。”",
+    "lic_high": "甜得齁嗓子，你咂了半天。",
+    "wormwood": "苦得两个人一起吐了出来。",
+    "comfrey": "她把碗一放：“这是外敷的，喝了伤肝！”",
+    "belladonna": "喝一口，嘴里就发干。她一把夺过碗，扳着你的脸看你的眼睛：“甜樱桃！你放了甜樱桃！”",
+    "foxglove": "苦。她刚沾了沾嘴唇，脸色就变了，抠着你的嘴让你吐出来。",
+    "aconite": "她还没端到嘴边，先闻了一下，脸色就变了，一把把碗扣在了桌上：“狼头草！这东西沾一点都要命！”",
+    "datura": "她抿了一小口，立刻吐了出来：“鬼喇叭！喝了要看见鬼的！”",
+    "nothing": "一锅草汤，什么味儿都有，就是没有润喉茶的味儿。",
+}
+
 define POT_HINTS = {
     1: "该下甜棍子了。",
     6: "锅歇了。该丢耗子耳朵，盖上闷着。",
@@ -50,7 +75,7 @@ init python:
     def tea_judge():
         pot, st = brew_pot, brew_stage
         # 拿错了药：做坏了。最要命的先说
-        # 乌头、曼陀罗：规格④的表里没写（那时还没有整面药架）, 先当做坏处理, 待作者定
+        # 乌头、曼陀罗：规格④的表里没写, 算做坏（作者 2026-11-28 定）
         for bad in ("aconite", "foxglove", "datura", "belladonna", "comfrey", "wormwood"):
             if pot.get(bad, 0) > 0:
                 return bad, []
@@ -102,8 +127,8 @@ label herb_enter:
         jump herb_menu
 
     $ visited.add("herb.seen")
-    "林子边上一间矮屋，屋檐底下挂满了一串一串晒干的草。烟囱在冒烟。"
-    "小时候你常被她叫来打下手：搬柴、看火、把晒好的草一捊一捊扎起来。扎错了她也不骂，只拿草根敲你的脑门。你吃村里的百家饭长大，生病了却都是她守着。"
+    # 作者润色过（2026-11-28）, 后半是心声
+    "林子边上一间矮屋，屋檐底下挂满了一串一串晒干的草。烟囱在冒烟。小时候你常被她叫来打下手：搬柴、看火、然后把晒好的草一捊一捊扎起来。婆婆是个好人，你扎错了她也会不骂你，就拿草根敲敲你的脑门。生病的时候也基本是她照顾，当然，你也理所应当的在这里做过一段时间的帮工。"
     # 察觉被动（暗骰）, 成败都显示（作者 2026-11-28）
     $ herb_smell_ok = passive_check("perception", HERB_SMELL_DC)
     $ ptag = passive_tag("perception", herb_smell_ok)
@@ -118,11 +143,10 @@ label herb_enter:
     nvl clear
     "你敲了敲门。“等一下等一下，正在忙！”屋里一阵叮叮当当，门才开了一条缝。"
     # 作者的句子
-    "“哦，是小伊斯平，你回来了。”"
-    "她把门拉开，从头到脚打量了你一遍：“长高了。快进来，外头风大。”"
-    "屋里热烘烘的。灶上一口黑锅咕嘟咕嘟地冒泡，一整面墙都是药架，满满当当的罐子。桌上摊着一本翻烂了的书。"
-    # 接贝克林出场那句“在婆婆的炼药锅里撒尿”
-    "灶上还是那口黑锅。小时候你和贝克林往里头撒过一泡尿，这事到今天也没人说破。"
+    "“哦，是小伊斯平，你回来了。”她把门拉开，从头到脚打量了你一遍：“长高了。快进来，外头风大。”"
+    # 后半是心声, 接贝克林出场那句“在婆婆的炼药锅里撒尿”。作者润色过（2026-11-28）
+    # 作者的新点子（还没写）：夜聊时跟贝克林提起去看过婆婆, 她说其实婆婆早就知道了, 看你们年纪小没计较
+    "屋里热烘烘的。灶上一口黑锅咕嘟咕嘟地冒泡，一整面墙都是药架，满满当当的罐子。桌上摊着一本翻烂了的书。灶上还是那口黑锅。小时候你和贝克林往里头撒过一泡尿，不过至今也没人知道是哪个倒霉蛋遭殃了。"
 
 # ---------- 寒暄（循环选项） ----------
 label herb_menu:
@@ -131,33 +155,30 @@ label herb_menu:
 
         "“您身子骨还好吗？”" if "herb.chat.health" not in visited:
             $ visited.add("herb.chat.health")
-            "“好着呢。就是眼睛不如从前，挑草得凑到窗边。”她挥挥手，“问我干什么，你自己瘦成这样。”"
+            "“好着呢。就是眼睛不如从前，挑草得凑到窗边。”她挥挥手，“问我干什么，你自己瘦成这样。”“你在外面风餐露宿的，非要出那门干嘛。我们又不是不能养你。”"
             jump herb_chatted
 
-        "“又在熬接骨草膏？”" if "herb.chat.brew" not in visited and "herb.smell" in visited:
+        "“婆婆，你又在熬接骨草膏？”" if "herb.chat.brew" not in visited and "herb.smell" in visited:
             $ visited.add("herb.chat.brew")
             jump herb_brew_talk
 
-        "“又在熬什么？”" if "herb.chat.brew" not in visited and "herb.smell" not in visited:
+        "“婆婆，你又在熬什么？”" if "herb.chat.brew" not in visited and "herb.smell" not in visited:
             $ visited.add("herb.chat.brew")
             jump herb_brew_talk
 
         "“屋里好像跟以前一个样。”" if "herb.chat.room" not in visited:
             $ visited.add("herb.chat.room")
-            "药架还是那面墙，罐子比以前多了几只。最高一层那几只罐子，口上还绑着红绳。"
-            "“那层你小时候踩着凳子去够，被我拿擀面杖撵出了门。还记得？”"
-            "“记得。红绳的不许碰。”“不许乱碰。”她纠正你，“那些也能救命，就是多一点就要命。”"
+            "药架还是那面墙，罐子比以前多了几只。最高一层那几只罐子，口上还绑着红绳。“是啊是啊，规矩也跟之前一样，没有允许，不要乱碰！你现在长大了，我可是要拿木棍狠狠抽你的屁股了！”"
             jump herb_chatted
 
         # 问完就接交代
         "“今晚节庆您去吗？”" if "herb.chat.fest" not in visited:
             $ visited.add("herb.chat.fest")
-            "“去，哪年没去。我就坐最后头。”"
+            "“去，哪年没去。”"
             jump herb_task
 
 label herb_brew_talk:
-    "“给民兵熬的。那帮小子，练一回伤一回，一罐用不到月底。”"
-    "“这回多放了把泡泡草，敷着不疼。就是味儿冲。”"
+    "“给民兵熬的。那帮蠢小子，练一回伤一回，一罐连用不到月底。”“我这回多放了把泡泡草，虽然味道有点重，但是效果更好一些。”"
 
 # 聊满两个话头, 她反过来问你一次
 label herb_chatted:
@@ -168,9 +189,9 @@ label herb_chatted:
         if origin == "pilgrim":
             "“朝圣的路上病的人多。你没少帮着熬药吧？”“熬过几回。”“没白教你。”"
         elif origin == "scribe":
-            "“抄书？抄的什么书？有没有讲草药的？”“有一本，画得还没您桌上那本好。”她笑了。"
+            "“抄书？抄的什么书？有没有讲草药的？”“有一本，不过肯定是不如您的桌上那本啦。”她笑了。"
         elif origin == "wilds":
-            "“山里的草，跟咱们这儿的一样不一样？”“长得差不多，就是没人教我哪个能吃。”“那你还能活着回来。”"
+            "“别的地方的草，跟咱们这儿的一样不一样？”“长得差不多，不过没有您这样的人教我，我都不敢随便乱碰。”“那你还能活着回来。”"
         elif origin == "street":
             "“卖唱的？那嗓子可得好好养着。”"
     jump herb_menu
@@ -180,10 +201,9 @@ label herb_task:
     $ visited.add("herb.task")
     # 从交代到收尾是连着的, 锁住地图（收尾时解开）
     $ map_locked = True
-    "“对了，听说今晚是你唱？”她看了一眼锅，“嗓子得润润。我这儿走不开，你自己配一副润喉茶。你学过的。”"
-    "她从围裙兜里摸出一张油乎乎的单子，塞给你。"
+    "“对了，既然你回来了，今晚就是你唱了？”她看了一眼锅，“嗓子得润润。我这儿走不开，你自己配一副润喉茶。你学过的。”"
     $ gain_item("herb_note")
-    "“架子上的随你拿。认不得的，桌上有书。”"
+    "她从围裙兜里摸出一张油乎乎的单子，塞给你。“架子上的随你拿。认不得的，桌上有书。”"
     "{size=-6}{color=#9a8f7e}（单子收进了随身物品，随时可以拿出来看。）{/color}{/size}"
 
 label herb_task_brew:
@@ -200,71 +220,32 @@ label herb_task_brew:
 # ---------- 一起尝 ----------
 label herb_taste:
     nvl clear
-    "她也盛了一小碗，吹了吹，抿了一口。"
     $ tea_bad, tea_notes = tea_judge()
 
     if tea_bad is None:
         $ visited.add("tea.ok")
-        if not tea_notes:
-            "“嗯。”又抿一口，“没白教你。”"
-        # 做成了, 只换来一句点评（可能不止一处）
-        if "lic_sweet" in tea_notes:
-            "“甜了点，不碍事。”"
-        if "lic_late" in tea_notes:
-            "“淡了。甜棍子得早下锅。”"
-        if "sage_boiled" in tea_notes:
-            "“香味跑了。耗子耳朵不能滚着煮。”"
-        # 【Claude 补的, 第二十三节没有, 要你定】忘了放蜜算不算做成
-        if "no_honey" in tea_notes:
-            "“蜜呢？没蜜就是一碗苦汤。……凑合能喝。”"
-        if "honey_hot" in tea_notes:
-            "“蜜下早了，劲儿没了。”"
-        if "thyme" in tea_notes:
-            "“哟，还换了个方子？”"
-        if "mint" in tea_notes:
-            "喝下去嗓子里凉飕飕的。"
-        if "chamomile" in tea_notes:
-            "有点苹果味，喝完你打了个哈欠。"
         if "valerian" in tea_notes:
             $ visited.add("tea.valerian")
-            "一股臭袜子味。她皱起眉头：“你放了臭根？今晚可别唱着唱着睡着了。”"
+        # 尝的动作、结果、几句点评合成一段（作者 2026-11-28 整合）。点评见 TEA_REMARKS
+        $ tea_line = "她也盛了一小碗，吹了吹，抿了一口。" + ("".join(TEA_REMARKS[k] for k in tea_notes) if tea_notes else "“嗯。”又抿一口，“没白教你。”")
+        "[tea_line]"
         $ tea_n = tea_portions()
         $ gain_item("throat_tea", tea_n)
         $ tea_jars = ["一只", "两只", "三只", "四只"][tea_n - 1]
         "你把茶分装进了[tea_jars]小罐子。"
     else:
         $ visited.add("tea.fail")
-        if tea_bad == "lic_low":
-            "喝下去，嗓子反倒更干了。“耗子耳朵放多了。”"
-        elif tea_bad == "lic_high":
-            "甜得齁嗓子，你咂了半天。"
-        elif tea_bad == "wormwood":
-            "苦得两个人一起吐了出来。"
-        elif tea_bad == "comfrey":
-            "她把碗一放：“这是外敷的，喝了伤肝！”"
-        elif tea_bad == "belladonna":
-            $ visited.add("tea.belladonna")
-            "喝一口，嘴里就发干。她一把夺过碗，扳着你的脸看你的眼睛：“甜樱桃！你放了甜樱桃！”"
-        elif tea_bad == "foxglove":
-            $ visited.add("tea.foxglove")
-            "苦。她刚沾了沾嘴唇，脸色就变了，抠着你的嘴让你吐出来。"
-        elif tea_bad == "aconite":
-            # 【Claude 补的占位, 待作者定】规格没写乌头的后果。照草药表“摸了手都发麻；致命”
-            "她还没端到嘴边，先闻了一下，脸色就变了，一把把碗扣在了桌上：“狼头草！这东西沾一点都要命！”"
-        elif tea_bad == "datura":
-            # 【Claude 补的占位, 待作者定】规格没写曼陀罗的后果。照草药表“口干、发热、看见不存在的东西”
-            "她抿了一小口，立刻吐了出来：“鬼喇叭！喝了要看见鬼的！”"
-        else:
-            # 主料没放（规格：一锅没什么用的汤）。【Claude 补的, 待润色】
-            "一锅草汤，什么味儿都有，就是没有润喉茶的味儿。"
-        "“算了算了。”她把锅端到一边，“我之后给你做一份，晚上给你送过去。”"
+        if tea_bad in ("belladonna", "foxglove"):
+            $ visited.add("tea." + tea_bad)
+        # 尝的动作、怎么坏的、“算了算了”合成一段（作者 2026-11-28 整合）。见 TEA_FAILS
+        $ tea_line = "她也盛了一小碗，吹了吹，抿了一口。" + TEA_FAILS.get(tea_bad, TEA_FAILS["nothing"]) + "“算了算了。”她把锅端到一边，“我之后给你做一份，晚上给你送过去。”"
+        "[tea_line]"
 
 # ---------- 收尾（不论成败） ----------
     nvl clear
-    "她从抽屉里翻出两张旧纸，张张都是她那手歪字：一张是润喉茶，一张是接骨草膏。“收着。在外头磕了碰了，自己熬。”"
     $ gain_item("herb_recipes")
-    "她又把桌上那本书合上，塞进你怀里：“这个也拿去。我早背熟了。”"
     $ gain_item("herb_book")
+    "她从抽屉里翻出两张旧纸，张张都是她那手歪字：一张是润喉茶，一张是接骨草膏。“收着。在外头磕了碰了，自己熬。”她又把桌上那本书合上，塞进你怀里：“这个也拿去。我早背熟了。”"
     "{size=-6}{color=#9a8f7e}（《草药通识》收进了随身物品。认草药、配药、在野外找吃的，带着它会更有把握。）{/color}{/size}"
     "“去吧去吧，晚上好好唱。”"
     $ visited.add("herb.done")
