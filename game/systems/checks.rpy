@@ -200,12 +200,14 @@ init python:
             return "几近漆黑"
     
     # sight：这次要不要用眼睛, 含义见 systems/light.rpy
-    # 被动检定：不掷骰, 10 + 调整值对比难度；要用眼睛又在黑暗里时减 5（5e 的劣势）
+    # 被动检定：暗骰, d20 + 调整值对比难度, 玩家看不到骰子（作者已定 2026-11-28；原来是不掷骰的 10 + 调整值）
+    # 要用眼睛又在黑暗里时劣势：掷两次取低的
+    # 每调用一次就掷一次：不要在 screen 里直接调用（画面每次重画都会重掷）, 先在剧本里掷好存起来再给 screen 用
     def passive_check(skill, dc, sight=None):
-        score = 10 + skill_mod(skill)
+        roll = renpy.random.randint(1, 20)
         if dark_penalty(skill, sight):
-            score -= 5
-        return score >= dc
+            roll = min(roll, renpy.random.randint(1, 20))
+        return roll + skill_mod(skill) >= dc
 
     def check_tag(skill, dc, sight=None, adv=False, dis=False):
         name, color = SKILL_INFO[skill]
@@ -288,6 +290,14 @@ label check_result(skill, check, auto_wait=None):
         $ line += "{w=" + str(auto_wait) + "}{nw}"
     "[line]"
     return
+
+# 被动检定的结果标签（作者 2026-11-28：被动检定也都显示成败）, 例如“[察觉·成功] ”。
+# 用法：先 $ ok = passive_check(...), 再 $ ptag = passive_tag("perception", ok)；台词里写 "[ptag]还没到门口……"
+# 没过时没有正文可接, 就单独一行："[ptag]"。只在剧本台词里用（screen 里方括号要转义, 见 herbs.rpy 的 herb_check_label）
+init python:
+    def passive_tag(skill, ok):
+        name, color = SKILL_INFO[skill]
+        return "{color=" + (color if ok else "#9a8f7e") + "}[" + name + "·" + ("成功" if ok else "失败") + "]{/color} "
 
 # 跟草药有关的主动检定（用自然认植物、用医药使用草药、用生存在野外找草药）：《草药通识》在背包里就 +1。参数和 do_check 一样
 label herb_check(skill, dc, can_reroll=True, partial=False):

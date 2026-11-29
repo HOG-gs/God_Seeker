@@ -84,10 +84,17 @@ label hall_enter:
             "他披着一件灰色的旅行斗篷，下摆溅满了泥点。"
         $ music_resume()
 
-    # 被动察觉：每次进来都判定, 直到察觉到为止。不掷骰, 有火把时 10 对 10 刚好通过, 黑暗时察觉不到
-    if bones_state == "dormant" and "hall.bones.sensed" not in visited and passive_check("perception", 10):
-        $ visited.add("hall.bones.sensed")
-        "有那么一瞬间，你觉得那堆骨头动了动。"
+    # 被动察觉：每次进来都判定, 直到察觉到为止。暗骰 d20 + 察觉调整值对 10（2026-11-28 起；以前不掷骰, 有火把时 10 对 10 必过, 黑暗时必不过）。现在有火把约一半机会, 黑暗时劣势
+    # 成败都显示（作者 2026-11-28）；没过只在第一次显示, 之后每次进来照样暗中再判定, 不再提示
+    if bones_state == "dormant" and "hall.bones.sensed" not in visited:
+        $ bones_ok = passive_check("perception", 10)
+        $ ptag = passive_tag("perception", bones_ok)
+        if bones_ok:
+            $ visited.add("hall.bones.sensed")
+            "[ptag]有那么一瞬间，你觉得那堆骨头动了动。"
+        elif "hall.bones.missed" not in visited:
+            $ visited.add("hall.bones.missed")
+            "[ptag]"
 
 label hall_menu:
     # 每回到外厅菜单都对一下 BGM（同一首在放就不动）：读档、Shift+R 重载时人已经站在外厅里,

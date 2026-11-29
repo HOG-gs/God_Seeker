@@ -10,7 +10,7 @@
 #   dice.private / dice.told                    私下找他换了骰子 / 告诉了贝克林（民兵把骰子收了）
 #   dice.exposed / dice.turned / dice.turn.caught  晚上当众揭穿 / 拿他的骰子反过来赢他 / 换骰子被抓
 #   lute.tuned / lute.taught / lute.teased      琴调好了 / 教他弹了一段 / 拿他打趣
-#   fish.bait.known / fish.rock.kids / fish.tip.drag / fish.tip.jump / fish.tip.dead / fish.tip.pick   钓鱼前打听到的
+#   fish.bait.known / fish.tip.drag / fish.tip.jump / fish.tip.dead / fish.tip.pick   钓鱼前打听到的
 #   fish.done                                   钓过鱼王（下午到此为止, 天黑了）
 #   fish.landed / fish.released / fish.snapped / fish.escaped / fish.noshow / fish.wet   钓鱼王的结局
 #   fish.helper                                 等鱼时跟渔夫或贝克林聊过（最后挣扎时能喊人搭把手）
@@ -18,7 +18,7 @@
 #   crab.seen / crab.pinched / crab.ignored     半夜码头的两只螃蟹：碰上了 / 被夹过 / 没管
 
 init python:
-    # 骰子疑云：手上有几样像样的证据（贝克林那句“手气好得邪门”不算）
+    # 骰子疑云：手上有几样像样的证据
     def dice_evidence():
         return sum(1 for k in ("dice.ev.kids", "dice.ev.box", "dice.ev.brag") if k in visited)
 
@@ -27,7 +27,7 @@ init python:
         return "dice.private" not in visited and "dice.told" not in visited
 
 # ========== 骰子疑云（骨架三） ==========
-# 钩子：大婶抱怨她男人去年把修船钱输给了缺牙水手（afternoon.rpy 广场）；贝克林“手气好得邪门”；埃尔多的本子。
+# 钩子：大婶抱怨她男人去年把修船钱输给了缺牙水手（afternoon.rpy 广场）；埃尔多的本子。（贝克林“手气好得邪门”那句 2026-11-28 删了：骰子是他今天才换的）
 # 反转（候选）：他自己也不知道是灌铅的, 只当是“幸运骰子”。不做道德审判（作者已定）
 
 # 骰子疑云的步子（作者 2026-11-23：原来听贝克林提一嘴、去码头两下就拿到骰子, 太快）：
@@ -51,7 +51,7 @@ label dice_boat:
 
 # 问他手气：他吹自己运气好, 不给看骰子, 然后去广场占桌子（船空了）
 label dice_sailor:
-    "“大婶家那口子呗！”他得意地拍了拍胸口的口袋，“我最近手气旺，挡都挡不住。”"
+    "“大婶家那口子呗！”他得意地拍了拍胸口的口袋，“我今天手气旺，挡都挡不住。”"
     menu:
         "“什么好运气，给我瞧瞧？”":
             "“运气哪能给人瞧，瞧跑了怎么办？”他把口袋捂得紧紧的。"
@@ -131,10 +131,6 @@ label dice_expose_menu:
             $ dice_shown += 1
             "“下午他自己说的，这颗幸运骰子是拿故事跟一个外乡的小个子换的。”"
             "他脸色一变。"
-        "贝克林说他最近手气好得邪门" if "militia.becklin.night" in visited and "becklin" not in dice_shown_set:
-            $ dice_shown_set.add("becklin")
-            "“贝克林说他手气好得邪门！”"
-            "大家哄笑起来：“手气好也算证据？”"
         "就这些了":
             jump dice_expose_end
     if dice_shown >= 2:
@@ -208,7 +204,7 @@ label lute_son_menu:
             if _return["result"] == "success":
                 $ visited.add("lute.tuned")
                 "你拧了两圈弦轴，再一拨，音正了。"
-                "“神了！”他抢过琴，乱弹了几下，“我拧了一下午！”"
+                "“神了！”他抢过琴，乱弹了几下，“可恶，我从中午拧到现在！”"
             else:
                 "越调越怪。他笑骂了一句：“你也不行嘛！”"
                 "“再来一次。”"
@@ -320,8 +316,6 @@ label fish_start:
     menu:
         "去哪儿钓？"
 
-        "孩子们说的那块像乌龟的礁石" if "fish.rock.kids" in visited:
-            $ fish_spot_ok = True
         "渔夫们说的北边礁石那片" if "dock.fisher" in visited:
             $ fish_spot_ok = True
         "埃尔多脚下那片礁石" if "fishking.spot.eldo" in visited:
@@ -425,7 +419,7 @@ label fish_wait_becklin:
             $ visited.add("fish.helper")
             "“还记得吗？那次它装死，骗了咱俩一下午。”"
             if "spar.done" in visited and "spar.lost" in visited:
-                "“下午输给新兵，晚上想靠鱼王挣回面子？”"
+                "“下午输给新兵，这会儿想靠鱼王挣回面子？你这身板，不是抓个鱼都成问题？”"
             else:
                 "“钓不上来就别回家吃饭。”"
         "盯着浮漂":
@@ -540,9 +534,10 @@ label fish_tangle:
             if _return["result"] != "success":
                 jump fish_snap
             "线从石缝里挣了出来。"
-        "绕到礁石另一边去解" if "fish.rock.kids" in visited:
-            "你知道那块礁石的样子，绕过去两下就把线解开了。"
-        "绕到礁石另一边去解 [tag_climb]" if "fish.rock.kids" not in visited:
+        # 听埃尔多说过礁石上缠着断线（原来是孩子们说的“石头底下是空的”, 那条 2026-11-28 删了）
+        "绕到礁石另一边去解" if "fishking.spot.eldo" in visited:
+            "你想起埃尔多说的那几截断线，知道该往哪边绕，两下就把线解开了。"
+        "绕到礁石另一边去解 [tag_climb]" if "fishking.spot.eldo" not in visited:
             call do_check("acrobatics", 12, can_reroll=False)
             if _return["result"] != "success":
                 $ visited.add("fish.wet")

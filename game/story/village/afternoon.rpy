@@ -23,7 +23,7 @@
 #   militia.becklin.*                空地上跟贝克林聊过的话头
 #   eldo.peeked                      先偷看了他的本子；eldo.story.good 故事讲得好
 #   eldo.trade / eldo.fake_name      在他本子上写了名字 / 写的不是“伊斯平”；eldo.fish 分了他一串烤鱼
-#   eldo.rule / eldo.scared / eldo.militia    按半身人的规矩讲了来历 / 吓唬 / 交给民兵（说是你的他就还, 不再有“直接要”）
+#   eldo.rule / eldo.scared / eldo.militia    按半身人的规矩讲了来历 / 冲他发火（骂他或者手按剑柄, 他放下吊坠就走）/ 交给民兵
 #   eldo.claimed                     礁石上说了吊坠是你的；eldo.dusk 下午没找到, 天黑他自己来广场找你
 #   eldo.c.*                         和他聊过的话头；eldo.askedback 他反过来问过你这几年去了哪
 #   rumor.dice / .crab / .fishking / .lute     听过的传闻（对应的事件还没写）；fishking.spot.eldo 他说过礁石底下的大影子
@@ -55,6 +55,10 @@ default hagen_ready_at = 0
 default eldo_name = ""
 # 和埃尔多聊过几个话头（聊过两个, 他反过来问你一次）
 default eldo_topics = 0
+# 说吊坠是你的时候用的语气 = 他对你的第一印象（十三, 参考 RD 第一次见面选态度, 作者 2026-11-28）
+# "kind" 和气 / "joke" 打趣 / "trade" 交换 / "anxious" 着急 / "angry" 生气（他放下吊坠就走）；None 没在礁石上见到（天黑才见）
+# 回响：着急 → 讲来历的表演检定优势；生气 → 同 eldo.scared；打趣、生气 → 第二章再见面那句（还没写）
+default eldo_mood = None
 
 init python:
     # 吊坠丢了：从随身物品里拿掉, 魔法触媒那一栏空出来。不弹“失去了”的提示（没察觉到的话, 走到下一个地方才发现）
@@ -264,7 +268,7 @@ label militia_spar:
             $ visited.add("spar.refused")
             "你把短棍扔了回去。"
             # 后半句作者删了, 等作者补（2026-11-23）
-            "“出息。”贝克林接住棍子，自己站到了新兵对面，“看见没有。”"
+            "“怂。”贝克林接住棍子，自己站到了新兵对面：“行了，继续练吧。”"
             "民兵们哄笑起来。哈根在树底下摇了摇头。"
             jump militia_reunion
 
@@ -388,7 +392,11 @@ label militia_enter:
     if "spar.done" not in visited:
         jump militia_first
     call day_arrive
-    "空地上民兵还在练，号子一声比一声响。贝克林冲你挥了挥棍子。"
+    # 哈根收了工（跟他一起回了家）：民兵不再练（作者 2026-11-28 排查时间矛盾）。待润色：
+    if "hagen.walked" in visited:
+        "空地上只剩几个民兵在收拾木桩，贝克林冲你挥了挥棍子。"
+    else:
+        "空地上民兵还在练，号子一声比一声响。贝克林冲你挥了挥棍子。"
     if "hagen.done" not in visited and not hagen_home():
         "哈根还坐在树荫下，时不时冲新兵吼一嗓子。"
 
@@ -429,8 +437,8 @@ label militia_becklin:
 
         "“晚上广场都有什么？”" if "militia.becklin.night" not in visited:
             $ visited.add("militia.becklin.night")
-            $ visited.add("rumor.dice")
-            "“老样子。投斧、骰子、烤鱼，还有你唱歌。”她想了想，“对了，骰子桌离缺牙那家伙远点。他最近手气好得邪门。”"
+            # 缺牙水手那半句删了（作者 2026-11-28：骰子是他今天才换的, 说不上“最近手气好”；大婶那句已经够把玩家引过去）
+            "“老样子。投斧、骰子、烤鱼，还有你唱歌。”"
             jump militia_becklin
 
         "“那个慢半拍的新兵，是谁？”" if "militia.becklin.recruit" not in visited:
@@ -582,6 +590,8 @@ label hagen_gong:
         "先帮他把底下的箱子挪开":
             "你把箱子一个个搬到门外。哈根坐在门口，搬一个，讲一个：这个是在哪条路上换的，那个是哪年押货时人家送的。"
             "箱子挪完，阁楼口低了一截，伸手就够得着锣了。"
+            # 箱子太多, 一口气搬完：力竭一级, 睡一觉恢复（作者 2026-11-28）
+            $ gain_exhaustion()
 
         "去空地把贝克林叫来":
             "你跑回空地，把贝克林拽了过来。“叫我？我是你们家长工吗？”"
@@ -638,7 +648,8 @@ label hagen_shield:
 # ---------- 广场（下午：正在搭台） ----------
 label square_day:
     call day_arrive
-    "广场上正在搭台。几个人扛着木板来来去去，柴堆才垒到一半。"
+    # 柴堆下午就垒好了, 架成篝火的样子（作者 2026-11-28, 对上荆棘堡塔顶望广场那句）。待润色：
+    "广场上正在搭台。几个人扛着木板来来去去。中间的柴堆已经垒好了，架成了篝火的样子，就等天黑点火。"
     # 木材（作者 2026-11-25）。【待润色】
     if "square.scrap" not in visited:
         "台子底下散了一地锯下来的边角料。"
@@ -858,7 +869,7 @@ label dock_menu:
         "跟缺了门牙的水手打个招呼" if "sailor.left" not in visited:
             if "sailor.met" not in visited:
                 $ visited.add("sailor.met")
-                "“哟，唱歌的回来了！”他咧开嘴，门牙那儿空了一个洞，“晚上骰子桌来不来？我最近走运得很，前几天半夜还让我撞见一件稀奇事——”"
+                "“哟，唱歌的回来了！”他咧开嘴，门牙那儿空了一个洞，“晚上骰子桌来不来？我今天走运得很，前几天半夜还让我撞见一件稀奇事——”"
             else:
                 "“又来了？”他头也不抬，手上的梭子穿来穿去。"
             call dock_sailor
@@ -888,11 +899,7 @@ label dock_menu:
 label dock_kids:
     $ tag_weigh = check_tag("investigation", 12)
     menu:
-        "问问孩子们，鱼王常在哪儿" if "rumor.fishking" in visited and "fish.rock.kids" not in visited:
-            $ visited.add("fish.rock.kids")
-            "“北边那块像乌龟的礁石底下！”孩子们抢着说，“我们老看见它的影子！”"
-            "“石头底下是空的，鱼王就爱往里钻！”"
-            jump dock_kids
+        # “问问孩子们，鱼王常在哪儿”删了（作者 2026-11-28：太刻意）。钓点还有渔夫、埃尔多、小时候的记忆、看海鸥、自己判断
 
         # 找礁石的两条路之一（作者 2026-11-23：问孩子们, 或者钓鱼处看脚印）
         "问问孩子们，有没有见过一个白金吊坠" if pendant_hunt() and "pendant.ask.kids" not in visited:
@@ -1028,7 +1035,8 @@ label fishing_fishers:
 
         # 钓鱼王（骨架四, sidequests.rpy）。作者已定：很花时间, 开始前提示, 钓完天就黑了
         "“我能试试吗？”":
-            "渔夫把一根旧竿子塞给你：“它只在太阳落山前那一阵出来。你要钓，就得在这儿耗上整个下午。”"
+            # 原来“只在太阳落山前那一阵出来”和刚才比赛里大胡子碰上它对不上（作者 2026-11-28）。待润色：
+            "渔夫把一根旧竿子塞给你：“行啊。不过它可不好等，我们从早上坐到现在，才碰上它这一回。你要钓，就得在这儿耗上大半个下午。”"
             "{size=-6}{color=#9a8f7e}（钓鱼王要花上整个下午，钓完天就黑了。）{/color}{/size}"
             if pendant_missing():
                 "吊坠还没找回来呢。"
@@ -1092,7 +1100,7 @@ label eldo_reef:
     "你踩着湿滑的石头，绕到礁石后面。"
     if "reef.seen" not in visited:
         $ visited.add("reef.seen")
-        "小时候你和贝克林常在这片礁石上捡海螺。家里窗台上那排海螺壳，大半是从这儿捡回去的。"
+        "小时候你和贝克林常在这片礁石上捡海螺。家里窗台上那排海螺壳，基本也是从这里捡的。"
     call check_hint
     $ tag_sneak = check_tag("stealth", 12)
     menu:
@@ -1100,8 +1108,7 @@ label eldo_reef:
             call do_check("stealth", 12, can_reroll=False)
             if _return["result"] == "success":
                 $ visited.add("eldo.peeked")
-                "一个小个子盘腿坐在礁石上，面前摊着一堆零碎：贝壳、半截蜡烛、一只没了盖的铁盒……还有你的吊坠。"
-                "他正往一个本子上写字。你瞄了一眼：“白金的吊坠：来历？”"
+                "一个小个子盘腿坐在礁石上，面前摊着一堆零碎：贝壳、半截蜡烛、一只没了盖的铁盒……当然还有你的吊坠！他正往一个本子上写字。你瞄了一眼：“白金的吊坠：？”"
             else:
                 "你刚探出头，他就抬起了头。"
 
@@ -1114,42 +1121,70 @@ label eldo_reef:
             jump fishing_menu
 
     # 作者 2026-11-23：他先打招呼, 你说吊坠是你的, 他才知道
-    "他抬头看见你，也不起身：“来捡贝壳的？这片我早捡过了。”"
+    "他抬头看见你，也不起身：“怎么哥们，来捡贝壳的？这片我早捡过了，你换个地方罢。”"
     # 亲眼看见他：心声认出半身人（没听过的话, 在这里补上）
     call pendant_halfling
 
 label eldo_greet:
     menu:
-        "“那个吊坠是我的。”":
-            pass
-
         "“你是谁？我在村里没见过你。”" if "eldo.g.who" not in visited:
             $ visited.add("eldo.g.who")
-            "“路过的。”他咧嘴一笑，“你呢？总不会真是来捡贝壳的吧？”"
+            "“路过的。”他咧嘴一笑，“你呢，我也没见过你？总不会真是来捡贝壳的吧？”"
             jump eldo_greet
 
         "（指着他面前那堆零碎）“这些都是你捡的？”" if "eldo.g.junk" not in visited:
             $ visited.add("eldo.g.junk")
-            "“今天的收成。”他得意地一样样点过去，“贝壳，半截蜡烛，没盖的铁盒……”"
-            "他把你的吊坠拎起来晃了晃：“还有这个，最好的一样。”"
+            "“今天的收成。”他得意地一样样点过去，“贝壳，半截蜡烛，没盖的铁盒……”他把你的吊坠拎起来晃了晃：“还有这个，最好的一样。”"
             jump eldo_greet
 
-        # 吓唬、交给民兵（作者已定）挪到说明来意之前：把他当贼的人才会这么做（2026-11-23 外部意见：直接要就该直接还）
-        "把手按在剑柄上":
-            jump eldo_scared
+        # 说吊坠是你的：五种语气单开一页（作者 2026-11-28）
+        "（说吊坠是你的）":
+            jump eldo_claim
+
         "揪着他去民兵空地":
             jump eldo_militia
 
-    # 2026-11-23（外部意见，作者认可）：他一直在找失主, 你一说是你的, 他就还。
-    # 讲来历、写名字都是拿回来以后你自己愿不愿意陪他。台词作者润色过（2026-11-24）
+
+# 说吊坠是你的：五种语气选一种, 从客气排到冲, 选项前标着情绪（作者 2026-11-28, 参考 RD 第一次见面选态度）。
+# 他一直在找失主, 你一说是你的他就还；语气只决定他怎么还、对你的第一印象（eldo_mood）。反应是 Claude 的草稿, 待润色
+# 情绪标在选项前面, 灰色（和【已知】一样是选项前的小标签）
+label eldo_claim:
+    nvl clear
+    menu:
+        "{color=#9a8f7e}（和气）{/color}“这位朋友，你手里那个吊坠是我的。”":
+            $ eldo_mood = "kind"
+            "他眼睛一亮：“我想你就是这个漂亮吊坠的主人了！”说着就把吊坠放进你手心。"
+        "{color=#9a8f7e}（打趣）{/color}“看来你今天收成不错。不过最好的那一样，是我的。”":
+            $ eldo_mood = "joke"
+            "他一拍大腿乐了：“说得好！冲这句，还你。”说着就把吊坠放进你手心。"
+        "{color=#9a8f7e}（交换）{/color}“考虑一下罢朋友，我是那个吊坠的主人，同时我还有很多故事。”":
+            $ eldo_mood = "trade"
+            "他眼睛一下子亮了，把本子往膝盖上一摊：“故事？那我可就不客气了。”说着把吊坠搁进你手心。"
+        "{color=#9a8f7e}（着急）{/color}“那是我的吊坠！能还给我吗？我求你了，这对我真的很重要。”":
+            $ eldo_mood = "anxious"
+            "他一愣，马上递了过来：“看来这东西对你很要紧。”"
+
+        # 生气：骂他, 或者不说话手按剑柄（原“手按剑柄”并进这一档, 作者 2026-11-28）。他放下吊坠就走
+        # 偷看到他本子上那行字的话换一句（作者标了“太平静, 待改”）
+        "{color=#9a8f7e}（生气）{/color}“你本子上写的那个，是我的。”" if "eldo.peeked" in visited:
+            jump eldo_scared
+        "{color=#9a8f7e}（生气）{/color}“臭矮子，你这个畜生短人拿了老子的吊坠。”" if "eldo.peeked" not in visited:
+            jump eldo_scared
+        "{color=#9a8f7e}（生气）{/color}把手按在剑柄上，一句话也不说":
+            "你把手按在剑柄上，一句话也没说。"
+            jump eldo_scared
+
     $ visited.add("eldo.claimed")
     $ pendant_back()
-    "他眼睛一亮：“我想你就是这个漂亮吊坠的主人了！”说着就把吊坠放进你手心。"
-    "“白金的，这可是个值钱的老东西。……你戴了很多年吧？”"
-    "他翻开本子，舔了舔笔尖：“东西还你了。它什么来历，能说说吗？我一向难以抗拒这种故事。”"
+    "“白金的，这可是个值钱的老东西。……你戴了很多年吧？”他翻开本子，舔了舔笔尖：“东西还你了。它什么来历，能说说吗？我一向难以抗拒这种故事。”"
+    # 交换：你自己开的价, 直接讲来历（作者 2026-11-28）。讲砸了他抱怨一句“亏了”, 待作者写, 先用讲砸的通用那句
+    if eldo_mood == "trade":
+        call eldo_story
+        jump eldo_return
 
 label eldo_deal:
-    $ tag_story = check_tag("performance", 12)
+    # 着急：他看出这东西对你要紧, 更想听来历（讲来历的表演检定优势, 作者 2026-11-28 候选）
+    $ tag_story = check_tag("performance", 12, adv=(eldo_mood == "anxious"))
     menu:
         "讲讲它的来历 [tag_story]":
             call eldo_story
@@ -1173,7 +1208,7 @@ label eldo_deal:
 
 # 讲故事：表演检定。失败他也照样记, 只是嫌你讲得干巴巴（作者已定）。下午和天黑都用它
 label eldo_story:
-    call do_check("performance", 12, can_reroll=False)
+    call do_check("performance", 12, can_reroll=False, adv=(eldo_mood == "anxious"))
     if _return["result"] == "success":
         $ visited.add("eldo.story.good")
         "你讲起小时候那个坐在礁石上弹琴的老头，讲金色的小鸟、讲他走的那天把吊坠塞进你手里。"
@@ -1383,12 +1418,14 @@ label eldo_askback:
             "“那就留着。”他把这一页折了个角，“下回见面，你接着讲。”"
     jump eldo_chat
 
-# 吓唬他：他还, 但记仇（第二章在市场撞见他, 他先溜；作者已定）
+# 生气（骂他, 或者手按剑柄）：他把吊坠搁下就走（作者 2026-11-28）。
+# 回响照原来的“吓唬”：十四、十五节都没有, 礁石后面之后没人；晚上他不在人群里；第二章在市场撞见, 他先溜
 label eldo_scared:
     $ visited.add("eldo.scared")
+    $ eldo_mood = "angry"
     $ pendant_back()
-    "你把手按在剑柄上，一句话也没说。"
-    "他把吊坠往你手里一塞，抱着包缩到了石头后面。"
+    # 待润色：
+    "他脸上的笑一下子没了。他把吊坠往石头上一搁，抓起包，一句话也没说，跳下礁石走了。"
     jump fishing_menu
 
 # 交给民兵：拿回吊坠, 民兵训他一顿；晚上他不在人群里, 第二章古董商也没听说过你（作者已定）

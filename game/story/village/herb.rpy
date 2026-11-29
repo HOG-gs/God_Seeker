@@ -19,14 +19,11 @@ define HERB_SMELL_DC = 10
 # 寒暄聊了几个话头（聊满两个, 她反过来问你一次）
 default herb_topics = 0
 
-# ---------- 配药的接口：药架卡片和锅的界面作者自己写（作者已定，2026-11-25） ----------
-# 作者写的界面放在 label herb_brew 里：取药 → 配比 → 火候。界面走完以后, 把锅里放了什么填进下面两个字典,
-# 一起尝（herb_taste）就照这两个字典判定。草药 id 用下面这些（蜂蜜也算一样）：
-#   licorice 甘草/甜棍子  sage 鼠尾草/耗子耳朵  honey 蜂蜜  thyme 百里香  mint 薄荷  chamomile 洋甘菊
-#   valerian 缬草/臭根    wormwood 苦艾  comfrey 紫草  belladonna 颠茄  foxglove 毛地黄
-# 别的草放进去不影响结果（规格：多放了无害的药照样成）。
-# 界面里的被动检定用 herb_passive("nature", dc) / herb_passive("medicine", 12)：《草药通识》在背包里会 +1（systems/checks.rpy）。
-# 不过书是收尾时才给的, 第一次配茶时还没有。
+# ---------- 配药的接口 ----------
+# 界面在 screens/herb_brew.rpy, 流程在本文件末尾的 label herb_brew：取药 → 配比 → 火候。
+# 火候里放进锅的东西记在下面两个字典, 一起尝（herb_taste）就照这两个判定。草药 id 和数据见 systems/herbs.rpy。
+# 规格④只写了几种拿错的药；没写到的、无害的草放进去不影响结果（规格：多放了无害的药照样成）。
+# 界面里的被动检定都走 herb_passive：《草药通识》在背包里会 +1（systems/checks.rpy）。书是收尾时才给的, 第一次配茶时还没有。
 default brew_pot = {}     # 草药 id -> 放了几份
 default brew_stage = {}   # 草药 id -> 在第几个阶段放进去的（1–7, 见 POT_STAGES）
 
@@ -53,7 +50,8 @@ init python:
     def tea_judge():
         pot, st = brew_pot, brew_stage
         # 拿错了药：做坏了。最要命的先说
-        for bad in ("foxglove", "belladonna", "comfrey", "wormwood"):
+        # 乌头、曼陀罗：规格④的表里没写（那时还没有整面药架）, 先当做坏处理, 待作者定
+        for bad in ("aconite", "foxglove", "datura", "belladonna", "comfrey", "wormwood"):
             if pot.get(bad, 0) > 0:
                 return bad, []
         lic = pot.get("licorice", 0)
@@ -106,12 +104,17 @@ label herb_enter:
     $ visited.add("herb.seen")
     "林子边上一间矮屋，屋檐底下挂满了一串一串晒干的草。烟囱在冒烟。"
     "小时候你常被她叫来打下手：搬柴、看火、把晒好的草一捊一捊扎起来。扎错了她也不骂，只拿草根敲你的脑门。你吃村里的百家饭长大，生病了却都是她守着。"
-    if passive_check("perception", HERB_SMELL_DC):
+    # 察觉被动（暗骰）, 成败都显示（作者 2026-11-28）
+    $ herb_smell_ok = passive_check("perception", HERB_SMELL_DC)
+    $ ptag = passive_tag("perception", herb_smell_ok)
+    if herb_smell_ok:
         $ visited.add("herb.smell")
-        "还没到门口就闻见了：一股熬草根的苦味，底下压着一股烂海草味。"
+        "[ptag]还没到门口就闻见了：一股熬草根的苦味，底下压着一股烂海草味。"
         # 荆棘堡地窖里翻过民兵的箱子, 闻过那罐药膏
         if "keep.cellar.box" in visited:
             "跟地窖里那罐药膏一个味儿。"
+    else:
+        "[ptag]"
     nvl clear
     "你敲了敲门。“等一下等一下，正在忙！”屋里一阵叮叮当当，门才开了一条缝。"
     # 作者的句子
@@ -189,9 +192,7 @@ label herb_task_brew:
     $ brew_stage = {}
     $ brew_hand = {}
     nvl clear
-    # 药架卡片和锅：作者写的 label herb_brew。还没写的时候先走下面的测试替身
-    # call expression：按名字调用, 这个 label 还不存在时 lint 也不报错
-    call expression ("herb_brew" if renpy.has_label("herb_brew") else "herb_brew_stub")
+    call herb_brew
     # 手上没用完的放回药架（规格：火候结束后全部失去）
     $ brew_hand = {}
     "你把剩下的放了回去。"
@@ -247,6 +248,12 @@ label herb_taste:
         elif tea_bad == "foxglove":
             $ visited.add("tea.foxglove")
             "苦。她刚沾了沾嘴唇，脸色就变了，抠着你的嘴让你吐出来。"
+        elif tea_bad == "aconite":
+            # 【Claude 补的占位, 待作者定】规格没写乌头的后果。照草药表“摸了手都发麻；致命”
+            "她还没端到嘴边，先闻了一下，脸色就变了，一把把碗扣在了桌上：“狼头草！这东西沾一点都要命！”"
+        elif tea_bad == "datura":
+            # 【Claude 补的占位, 待作者定】规格没写曼陀罗的后果。照草药表“口干、发热、看见不存在的东西”
+            "她抿了一小口，立刻吐了出来：“鬼喇叭！喝了要看见鬼的！”"
         else:
             # 主料没放（规格：一锅没什么用的汤）。【Claude 补的, 待润色】
             "一锅草汤，什么味儿都有，就是没有润喉茶的味儿。"
@@ -301,27 +308,20 @@ label herb_night:
             $ gain_item("throat_tea")
     return
 
-# ---------- 测试替身：作者写好 herb_brew 以后整段删掉 ----------
-label herb_brew_stub:
-    menu:
-        "（测试用：药架和锅还没写，直接选一种结果）"
-
-        "照方子做（甘草 2、鼠尾草 1、蜂蜜，时机都对）":
-            $ brew_pot = {"licorice": 2, "sage": 1, "honey": 1}
-            $ brew_stage = {"licorice": 1, "sage": 6, "honey": 7}
-        "甘草 5 份，鼠尾草跟着煮滚了":
-            $ brew_pot = {"licorice": 5, "sage": 1, "honey": 1}
-            $ brew_stage = {"licorice": 1, "sage": 3, "honey": 7}
-        "多放了百里香和缬草":
-            $ brew_pot = {"licorice": 2, "sage": 1, "honey": 1, "thyme": 1, "valerian": 1}
-            $ brew_stage = {"licorice": 1, "sage": 6, "honey": 7, "thyme": 6, "valerian": 6}
-        "甘草只放 1 份":
-            $ brew_pot = {"licorice": 1, "sage": 1, "honey": 1}
-            $ brew_stage = {"licorice": 1, "sage": 6, "honey": 7}
-        "放了颠茄":
-            $ brew_pot = {"licorice": 2, "sage": 1, "honey": 1, "belladonna": 1}
-            $ brew_stage = {"licorice": 1, "sage": 6, "honey": 7, "belladonna": 6}
-        "放了毛地黄":
-            $ brew_pot = {"licorice": 2, "foxglove": 1, "honey": 1}
-            $ brew_stage = {"licorice": 1, "foxglove": 6, "honey": 7}
+# ---------- 配药：取药 → 配比 → 火候（界面在 screens/herb_brew.rpy） ----------
+# 配比可以“回药架”再拿, 所以取药和配比之间来回走；进了火候就不能回头
+label herb_brew:
+    $ brew_now = 1
+    # 被动检定是暗骰：先在这里掷好存起来, screen 只管显示（screen 里掷会一直重掷）
+    $ herb_roll_cards()
+    $ brew_remember = herb_passive("medicine", HERB_RATIO_DC)
+    $ brew_hints = herb_passive("medicine", HERB_FIRE_DC)
+label herb_brew_shelf:
+    call screen herb_shelf
+    # 配比默认把手上拿的全用上, 玩家再往下减
+    $ brew_plan = {h: n for h, n in brew_hand.items() if n > 0}
+    call screen herb_ratio(brew_remember)
+    if _return == "shelf":
+        jump herb_brew_shelf
+    call screen herb_fire(brew_hints)
     return
