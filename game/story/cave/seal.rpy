@@ -44,7 +44,9 @@ label seal_menu:
             call seal_song_missing
             jump seal_menu
 
-        "你要怎么做呢？":
+        # ---- 改稿（34），旧稿注释在下面 ----
+        # [改稿前] "你要怎么做呢？":
+        "从行囊或笔记里找个办法开门":
             call screen belongings(pick=True)
             $ picked = _return
             if not isinstance(picked, str):
@@ -57,6 +59,8 @@ label seal_menu:
                 $ play_sfx("door_open.mp3")
                 "你把手杖卡进门缝，一点一点地撬。不知过了多久，门终于让开了一道只够侧身的缝。"
                 "你累得两臂发麻。"
+                # 改稿（35）：撬开的门只开一道缝, 后面的说明和按钮跟着变
+                $ visited.add("seal.pried")
                 $ gain_exhaustion(1)
                 # 撬门的动静把外厅那堆骨头吵醒了, 回外厅时直接开打（hall_enter）
                 if bones_state == "dormant":
@@ -103,9 +107,20 @@ label seal_open:
     jump seal_menu
 
 # 门开着：往里是墓室, 往外是外厅。从墓室拉开铁闩出来的人可能还没去过外厅, 选项换个说法
+# ---- 改稿（35），旧稿注释在下面 ----
+# [改稿前] label seal_open_menu:
+    # [改稿前] menu:
+        # [改稿前] "石门敞开着。"
 label seal_open_menu:
+    # 撬开的只有一道缝（35）, 待润色
+    if "seal.pried" in visited:
+        $ seal_cap = "石门还卡在那儿。侧过肩，刚好能挤过去。"
+        $ seal_go = "侧身挤进墓室"
+    else:
+        $ seal_cap = "石门已经敞开。"
+        $ seal_go = "穿过石门，走进墓室"
     menu:
-        "石门敞开着。"
+        "[seal_cap]"
 
         # 从里面开门的人也能读到门顶的第三段祷文
         "门顶的字" if not has_clue("prayer_third"):
@@ -115,7 +130,9 @@ label seal_open_menu:
             call seal_song_missing
             jump seal_open_menu
 
-        "穿过封印门，走进墓室":
+        # ---- 改稿（35），旧稿注释在下面 ----
+        # [改稿前] "穿过封印门，走进墓室":
+        "[seal_go]":
             $ enter_location("cave_tomb")
             jump tomb_enter
 

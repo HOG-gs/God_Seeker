@@ -36,7 +36,9 @@ label collapse_menu:
                 "布袋已经空了。"
             else:
                 $ visited.add("collapse.bags.visited")
-                "布袋里是几卷绷带和用油纸包好的干粮。"
+                # ---- 改稿（33），旧稿注释在下面 ----
+                # [改稿前] "布袋里是几卷绷带和用油纸包好的干粮。"
+                "布袋里是几卷绷带和用油纸包好的干粮。油纸还封得严实。你掰下一角，饼硬得硌牙。泡开还能吃。"
                 $ gain_items({"bandage": 1, "rations": 2})
             jump collapse_menu
 

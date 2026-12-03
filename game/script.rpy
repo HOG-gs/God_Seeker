@@ -26,8 +26,8 @@ define narrator = Character(kind=nvl_narrator, callback=nvl_auto_page)
 define menu = map_menu
 
 # 从哪里开始。第一章渔村从头玩是 "village_intro"；要玩回山洞 Demo, 改成 "mouth_intro"
-# 现在是调试入口：直接从下午的某个地点开始（test_start.rpy, 2026-11-26 一个一个地点调试）
-define START_LABEL = "test_start"
+# 调试入口是 "test_start"：直接从下午的某个地点开始（test_start.rpy）
+define START_LABEL = "village_intro"
 
 label start:
     # 顶部状态栏、左栏地图什么时候淡入, 由各自的开场决定（village_intro / mouth_intro）

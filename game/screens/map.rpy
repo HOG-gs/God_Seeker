@@ -20,25 +20,35 @@ define MAP_NODES = {
     "cave_tomb":  {"name": "墓室",     "pos": (523, 446), "label": "tomb_enter", "hub": "tomb_menu", "area": (345, 106, 201, 124), "links": ["cave_sidehall", "cave_seal", "cave_inner"]},
     "cave_inner": {"name": "内厅",     "pos": (202, 351), "label": "inner_enter", "hub": "inner_enter", "area": (4, 14, 341, 212), "links": ["cave_tomb"]},
     # 第一章渔村（story/village/）。坐标是占位；喝酒的地方要等贝克林拉你去才出现
-    # 下午的地点（afternoon.rpy）：村子小, 下午能去的地方两两相连（VILLAGE_DAY 里列着, 下面用它补 links）
-    "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire", "village_gate"]},
-    "village_fire":  {"name": "广场",       "pos": (480, 520), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home"]},
+    # 下午的地点（afternoon.rpy）。2026-12-02 起不再两两相连, 照示意图只连相邻的（原来：下午能去的地方两两相连）
+    # [改稿前] "village_home":  {"name": "伊斯平的家", "pos": (240, 700), "label": "home_enter", "hub": "home_menu", "links": ["village_fire", "village_gate"]},
+    "village_home":  {"name": "伊斯平的家", "pos": (782, 798), "label": "home_enter", "hub": "home_menu", "links": ["village_lane", "village_gate"]},
+    # [改稿前] "village_fire":  {"name": "广场",       "pos": (480, 520), "label": "fire_enter", "hub": "fire_menu", "links": ["village_home"]},
+    "village_fire":  {"name": "广场",       "pos": (410, 600), "label": "fire_enter", "hub": "fire_menu", "links": ["village_lane", "village_dock", "village_slope", "village_hagen", "village_tree", "village_militia"]},
     # 码头尽头的旧船（原来的夜聊地点）2026-11-24 去掉：夜聊挪到荆棘堡塔顶（作者）
     # "village_drink": {"name": "码头尽头的旧船", "pos": (740, 900), "label": "drink_enter", "hub": "drink_enter", "links": ["village_fire"]},
-    "village_militia": {"name": "民兵空地", "pos": (420, 340), "label": "militia_enter", "hub": "militia_menu", "links": []},
-    "village_hagen":   {"name": "哈根的屋子", "pos": (720, 380), "label": "hagen_enter", "hub": "hagen_enter", "links": []},
-    "village_tree":    {"name": "大树下",   "pos": (180, 330), "label": "tree_enter", "hub": "tree_menu", "links": []},
-    "village_netyard": {"name": "晒网场",   "pos": (520, 720), "label": "netyard_enter", "hub": "netyard_menu", "links": []},
-    "village_dock":    {"name": "码头",     "pos": (760, 760), "label": "dock_enter", "hub": "dock_menu", "links": []},
+    # [改稿前] "village_militia": {"name": "民兵空地", "pos": (420, 340), "label": "militia_enter", "hub": "militia_menu", "links": []},
+    "village_militia": {"name": "民兵空地", "pos": (455, 795), "label": "militia_enter", "hub": "militia_menu", "links": ["village_fire", "village_lane"]},
+    # [改稿前] "village_hagen":   {"name": "哈根的屋子", "pos": (720, 380), "label": "hagen_enter", "hub": "hagen_enter", "links": []},
+    "village_hagen":   {"name": "哈根的屋子", "pos": (282, 697), "label": "hagen_enter", "hub": "hagen_enter", "links": ["village_fire", "village_tree"]},
+    # [改稿前] "village_tree":    {"name": "大树下",   "pos": (180, 330), "label": "tree_enter", "hub": "tree_menu", "links": []},
+    "village_tree":    {"name": "大树下",   "pos": (110, 720), "label": "tree_enter", "hub": "tree_menu", "links": ["village_fire", "village_hagen", "village_gate"]},
+    # [改稿前] "village_netyard": {"name": "晒网场",   "pos": (520, 720), "label": "netyard_enter", "hub": "netyard_menu", "links": []},
+    "village_netyard": {"name": "晒网场",   "pos": (342, 375), "label": "netyard_enter", "hub": "netyard_menu", "links": ["village_dock", "village_cliff"]},
+    # [改稿前] "village_dock":    {"name": "码头",     "pos": (760, 760), "label": "dock_enter", "hub": "dock_menu", "links": []},
+    "village_dock":    {"name": "码头",     "pos": (537, 462), "label": "dock_enter", "hub": "dock_menu", "links": ["village_shore", "village_fishing", "village_netyard", "village_fire"]},
     # 码头和钓鱼处分开（作者 2026-11-23）：码头是船、水手、孩子们；钓鱼处是钓鱼大赛、渔夫们, 再往外是礁石
     # 地点名写在圆点右边 22 像素起, 一个字 24 像素宽：x + 22 + 字数×24 不能超过左栏 960, 不然被右栏盖住
     # 钓鱼处一开始不画, 到过码头才画出来（afternoon.rpy 的 dock_enter）
-    "village_fishing": {"name": "码头钓鱼处", "pos": (800, 630), "label": "fishing_enter", "hub": "fishing_menu", "links": []},
+    # [改稿前] "village_fishing": {"name": "码头钓鱼处", "pos": (800, 630), "label": "fishing_enter", "hub": "fishing_menu", "links": []},
+    "village_fishing": {"name": "码头钓鱼处", "pos": (620, 412), "label": "fishing_enter", "hub": "fishing_menu", "links": ["village_dock"]},
     # 荆棘堡：村外海崖上的旧堡（作者 2026-11-24：下午就开, 伊斯平和贝克林小时候常来；晚上和贝克林的夜聊也在这里, 爬上塔顶看着星星聊, 2026-11-24 作者定）。
     # 晚上是 festival.rpy 用 move_to 走过来、接 night.rpy 的 drink_enter, 不经过 keep_enter。坐标占位
-    "village_keep":    {"name": "荆棘堡",   "pos": (620, 220), "label": "keep_enter", "hub": "keep_menu", "links": []},
+    # [改稿前] "village_keep":    {"name": "荆棘堡",   "pos": (620, 220), "label": "keep_enter", "hub": "keep_menu", "links": []},
+    "village_keep":    {"name": "荆棘堡",   "pos": (102, 213), "label": "keep_enter", "hub": "keep_menu", "links": ["village_cliff"]},
     # 婆婆的草药小屋：林子边上（作者 2026-11-25；story/village/herb.rpy）。坐标占位
-    "village_herb":    {"name": "草药小屋", "pos": (200, 520), "label": "herb_enter", "hub": "herb_hub", "links": []},
+    # [改稿前] "village_herb":    {"name": "草药小屋", "pos": (200, 520), "label": "herb_enter", "hub": "herb_hub", "links": []},
+    "village_herb":    {"name": "草药小屋", "pos": (88, 405), "label": "herb_enter", "hub": "herb_hub", "links": ["village_slope"]},
     # 第二天早上出发时才出现, 通往⑤丛林
     # 第一章⑤丛林：一条路走下去（作者已定顺序）。pos 是占位, 等丛林地图；label 都由 move_to 走到, 自己点不进来（map_locked）
     "jungle_edge":   {"name": "林子口",       "pos": (480, 960), "label": "jungle_edge",   "hub": "jungle_edge",   "links": ["jungle_stone"]},
@@ -46,17 +56,27 @@ define MAP_NODES = {
     "jungle_stream": {"name": "溪边",         "pos": (620, 620), "label": "jungle_stream", "hub": "jungle_stream", "links": ["jungle_maze"]},
     "jungle_maze":   {"name": "林子深处",     "pos": (420, 460), "label": "jungle_maze",   "hub": "jungle_maze",   "links": ["jungle_cliff"]},
     "jungle_cliff":  {"name": "山壁",         "pos": (480, 280), "label": "jungle_cliff",  "hub": "jungle_cliff",  "links": []},
-    "village_gate":  {"name": "村口",       "pos": (480, 900), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home"]},
+    # 渔村改成节点地图（作者 2026-12-02）：海岸线从左上斜到右下, 右上是海；荆棘堡在左上海崖, 家在右下角。
+    # 地点之间加四条街（街道只有路过的描写, 没有选项；story/village/streets.rpy）。坐标按示意图草案四换算, 占位
+    # 小巷到民兵空地那条是小时候偷看训练走的小路（作者）
+    "village_lane":  {"name": "家门前的小巷", "pos": (665, 735), "label": "street_lane", "hub": "street_lane", "links": ["village_home", "village_shore", "village_fire", "village_militia"]},
+    "village_shore": {"name": "海边石板路", "pos": (620, 615), "label": "street_shore", "hub": "street_shore", "links": ["village_lane", "village_dock"]},
+    "village_slope": {"name": "上坡土路",   "pos": (245, 480), "label": "street_slope", "hub": "street_slope", "links": ["village_fire", "village_herb", "village_cliff"]},
+    "village_cliff": {"name": "崖边小路",   "pos": (215, 330), "label": "street_cliff", "hub": "street_cliff", "links": ["village_slope", "village_netyard", "village_keep"]},
+    # [改稿前] "village_gate":  {"name": "村口",       "pos": (480, 900), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home"]},
+    "village_gate":  {"name": "村口",       "pos": (110, 850), "label": "gate_enter", "hub": "gate_enter", "links": ["village_home", "village_tree"]},
 }
 
-# 第一章下午能去的地点：两两相连（村子小, 哪儿都能直接走过去）。原来写在 links 里的（家—村口）照留
-define VILLAGE_DAY = ["village_home", "village_fire", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"]
-
-init 1 python:
-    for _a in VILLAGE_DAY:
-        for _b in VILLAGE_DAY:
-            if _a != _b and _b not in MAP_NODES[_a]["links"]:
-                MAP_NODES[_a]["links"].append(_b)
+# 第一章下午能去的地点。2026-12-02 改成节点地图：不再两两相连, 只走 links；去过的可以直接点, 顺着路自动走过去（can_travel）
+# [改稿前] # 第一章下午能去的地点：两两相连（村子小, 哪儿都能直接走过去）。原来写在 links 里的（家—村口）照留
+# [改稿前] define VILLAGE_DAY = ["village_home", "village_fire", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"]
+# [改稿前] init 1 python:
+# [改稿前]     for _a in VILLAGE_DAY:
+# [改稿前]         for _b in VILLAGE_DAY:
+# [改稿前]             if _a != _b and _b not in MAP_NODES[_a]["links"]:
+# [改稿前]                 MAP_NODES[_a]["links"].append(_b)
+define VILLAGE_STREETS = ["village_lane", "village_shore", "village_slope", "village_cliff"]
+define VILLAGE_DAY = ["village_home", "village_fire", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"] + VILLAGE_STREETS
 
 # 要满足条件才走得通的连线：两个节点（顺序不限） -> visited 里的标记。没列出的连线一直通。
 # 封印门没开时, 墓室和封印门在地图上都出现了也不能直接穿过去。
@@ -136,6 +156,9 @@ define MAP_NAME_COLOR = {
     "jungle": "#d8cfc0",
 }
 
+# 热点开关（作者 2026-12-01：先关掉, 想要的是自己找的感觉）。关着时 hot() 照样记, 只是不闪；改成 True 就恢复
+define HOTSPOTS_ON = False
+
 # 要点的地点一闪一闪；平时不动
 transform map_blink:
     alpha 1.0
@@ -168,16 +191,88 @@ init python:
         return node.split("_")[0] if node else None
 
     # 这个节点现在能不能点：等玩家选地点时（choosing）看 target；平时要有菜单在等、地图没锁、和当前地点相邻
+    # 2026-12-02 渔村改成节点地图：选地方（choosing）时也要走得到（can_travel）, 原来是“出现了就能点”
     def node_clickable(nid, choosing=False, target=None):
         if choosing:
-            return target is None or nid == target
-        return map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid)
+            if target is not None:
+                return nid == target
+            # [改稿前] return target is None or nid == target
+            if nid.startswith("village_") and current_node and current_node.startswith("village_"):
+                return nid == current_node or can_travel(current_node, nid)
+            return True
+        # [改稿前] return map_open and not map_locked and renpy.call_stack_depth() == 0 and link_open(current_node, nid)
+        # 渔村（作者 2026-12-02, 学废都物语）：只有站在地点的主菜单时才能点地图走；进了对话或事件, 要用选项退出来
+        if current_node and current_node.startswith("village_") and map_here not in VILLAGE_HUB_MENUS:
+            return False
+        return map_open and not map_locked and renpy.call_stack_depth() == 0 and can_travel(current_node, nid)
+
+    # 能不能从 a 走到 b（作者 2026-12-02）：相邻的直接走；渔村里去过的地方可以直接点, 顺着地图上已经出现的路自动走过去
+    # （没去过的只能走到相邻的）。路过的街道不算步数（village_moves 先不数, 之后再定）
+    def can_travel(a, b):
+        if link_open(a, b):
+            return True
+        if a is None or a == b or b not in nodes_entered or not (a.startswith("village_") and b.startswith("village_")):
+            return False
+        # 广度优先找一条路：中间经过的点都要已经出现在地图上
+        seen = {a}
+        todo = [a]
+        while todo:
+            n = todo.pop(0)
+            for m in MAP_NODES[n]["links"]:
+                if m in seen or not link_open(n, m) or m not in revealed:
+                    continue
+                if m == b:
+                    return True
+                seen.add(m)
+                todo.append(m)
+        return False
+
+    # 走到一个渔村的地方, 把和它相连、还没出现的地点画上地图, 并且一闪一闪（village_new）, 走进去才不闪（作者 2026-12-02）
+    # 村口（第二天早上才用）不在这里画
+    def reveal_neighbors(nid):
+        for m in MAP_NODES[nid]["links"]:
+            if m not in revealed and m != "village_gate":
+                revealed.add(m)
+                village_new.add(m)
 
     def link_open(a, b):
         if a is None or b not in MAP_NODES[a]["links"]:
             return False
         flag = MAP_LINK_FLAGS.get(frozenset([a, b]))
         return flag is None or flag in visited
+
+# 渔村各地点的主菜单（作者 2026-12-02）：菜单写在这些 label 里时, 才能点地图走。
+# 对话、事件里的菜单都不在这里, 地图暂时点不了, 要用选项退出来。山洞、丛林照旧（只看有没有菜单在等）
+# 新写一个渔村地点时, 把它的主菜单 label 加进来
+define VILLAGE_HUB_MENUS = {
+    "home_menu", "fire_menu", "square_day_menu", "militia_menu", "hagen_menu", "tree_menu",
+    "netyard_menu", "dock_menu", "fishing_menu", "keep_menu", "keep_yard_menu", "herb_menu",
+}
+
+# 当前菜单写在哪个 label 里（map_menu 记下）
+default map_here = None
+
+# 每个文件里 label 所在的行：用来查“当前这句写在哪个 label 底下”。第一次用时才建（启动时脚本还没全登记好）, 只是缓存, 不进存档
+init python:
+    import bisect
+    LABEL_INDEX = {}
+
+init -1 python:
+    def enclosing_label():
+        if not LABEL_INDEX:
+            for name in renpy.get_all_labels():
+                if name.startswith("_"):
+                    continue
+                node = renpy.game.script.lookup(name)
+                LABEL_INDEX.setdefault(node.filename, []).append((node.linenumber, name))
+            for rows in LABEL_INDEX.values():
+                rows.sort()
+        fn, ln = renpy.get_filename_line()
+        rows = LABEL_INDEX.get(fn)
+        if not rows:
+            return None
+        i = bisect.bisect_right(rows, (ln, "\uffff")) - 1
+        return rows[i][1] if i >= 0 else None
 
 # 菜单包装：右栏有菜单在等玩家选的时候, map_open 为 True, 地图节点才能点。
 # 所有 menu: 语句最后都会调到这里（script.rpy 里 define menu = map_menu）, 所以不用在每个菜单前手动开关。
@@ -195,6 +290,8 @@ init -1 python:
 
     def map_menu(items):
         args, kwargs = renpy.get_menu_args()
+        # 这个菜单写在哪个 label 里：渔村只在地点的主菜单（VILLAGE_HUB_MENUS）时地图能点
+        store.map_here = enclosing_label()
         keep_page = kwargs.pop("keep_page", False)
         store.map_open = True
         try:
@@ -275,6 +372,10 @@ screen left_panel(choosing=False, target=None):
         # 圆点只在地图上画（场景里不画, 想走就点右上角的“地图”）。学 Ruina：地点只是一个小圆点, 不挡住地图；
         # 只有一个圆点, 不写名字（作者要的）。“去过 / 没去过”两种圆点本地借用废都物语的图标（map_icon）
         if not show_scene:
+            # 选地方时有热点能点：只让热点闪（不然全都在闪, 等于没有热点）
+            # [改稿前] $ hot_any = HOTSPOTS_ON and any(n in revealed and node_clickable(n, choosing, target) for n in village_hot)
+            # 2026-12-02：新出现的地点（village_new）不管热点开不开都闪
+            $ hot_any = any(n in revealed and node_clickable(n, choosing, target) for n in (village_new | (village_hot if HOTSPOTS_ON else set())))
             for nid, node in MAP_NODES.items():
                 if nid in revealed:
                     $ can_go = node_clickable(nid, choosing, target)
@@ -286,13 +387,18 @@ screen left_panel(choosing=False, target=None):
                         # 现在去不了的：小灰点
                         insensitive map_icon("far")
                         # 当前所在的地点：金圈, 不管能不能点
-                        selected_idle map_icon("current")
-                        selected_hover map_icon("current")
-                        selected_insensitive map_icon("current")
+                        # 2026-12-02 作者：渔村不标“现在在哪”（金圈去掉）, 当前地点画成去过的圆点；山洞照旧
+                        selected_idle map_icon("visited" if map_area() == "village" else "current")
+                        selected_hover map_icon("hover" if map_area() == "village" else "current")
+                        selected_insensitive map_icon("visited" if map_area() == "village" else "current")
                         selected current_node == nid
                         sensitive can_go
                         # 等玩家点地点时（move_to、开场）, 能点的那个点一闪一闪（作者要的“闪亮的点”）
-                        at (map_blink if (choosing and can_go) else map_still)
+                        # 2026-12-01：热点（village_hot）平时也闪, 只在被带着走（move_to 指定了 target）时不闪；
+                        # 选地方时没有热点, 照旧全部闪
+                        # [改稿前] at (map_blink if (choosing and can_go) else map_still)
+                        # [改稿前] at (map_blink if ((HOTSPOTS_ON and nid in village_hot and not (choosing and target is not None)) or (choosing and can_go and not hot_any)) else map_still)
+                        at (map_blink if ((((HOTSPOTS_ON and nid in village_hot) or nid in village_new) and not (choosing and target is not None)) or (choosing and can_go and not hot_any)) else map_still)
                         action If(choosing, Return(nid), [Function(nvl_clear), Function(enter_location, nid), Jump(node["label"])])
                     # 没有地图图片的地区：圆点旁边写地点名（有图的山洞不写, 作者已定）
                     if not area_img:

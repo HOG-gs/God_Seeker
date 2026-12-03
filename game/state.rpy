@@ -61,6 +61,9 @@ default turn_order = []     # 这一轮的行动顺序, 比如 ["enemy", "ispin"
 default turn_index = 0      # 现在轮到 turn_order 里的第几个
 default first_order = None  # 第一轮的固定顺序（敌人先手 / 你白赚一回合）, 用过就清掉；见 conflict.rpy 的 battle
 default map_locked = False # 结局演出中：地图和火把按钮都不能点, 免得走开或者跳回地点入口（inner_down / inner_rest 设上）
+# 热点（整改方案 2.2, 作者 2026-12-01 定先做）：有人提到那儿有事、那儿有人在等你, 地图上那个点就闪。走进去就不闪了（enter_location）
+default village_hot = set()
+default village_new = set()   # 刚出现在地图上、还没走进去的渔村地点：一闪一闪（screens/map.rpy 的 reveal_neighbors）
 default village_moves = 0 # 渔村里点地图走了几次（enter_location 记）, 哈根回家的进度用它算
 default recruit_steady = False # 切磋里新兵不再闭眼乱抡（打过气、或者被你喊过“睁眼”）
 default blessed = False # 大树下供奉过：所有检定 +1, 睡一觉就没了（night_bed 清掉）

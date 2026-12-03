@@ -22,10 +22,13 @@ label test_start:
     $ insp_shown = False
     $ torch_lit = True
     # 下午：回过家（afternoon.rpy 的 day_home_first 做的事）, 看过身上的东西
-    $ visited.update(["day.home", "home.self", "hint.map"])
+    # 2026-11-29：大婶改到家门口来敲门, 见过她（tree.auntie）家里才有“离开家门”
+    $ visited.update(["day.home", "home.self", "hint.map", "tree.auntie", "home.waves"])
     $ bag_unlocked = True
     $ revealed = set(VILLAGE_DAY)
     $ revealed.discard("village_fishing")   # 钓鱼处到过码头才画
+    # 节点地图（2026-12-02）：调试时当作都走过了, 去过的可以直接点过去
+    $ nodes_entered.update(revealed)
 
     # 游历：大婶那里选的（影响婆婆反过来问你那一句, 和两项技能熟练）
     menu:

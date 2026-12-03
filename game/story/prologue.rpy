@@ -32,6 +32,35 @@ init python:
             renpy.with_statement(Dissolve(1.5))
             renpy.pause(wait)
 
+# ---------- 第一章的题词（作者 2026-12-01） ----------
+# 歌的末句（SONG_END, systems/clues.rpy）黑底淡入。和引子、梦用同一首曲子。出处作者 2026-12-02 定为《丰收之歌》（诗人十几年前编的歌, 末句就是他加的那句预言）
+label epigraph:
+    scene black
+    window hide
+    $ renpy.pause(1.0, hard=True)
+    $ play_music(MUSIC_NIGHT, fade=3.0)
+    # 作者 2026-12-02：放慢节奏。每行停 6 秒（引子是 4 秒）
+    # [改稿前] $ show_fading_lines(SONG_END.split("\n"), top=400)
+    $ show_fading_lines(SONG_END.split("\n"), top=400, wait=6.0)
+    python:
+        renpy.show("prologue_source",
+            # ---- 改稿（作者 2026-12-02：落款写“由村庄传说编撰”的意思），旧稿注释在下面 ----
+            # [改稿前] what=Text("——丰收之歌", size=26, color="#9a8f7e"),
+            # [改稿前] what=Text("——据渔村传说编撰", size=26, color="#9a8f7e"),
+            what=Text("——《丰收之歌》", size=26, color="#9a8f7e"),
+            at_list=[Transform(xalign=0.7, ypos=400 + 2 * PROLOGUE_STEP + 20)])
+        renpy.with_statement(Dissolve(1.5))
+        # 落款出来以后再静一拍（2026-12-02：3 秒改 4 秒）
+        renpy.pause(4.0)
+    # 夜曲不在这里收：一直放到章节标题淡出, 由 village_intro 收掉（2026-12-02）
+    # [改稿前] $ renpy.music.stop(channel="music", fadeout=2.0)
+    scene black
+    with Dissolve(2.0)
+    return
+
+# ---------- 正史引子 ----------
+# 作者 2026-12-01：挪到第二章进城的那一刻（玩家刚从山洞出来, 读到“造出种种神明”就知道是错的）。
+# 进城那段还没写, 现在没有地方调用它；写进城时在开头 call prologue
 label prologue:
     scene black
     window hide

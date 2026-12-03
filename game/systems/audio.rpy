@@ -32,10 +32,28 @@ define MUSIC_STONE_LIGHT = "audio/music/boss_dark.ogg"
 define MUSIC_WAVER = "audio/music/temple.ogg"
 define MUSIC_GAME_OVER = "audio/music/game_over.ogg"
 # 第一章渔村（来源和授权见 docs/audio-sources.md）
-define VILLAGE_NODES = {"village_home", "village_fire", "village_gate", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb"}
+define VILLAGE_NODES = {"village_home", "village_fire", "village_gate", "village_militia", "village_hagen", "village_tree", "village_netyard", "village_dock", "village_fishing", "village_keep", "village_herb", "village_lane", "village_shore", "village_slope", "village_cliff"}
 define MUSIC_FESTIVAL = "audio/music/commons/festival_branle_des_chevaux.ogg"
 define MUSIC_SONG = "audio/music/commons/ancient_cantiga_100_santa_maria.ogg"
 define MUSIC_DRINK = "audio/music/commons/drink_pavane_arbeau_piano.ogg"
+# 节庆白天（作者 2026-12-02：节庆晚上才开始, 白天不放节庆曲；小声的 BGM + 环境音）。
+# 试听中：da Milano《Fantasia》（作者 2026-12-02：要勇者起始之地、世外桃源的感觉）。换一行就行（来源见 docs/audio-sources.md）
+define MUSIC_DAY = "audio/music/commons/night_fantasia_da_milano.ogg"
+# define MUSIC_DAY = "audio/music/commons/jungle_guardame_las_vacas.ogg"   # 2026-12-02 第一首试听：Narváez《Guárdame las vacas》变奏
+# define MUSIC_DAY = "audio/music/commons/festival_basse_danse_attaingnant.ogg" # 备选：慢一点的舞曲, 更像在为晚上排练
+# 白天曲的音量（音乐声道的相对音量, 1.0 是原样）。凭感觉, 试玩再调
+# 2026-12-02 换成《Fantasia》后作者：海浪太大、BGM 太小。原来 0.35, 环境音原来的音量写在各行后面
+define DAY_MUSIC_VOL = 0.7
+# 白天各地点的环境音和音量（没列的用海浪）。凭感觉, 试玩再调
+define DAY_AMBIENCE = {
+    "village_dock": ("audio/ambience/amb_waves_pebble_beach.ogg", 0.25),      # 原来 0.5
+    "village_fishing": ("audio/ambience/amb_waves_pebble_beach.ogg", 0.25),   # 原来 0.5
+    "village_netyard": ("audio/ambience/amb_waves_beach_long.ogg", 0.18),     # 原来 0.35
+    "village_keep": ("audio/ambience/amb_wind_howling.ogg", 0.2),             # 原来 0.35
+    "village_herb": ("audio/ambience/amb_forest.mp3", 0.2),                   # 原来 0.3
+    "village_tree": ("audio/ambience/amb_forest.mp3", 0.15),                  # 原来 0.25
+}
+define DAY_AMBIENCE_DEFAULT = ("audio/ambience/amb_waves_beach_long.ogg", 0.1)   # 原来 0.2
 # 配乐和剧中音乐分开（作者已定）：有人在演奏的地方用古乐器；伊斯平一个人想事情的地方用钢琴
 # 睡前：Satie《裸体舞曲》第 1 首（2026-11-20 换）
 define MUSIC_BED = "audio/music/commons/bed_gymnopedie_1_satie.ogg"
@@ -90,6 +108,8 @@ init python:
     # 换曲子时（作者已定）：旧的先淡出, 停 gap 秒, 新的再淡入；所有场景都走这里。
     # 做法：先放一段 "<silence>"（Ren'Py 播放列表里的静音）把旧曲淡出, 再把新曲排在后面（queue）
     def play_music(path, fade=1.5, gap=0.8):
+        # 白天曲小声放, 别的曲子（切磋的战斗曲、晚上的节庆曲……）都是原来的音量（2026-12-02）
+        renpy.music.set_volume(DAY_MUSIC_VOL if path == MUSIC_DAY else 1.0, delay=fade, channel="music")
         if store.music_now == path and renpy.music.is_playing(channel="music"):
             return
         store.music_now = path
@@ -129,6 +149,16 @@ init python:
         # 夜里从荆棘堡回家：不换回节庆曲, 由 night_end 自己收掉喝酒的曲子、换睡前的
         if nid in VILLAGE_NODES and "night.origin_done" in visited:
             return
+        # 节庆白天（天黑以前）：小声的白天曲 + 各地点的环境音（2026-12-02）
+        if nid in VILLAGE_NODES and "day.dusk" not in visited:
+            play_music(MUSIC_DAY, fade)
+            # 开场在自家门口和屋里先没有海浪, 推开窗或者出门才第一次响（作者 2026-12-02；home_window、home_auntie 设 home.waves）
+            if nid == "village_home" and "home.waves" not in visited:
+                stop_ambience(fade)
+                return
+            amb, vol = DAY_AMBIENCE.get(nid, DAY_AMBIENCE_DEFAULT)
+            play_ambience(amb, volume=vol)
+            return
         if nid in VILLAGE_NODES:
             play_music(MUSIC_FESTIVAL, fade)
             return
@@ -159,6 +189,17 @@ init python:
     # 停顿结束：慢慢放回这个地点该放的曲子（从头放）
     def music_resume(fade=3.0):
         area_music(store.current_node, fade)
+
+    # 突发事件（作者 2026-12-02：敲门、东西断了、出了什么事, BGM 都先停一下）：
+    # music_pause 是暂停, 不是停掉；环境音照常响。music_unpause 从刚才停的地方接着放, 音量慢慢回到原来
+    # （和 home_knock 晚上敲门那段的写法一样）
+    def music_pause():
+        renpy.music.set_pause(True, channel="music")
+
+    def music_unpause(fade=2.0):
+        renpy.music.set_volume(0.0, channel="music")
+        renpy.music.set_pause(False, channel="music")
+        renpy.music.set_volume(DAY_MUSIC_VOL if store.music_now == MUSIC_DAY else 1.0, delay=fade, channel="music")
 
     # 放环境音：在 ambience 声道上循环, 和 BGM 一起响。同一段在放就不重来（if_changed）。
     # volume：环境音要压在音乐底下, 默认放一半音量

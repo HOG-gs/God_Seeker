@@ -341,8 +341,13 @@ label hall_look(skill, key, touch=False, adv=False):
 label hall_body:
     $ visited.add("hall.body.visited")
     if "hall.body.seen" in visited:
-        "他还是那样趴着，头朝地，手伸向窄口。"
-        "死不瞑目啊……"
+        # ---- 改稿（32），旧稿注释在下面 ----
+        # [改稿前] "他还是那样趴着，头朝地，手伸向窄口。"
+        # [改稿前] "死不瞑目啊……"
+        if from_village() and "fest.met_stranger" in visited:
+            "昨晚他拿这只手把挂袋里的纸角塞了回去，还冲你笑了一下。现在，五根手指摊在石板上。你在他旁边蹲下来。"
+        else:
+            "他还趴在那里。那只手伸向碎石间的窄口，指尖离石头只差一点。"
     else:
         $ visited.add("hall.body.seen")
         # ⑥ 走近以后认出他（作者已定）

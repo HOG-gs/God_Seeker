@@ -46,8 +46,55 @@ label drink_enter:
     "贝克林往垛口上一靠，拿回一杯，另一杯塞进你手里。"
     "“干了。”“干了。”"
 
-    # 下午的事（afternoon.rpy）。待润色：
-    if "spar.trick" in visited:
+    # ---- 改稿（20），旧稿注释在下面 ----
+    # [改稿前] # 下午的事（afternoon.rpy）。待润色：
+    # [改稿前] if "spar.trick" in visited:
+        # [改稿前] "“下午骗人家新兵回头那一下，亏你干得出来。”"
+    # [改稿前] elif "spar.won" in visited:
+        # [改稿前] "“赢个新兵，你还想让我夸你？”"
+    # [改稿前] elif "spar.lost" in visited:
+        # [改稿前] "“下午被新兵打趴下，你在外面这几年光长个子了？”"
+    # [改稿前] elif "spar.refused" in visited:
+        # [改稿前] "“下午连棍子都不敢接，最后还是我替你教的。”"
+    # [改稿前] # 认输逃跑原来没有一句（2026-11-28 排查）。待润色：
+    # [改稿前] elif "spar.fled" in visited:
+        # [改稿前] "“下午打到一半就举手投降，我能笑一年。”"
+    # [改稿前] # 下午的垃圾话：她学给你听（玩家打的字, 要转义）。待润色：
+    # [改稿前] if spar_taunt:
+        # [改稿前] $ spar_taunt_safe = spar_taunt.replace("[", "[[").replace("{", "{{")
+        # [改稿前] "“还有你下午冲人家新兵喊的那句，‘[spar_taunt_safe]’？”她学着你的腔调，“还是以前那一套啊伊斯平，嘴上功夫，你这家伙。”"
+    # [改稿前] if "hagen.told_becklin" in visited:
+        # [改稿前] "“还有，哈根说你下午翻他箱子？多大的人了。”"
+    # [改稿前] # 下午的支线（sidequests.rpy）。待润色：
+    # [改稿前] if "fish.landed" in visited:
+        # [改稿前] "“鱼王！你居然真把鱼王钓上来了！”她拿杯子撞了一下你的杯子，“小时候差点淹死都没钓着。”"
+    # [改稿前] elif "fish.released" in visited:
+        # [改稿前] "“听说你把鱼王拉上来又放了？你脑子进水了吧？”"
+    # [改稿前] if "dice.exposed" in visited:
+        # [改稿前] "“听说你把缺牙那家伙的老底掀了？”"
+    # [改稿前] elif "dice.turned" in visited:
+        # [改稿前] "“你今天可把那帮水手得罪惨了。”"
+    # [改稿前] elif "dice.told" in visited:
+        # [改稿前] "“骰子我们收了。你还是那么爱管闲事。”"
+
+    # [改稿前] # 广场上赌骰子的结果
+    # [改稿前] if "fest.dice.caught" in visited:
+        # [改稿前] "“出千还被抓，你可真给唱歌的丢人。”"
+    # [改稿前] elif "fest.dice.won" in visited:
+        # [改稿前] "“听说你从水手那儿赢了钱？”她瞅瞅你的钱袋，“那记得把上次欠的钱还了。”"
+        # [改稿前] "“行行行，很快，很快就还。”"
+    # [改稿前] elif "fest.dice.lost" in visited:
+        # [改稿前] # 作者已润色 2026-11-21：
+        # [改稿前] "“听说你把钱都输给水手了？”她瞅瞅你的钱袋，“那上次欠我的钱，什么时候还？”"
+        # [改稿前] "“行行行，很快，很快就还。”"
+    # [改稿前] else:
+        # [改稿前] "“出去几年，希望你酒量至少比之前变强了些？”"
+    # 20：开头只挑她最有理由问的一件（问题表改稿预览）。别的下午的事先不提（旧稿注释在上面）
+    if "fish.landed" in visited:
+        "她把酒杯往你手里一磕：“小时候差点让它拖海里去。今天拉它上岸的时候，你想没想起那一回？”"
+    elif "dice.told" in visited or "dice.exposed" in visited:
+        "“缺牙那家伙蹲了半晚上。我们把骰子收走，他还想借我两个铜子翻本。”"
+    elif "spar.trick" in visited:
         "“下午骗人家新兵回头那一下，亏你干得出来。”"
     elif "spar.won" in visited:
         "“赢个新兵，你还想让我夸你？”"
@@ -55,39 +102,10 @@ label drink_enter:
         "“下午被新兵打趴下，你在外面这几年光长个子了？”"
     elif "spar.refused" in visited:
         "“下午连棍子都不敢接，最后还是我替你教的。”"
-    # 认输逃跑原来没有一句（2026-11-28 排查）。待润色：
     elif "spar.fled" in visited:
         "“下午打到一半就举手投降，我能笑一年。”"
-    # 下午的垃圾话：她学给你听（玩家打的字, 要转义）。待润色：
-    if spar_taunt:
-        $ spar_taunt_safe = spar_taunt.replace("[", "[[").replace("{", "{{")
-        "“还有你下午冲人家新兵喊的那句，‘[spar_taunt_safe]’？”她学着你的腔调，“还是以前那一套啊伊斯平，嘴上功夫，你这家伙。”"
-    if "hagen.told_becklin" in visited:
-        "“还有，哈根说你下午翻他箱子？多大的人了。”"
-    # 下午的支线（sidequests.rpy）。待润色：
-    if "fish.landed" in visited:
-        "“鱼王！你居然真把鱼王钓上来了！”她拿杯子撞了一下你的杯子，“小时候差点淹死都没钓着。”"
-    elif "fish.released" in visited:
-        "“听说你把鱼王拉上来又放了？你脑子进水了吧？”"
-    if "dice.exposed" in visited:
-        "“听说你把缺牙那家伙的老底掀了？”"
-    elif "dice.turned" in visited:
-        "“你今天可把那帮水手得罪惨了。”"
-    elif "dice.told" in visited:
-        "“骰子我们收了。你还是那么爱管闲事。”"
-
-    # 广场上赌骰子的结果
-    if "fest.dice.caught" in visited:
-        "“出千还被抓，你可真给唱歌的丢人。”"
-    elif "fest.dice.won" in visited:
-        "“听说你从水手那儿赢了钱？”她瞅瞅你的钱袋，“那记得把上次欠的钱还了。”"
-        "“行行行，很快，很快就还。”"
-    elif "fest.dice.lost" in visited:
-        # 作者已润色 2026-11-21：
-        "“听说你把钱都输给水手了？”她瞅瞅你的钱袋，“那上次欠我的钱，什么时候还？”"
-        "“行行行，很快，很快就还。”"
     else:
-        "“出去几年，希望你酒量至少比之前变强了些？”"
+        "“来，让我看看你在外头练出点酒量没有。”"
 
 # ---------- 游历 ----------
 # 作者 2026-11-25：游历四选一挪到下午离开大树下时的烤鱼摊大婶（afternoon.rpy 的 tree_auntie）。
@@ -223,9 +241,17 @@ label becklin_n_stranger:
     return
 
 # ---------- 自己挑着聊：三段都聊完, 酒就喝完了 ----------
+# ---- 改稿（21），旧稿注释在下面 ----
+# [改稿前] label night_menu:
+    # [改稿前] if "night.omen" in visited and "night.childhood" in visited and "night.knight" in visited:
+        # [改稿前] jump night_end
+    # [改稿前] menu:
 label night_menu:
-    if "night.omen" in visited and "night.childhood" in visited and "night.knight" in visited:
-        jump night_end
+    # 21：山响和骑士梦必经（她主动问）, 童年寻宝、墙缝的钱、笔记话题可选, 随时能“陪她把这杯喝完”
+    if "night.omen" not in visited:
+        call night_omen
+    if "night.knight" not in visited:
+        call night_knight
     menu:
         "你们还能聊点什么？"
 
@@ -235,22 +261,65 @@ label night_menu:
             jump night_menu
 
         # 选项文字作者已润色 2026-11-21：
-        "聊聊刚才山里那一声" if "night.omen" not in visited:
-            call night_omen
-            jump night_menu
+        # ---- 改稿（21），旧稿注释在下面 ----
+        # [改稿前] "聊聊刚才山里那一声" if "night.omen" not in visited:
+            # [改稿前] call night_omen
+            # [改稿前] jump night_menu
 
-        "聊聊小时候照着歌去找宝藏" if "night.childhood" not in visited:
+        # [改稿前] "聊聊小时候照着歌去找宝藏" if "night.childhood" not in visited:
+            # [改稿前] call night_childhood
+            # [改稿前] jump night_menu
+
+        # [改稿前] "问问她这几年在村里过得怎么样" if "night.knight" not in visited:
+            # [改稿前] call night_knight
+            # [改稿前] jump night_menu
+        "说起九岁那张藏宝图" if "night.childhood" not in visited:
             call night_childhood
             jump night_menu
 
-        "问问她这几年在村里过得怎么样" if "night.knight" not in visited:
-            call night_knight
+        # 塔顶的星空（作者 2026-12-02：伊斯平开启话题；埋第三章“英雄的星星”, 见 06-idea-pool“塔顶的星空与大地的裂痕”）
+        "“这几年村里的星星，都像今晚这么亮吗？”" if "night.stars" not in visited:
+            call night_stars
             jump night_menu
+
+        "陪她把这杯喝完，再回家":
+            "你们在垛口上又坐了一会儿。下面的人唱到最后一句，没人起头接下一首。贝克林拿靴尖碰了碰你。“走吧。我送你下墙。”"
+            jump night_end
 
         # 下午在荆棘堡墙缝里翻出了你们小时候攒的钱（afternoon.rpy 的 keep_stash；作者 2026-11-24：晚上多一个选项）
         "关于墙缝找到的那包钱。" if "keep.stash" in visited and "night.stash" not in visited:
             call night_stash
             jump night_menu
+
+# ---------- 塔顶的星空（作者 2026-12-02 提, 文字全部【待润色】） ----------
+# 作者给的骨架：伊斯平起话头 → 星空描写 → 心声讲村里的老规矩（海葬；海的那一边和天连在一起, 人死后都到了天上；想谁了就看星星）。
+# Claude 补的（06-idea-pool 的候选）：贝克林只说听来的——星名是渔夫认路用的土名, “英雄变成北边一颗星”是哈根讲的故事, 她半信半疑；
+# 伊斯平心里闪一下诗人也念过星星的名字（不说内容, 留给第七章）；最后照贝克林的基调互损, 三句都涨默契。
+# 星名：作者定为“永明星”（2026-12-02；原来占位“守夜人”）。和 08-world“路通到哪, 村里人说不清”对一下：这里只是老人的说法, 没人真说得清
+label night_stars:
+    $ visited.add("night.stars")
+    "“这几年村里的星星，都像今晚这么亮吗？”"
+    "“哪有。平时不是起雾就是下雨，守夜守得我眼皮直打架。”贝克林仰起头，“今天是沾了节庆的光。”"
+    "你也仰起头。星河从海那边一直铺过来，越过塔顶，落进身后黑沉沉的山里。海面上也碎碎地亮着一层，分不清哪些是星星，哪些是倒影。"
+    "{think}村里人走了，是要送到海上去的。老人们说，海的那一边和天连在一起，船一直往外漂，漂到天边，人就上天去了。所以想谁了，抬头看看星星就行。{/think}"
+    "{think}小时候你不太信。可每回有船出海没回来，大人们夜里都会在门口站很久，仰着头。村长点篝火时那句“给今年走了的人照个亮”，大概也是这个意思。{/think}"
+    # [改稿前] "贝克林朝北边一指：“看见没？最亮的那颗。渔夫叫它‘守夜人’，出海迷了路，就对着它往回划。”"
+    "贝克林朝北边一指：“看见没？最亮的那颗，永明星。出海迷了路，就对着它往回划。”"
+    "{think}那个弹琴的老头好像也给你们念过星星的名字，一颗一颗的。叫什么来着，你记不清了。{/think}"
+    "“哈根说，那是古时候一个英雄，斩了个大怪物，死了以后就挂在那儿，替人守着北边。”"
+    "“哈根讲的故事，十个里有九个是编的。”"
+    "“剩下那个呢？”"
+    "“剩下那个是他膝盖上那一箭。”"
+    "她哼了一声，又盯着那颗星看了一会儿：“要是哪天我死了，也要挂得那么亮。”"
+    menu:
+        "“那我一抬头就得挨你瞪。”":
+            "“知道就好。你在外头敢不学好，我天天瞪你。”"
+        "“你这么吵，挂上去也得被踢下来。”":
+            "她抬脚就踹。你护着酒杯往旁边一闪，差点从垛口上翻出去。"
+        "“别急着挂，先把酒喝了。”":
+            "“……行。”她跟你碰了一下杯。"
+    $ bond_up("becklin")
+    return
 
 # ---------- 墙缝里的钱 ----------
 # 默契照规矩怎么答都涨。分一半是 2 个（钱数是占位, 和 keep_stash 的 4 个一起定）。【待润色】
@@ -288,16 +357,33 @@ label night_omen:
     # 「我感觉」：就是掷一个 d20, 11 以上成功, 不加调整值（作者已定）。不是技能, 所以不走 do_check
     menu:
         # 选项文字作者已润色 2026-11-21：
-        "闭上眼睛，听听自己怎么想 {image=gui/icons/dice.png}[[我感觉]":
+        # ---- 改稿（22），旧稿注释在下面 ----
+        # [改稿前] "闭上眼睛，听听自己怎么想 {image=gui/icons/dice.png}[[我感觉]":
+            # [改稿前] $ feel_roll = renpy.random.randint(1, 20)
+            # [改稿前] $ play_sfx("dice.mp3")
+            # [改稿前] if feel_roll >= 11:
+                # [改稿前] $ visited.add("night.feel.good")
+                # [改稿前] "{image=gui/icons/dice.png}[[我感觉] {color=#7fc77f}成功{/color}"
+                # [改稿前] "不知道是不是错觉。自从台上那一曲之后，你的脑子轻快了许多，好像前面有什么东西在等你，一步之遥。"
+            # [改稿前] else:
+                # [改稿前] "{image=gui/icons/dice.png}[[我感觉] {color=#d9604a}失败{/color}"
+                # [改稿前] "你深深吸了一口气，清除了脑中的杂念。“算了，就算要想这个事情也太晚了，会睡不着的。”"
+        "屏住呼吸，再听一会儿 {image=gui/icons/dice.png}[[我感觉]":
             $ feel_roll = renpy.random.randint(1, 20)
             $ play_sfx("dice.mp3")
+            # 22：骰子决定听没听清第二声, 不评价伊斯平想得对不对
             if feel_roll >= 11:
                 $ visited.add("night.feel.good")
                 "{image=gui/icons/dice.png}[[我感觉] {color=#7fc77f}成功{/color}"
-                "不知道是不是错觉。自从台上那一曲之后，你的脑子轻快了许多，好像前面有什么东西在等你，一步之遥。"
+                "你还没来得及开口，那声音又叫了一次你的名字。贝克林正在喝酒，嘴唇贴着杯沿。"
             else:
                 "{image=gui/icons/dice.png}[[我感觉] {color=#d9604a}失败{/color}"
-                "你深深吸了一口气，清除了脑中的杂念。“算了，就算要想这个事情也太晚了，会睡不着的。”"
+                "你只听见风从垛口里过去。刚刚那句究竟是谁问的，你拿不准。"
+    menu:
+        "问贝克林：“刚才你叫我了？”":
+            "“我问你喝不喝。怎么了？”"
+        "先喝口酒":
+            "她用杯子碰了一下你的。"
 
     $ music_resume()
     $ play_ambience(AMB_WAVES_PEBBLE, volume=0.25)
@@ -321,12 +407,14 @@ label night_childhood:
 # ---------- 她的骑士梦 → 中心城的传闻 ----------
 label night_knight:
     $ visited.add("night.knight")
-    if "night.childhood" in visited:
-        "笑完了，她安静了一会儿，盯着杯子里的酒。"
-    else:
-        # 作者已润色 2026-11-21：
-        "她安静了一会儿，盯着杯子里的酒。"
-    "“伊斯平，你在外面……真见过骑士吗？不是你编来骗小孩的那种。”"
+    # ---- 改稿（21），旧稿注释在下面 ----
+    # [改稿前] if "night.childhood" in visited:
+        # [改稿前] "笑完了，她安静了一会儿，盯着杯子里的酒。"
+    # [改稿前] else:
+        # [改稿前] # 作者已润色 2026-11-21：
+        # [改稿前] "她安静了一会儿，盯着杯子里的酒。"
+    # [改稿前] "“伊斯平，你在外面……真见过骑士吗？不是你编来骗小孩的那种。”"
+    "她看你回过神来，才慢慢说：“台下那孩子问你骑士的事，我也想问。你在外面，真见过他们吗？”"
     "“见过几个。”"
     "“我就每天巡夜，偶尔帮别人修渔网，拿的是一根短棍，甚至连个野兽都没打过。”她把杯子放下，“有时候我想，要是哪天能拿到一把真正的剑，在古老的守则和众人的注视下，立下誓言……”"
     "她话说到一半就停了，自己先笑出声：“行了，当我没说。喝多了。”"

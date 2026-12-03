@@ -9,17 +9,46 @@ init python:
         store.map_fresh = nid if nid not in nodes_entered else None
         # 真正走进来过的地点（地图上画成“去过”的圆点）
         nodes_entered.add(nid)
+        # 热点：走进来了就不闪了
+        village_hot.discard(nid)
+        village_new.discard(nid)
         # 渔村里走了几步：哈根回家的进度看它（story/village/afternoon.rpy）
-        if nid.startswith("village_"):
+        # 2026-12-02：路过的街道先不算步数（作者：之后再定）
+        # [改稿前] if nid.startswith("village_"):
+        if nid.startswith("village_") and nid not in VILLAGE_STREETS:
             store.village_moves += 1
+            # 托了取锣以后, 哈根走到家那一刻, 他家亮起来（只一次）
+            if (has_clue("hagen_gong") and "hagen.done" not in visited and "hagen.hot" not in visited
+                    and nid != "village_hagen" and hagen_home()):
+                visited.add("hagen.hot")
+                village_hot.add("village_hagen")
         # 走进一个地点：左栏还是整张地图（作者要的）, 玩家点右上角“场景”才放大成这个地点的场景
         store.map_view = "map"
+        # 渔村：走到哪儿, 和它相连的地点就画上地图（节点地图, 作者 2026-12-02）
+        # 只在下午（天黑以后地图锁着, 由剧情带着走, 不再画新地方）
+        if nid.startswith("village_") and "day.dusk" not in visited:
+            reveal_neighbors(nid)
         # 洞穴 / 神殿的 BGM（systems/audio.rpy）。同一首在放就不重来
         area_music(nid)
+
+    # 热点：谁提到了哪儿, 就把哪儿点亮（可以一次给几个）。例：$ hot("village_dock")
+    def hot(*nids):
+        for n in nids:
+            village_hot.add(n)
 
 # 大类选项的两种说法：第一次显示前一句, 进去看过之后换成后一句（学 Roadwarden）。
 # 键是“地点.对象”, 看过的标记是“地点.对象.visited”, 在各大类的入口 label 里写。
 define HUB_TEXT = {
+    # 荆棘堡（渔村探索样板, 2026-12-02）。【待润色】
+    "keep.lintel": ("看看门楣上的印子", "再看看门楣"),
+    "keep.yard": ("拨开荆棘，侧身挤进去", "挤进院子里"),
+    "keep.platform": ("走到那块塌了一半的石台前", "再看看石台"),
+    "keep.wall": ("沿着墙根看看", "再看看墙根"),
+    "keep.prints": ("蹲下看看那几个泥脚印", "再看看脚印"),
+    "keep.beam": ("看看墙根那根旧梁", "再看看那根旧梁"),
+    "keep.cellar": ("看看角落那块塌下去的石板", "下到石板底下的地窖去"),
+    "keep.blanket": ("看看垛口边的风灯和毯子", "再看看风灯和毯子"),
+    "keep.mark": ("看看木梁上那圈磨亮的印子", "再看看那圈印子"),
     "mouth.stele": ("走到那块半人高的石碑前", "再去看看那块石碑"),
     "mouth.wall": ("凑近布满刻痕的石壁", "回到那面石壁前"),
     "mouth.camp": ("去看看那堆熄灭的篝火", "回到篝火旁"),
