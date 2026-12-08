@@ -19,7 +19,9 @@ label morning_wake:
     "“太阳都晒屁股了。”她从你身边挤进屋，“跟你说个事。昨晚那个外乡人，天没亮就来找我了。”"
     # 半夜被螃蟹夹过（sidequests.rpy）。待润色：
     if "crab.pinched" in visited:
-        "她瞥了一眼你肿起来的手指：“昨晚跟谁打架了？”“……螃蟹。”她笑得差点从凳子上摔下去。"
+        "她瞥了一眼你红肿的手指：“昨晚跟谁干架了？”"
+        "“……螃蟹。”"
+        "她愣了一拍，笑得差点从凳子上滑下去。"
     "“找你干嘛？”"
     # ---- 改稿（25），旧稿注释在下面 ----
     # [改稿前] "“总之就是各种问林子里的路什么的，问得可细了。”她在桌边坐下，“我就给他指了小溪那条路。他谢我的时候，管我叫‘同路人’，怪里怪气的。”"
@@ -35,7 +37,7 @@ label morning_wake:
     nvl clear
     # 一听到消息就醒了（作者已润色 2026-11-21）：
     "你一下子清醒了。"
-    "你没接话，但手已经不自主地开始收拾东西。"
+    "你没接话，顺手就开始往行囊里塞东西。"
     "昨晚那一声巨响、发烫的吊坠、一字不差接上古调的外乡人……这家伙真的把你的歌当真了。"
     "贝克林看着你，眉头慢慢拧了起来：“……你该不会要去追他吧？”"
     # 她自己看出来, 你也没否认（作者已定；第二章她开口就是“你不是追那个外乡人去了吗”）
@@ -59,7 +61,7 @@ label morning_pack:
 
         "去灶边拿几根柴" if "morning.wood" not in visited:
             $ visited.add("morning.wood")
-            "灶边还堆着你走之前劈好的柴，干得很。你挑了几根直的，捏成一捆。"
+            "灶边还码着你走前劈好的柴，干透了。你挑了几根直的，捆成一把。"
             $ gain_item("wood")
             jump morning_pack
 
@@ -96,29 +98,47 @@ label morning_farewell:
     "她也挥了挥手，朝码头那边跑去了。"
 
     # 出发前也能去大树下供奉（作者已定，2026-11-22；afternoon.rpy 的 altar_morning）
+    # 2026-12-06 作者：去过码头还能再去大树下（反过来也一样）。原来只能三选一, 旧稿注释在下面
+    # [改稿前] menu:
+    # [改稿前]     "直接去村口":
+    # [改稿前]         pass
+    # [改稿前]     "先去大树下一趟":
+    # [改稿前]         call move_to("village_tree")
+    # [改稿前]         call altar_morning
+    # [改稿前]     "先去码头一趟" if "crab.seen" in visited:
+    # [改稿前]         call move_to("village_dock")
+    # [改稿前]         call crab_morning
+label morning_errands:
     menu:
-        "直接去村口":
+        "去村口" if "morning.tree" in visited or "morning.dock" in visited:
             pass
-        "先去大树下一趟":
+        "直接去村口" if "morning.tree" not in visited and "morning.dock" not in visited:
+            pass
+        "先去大树下一趟" if "morning.tree" not in visited:
+            $ visited.add("morning.tree")
             call move_to("village_tree")
             call altar_morning
+            jump morning_errands
         # 珍珠给水手看, 或者他问你“看见没”（骨架六）
-        "先去码头一趟" if "crab.seen" in visited:
+        "先去码头一趟" if "crab.seen" in visited and "morning.dock" not in visited:
+            $ visited.add("morning.dock")
             call move_to("village_dock")
             call crab_morning
+            jump morning_errands
 
     # 各条支线的早上（骨架：第二天早上各条线收尾）。待润色：
     if "lute.taught" in visited:
-        "码头边，渔夫家的大儿子抱着琴弹错了一个音，冲你挥了挥手。"
+        "路过码头边，渔夫家的大儿子正抱着琴练手，拨错了一个音，抬头看见你，不好意思地挥了挥手。"
     if "dice.exposed" in visited:
-        "路过烤鱼摊，大婶硬往你手里塞了一串烤鱼：“我家那死鬼把钱拿回来了！拿着路上吃！”"
+        "经过烤鱼摊，大婶二话不说往你怀里塞了一串还热乎的烤鱼：“我家那死鬼把钱拿回来了！拿着，路上垫垫肚子！”"
         $ gain_item("grilled_fish")
 
     # 自己点地图上的“村口”出发, 进⑤丛林（story/jungle/jungle.rpy）
     call move_to("village_gate")
-    # 下午没去哈根家：他在村口等你, 把盾塞给你（兜底, 作者已定）。待润色：
+    # 下午没去哈根家：他在村口等你, 把盾塞给你（兜底, 作者已定）
     if not has_item("small_shield"):
-        "村口的大树底下，哈根拄着拐等着你。“下午怎么没来？锣都是民兵扛的。”他把一面小圆盾塞进你怀里，“哦，伊斯平，你又要出发了是吧，把这个盾收着，我以前用的，耐用！”“很多时候就靠这个救命了。”"
+        "村口大树底下，老哈根拄着拐站在晨雾里。"
+        "“下午怎么没来？铜锣还是民兵扛走的。”他把一面小圆盾递过来，“又要出发了吧？这个收着，我以前用的，抗造。很多时候就靠它救命。”"
         call hagen_shield
     jump jungle_start
 

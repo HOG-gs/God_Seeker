@@ -80,6 +80,12 @@ define VILLAGE_DAY = ["village_home", "village_fire", "village_militia", "villag
 
 # 要满足条件才走得通的连线：两个节点（顺序不限） -> visited 里的标记。没列出的连线一直通。
 # 封印门没开时, 墓室和封印门在地图上都出现了也不能直接穿过去。
+# 走到旁边也不画出来的地点：要先走进过另一个地方（reveal_neighbors 用）
+# 哈根家：没去过民兵空地、还没见过哈根, 路过广场、大树下也不画（作者 2026-12-06）。去过空地以后, 再路过相邻的地方才画
+define NODE_REVEAL_NEEDS = {
+    "village_hagen": "village_militia",
+}
+
 define MAP_LINK_FLAGS = {
     frozenset(["cave_seal", "cave_tomb"]): "seal.opened",
     frozenset(["cave_tomb", "cave_inner"]): "tomb.door.opened",
@@ -232,6 +238,10 @@ init python:
     def reveal_neighbors(nid):
         for m in MAP_NODES[nid]["links"]:
             if m not in revealed and m != "village_gate":
+                # 有前提的地点：前提的地方没走进去过, 先不画（2026-12-06 作者：哈根家要先去过民兵空地）
+                need = NODE_REVEAL_NEEDS.get(m)
+                if need and need not in nodes_entered:
+                    continue
                 revealed.add(m)
                 village_new.add(m)
 
@@ -247,6 +257,8 @@ init python:
 define VILLAGE_HUB_MENUS = {
     "home_menu", "fire_menu", "square_day_menu", "militia_menu", "hagen_menu", "tree_menu",
     "netyard_menu", "dock_menu", "fishing_menu", "keep_menu", "keep_yard_menu", "herb_menu",
+    # 2026-12-06：哈根家门口（锁着门、取完锣以后）和草药小屋做完以后, 这两个菜单没有“离开”, 漏加就点不了地图
+    "hagen_idle", "herb_after_menu",
 }
 
 # 当前菜单写在哪个 label 里（map_menu 记下）
@@ -436,7 +448,8 @@ screen left_panel(choosing=False, target=None):
                     text_hover_color PAPER_INK_HOVER
                     text_insensitive_color PAPER_INK_DIM
                     action Jump("put_out_torch")
-                    sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
+                    # torch_anywhere：地图锁着也能点火把（荆棘堡地窖, 2026-12-06）
+                    sensitive map_open and (torch_anywhere or not map_locked) and renpy.call_stack_depth() == 0
             else:
                 textbutton "{image=gui/icons/torch_out.png}黑暗":
                     xpos 40
@@ -447,7 +460,7 @@ screen left_panel(choosing=False, target=None):
                     text_insensitive_color "#8a7a7a"
                     # 没有木材时用陈年灯油（荆棘堡地窖, 2026-11-24）
                     action If(has_item("wood") or has_item("lamp_oil"), Jump("light_torch"), Notify("没有木材了"))
-                    sensitive map_open and not map_locked and renpy.call_stack_depth() == 0
+                    sensitive map_open and (torch_anywhere or not map_locked) and renpy.call_stack_depth() == 0
 
 
 # 地图节点的文字颜色：
@@ -465,8 +478,12 @@ style map_node_text is button_text:
 # 用法：call move_to("village_fire")。走过去以后回到调用的地方, 接着往下演（不跳到节点的 label）。
 # 地图锁着（map_locked）也能用：choosing 时不看锁
 # 不给“点击哪里”的提示（作者已定：只有开场第一次点伊斯平的家时说一次, 见 village_intro；山洞 Demo 直接开局时 mouth_intro 说一次）
-label move_to(nid):
+# hint=True：例外地提示一行, 点名要去的地方（钓鱼到天黑, 作者觉得回家不明显, 2026-12-06）
+label move_to(nid, hint=False):
     $ revealed.add(nid)
+    if hint:
+        $ move_hint_name = MAP_NODES[nid]["name"]
+        "{size=-6}{color=#9a8f7e}（点击左侧地图上闪烁的「[move_hint_name]」）{/color}{/size}{nw}"
     call screen left_panel(choosing=True, target=nid)
     show screen left_panel
     $ enter_location(nid)

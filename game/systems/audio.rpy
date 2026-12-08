@@ -41,6 +41,13 @@ define MUSIC_DRINK = "audio/music/commons/drink_pavane_arbeau_piano.ogg"
 define MUSIC_DAY = "audio/music/commons/night_fantasia_da_milano.ogg"
 # define MUSIC_DAY = "audio/music/commons/jungle_guardame_las_vacas.ogg"   # 2026-12-02 第一首试听：Narváez《Guárdame las vacas》变奏
 # define MUSIC_DAY = "audio/music/commons/festival_basse_danse_attaingnant.ogg" # 备选：慢一点的舞曲, 更像在为晚上排练
+# 白天个别地点不放白天曲（作者 2026-12-06）：大树下只留林子里的风声；荆棘堡换 Liszt《Romance oubliée》（被遗忘的浪漫曲）。
+# None = 不放音乐。夜里照常是节庆曲, 夜聊是喝酒的曲子
+define MUSIC_KEEP = "audio/music/commons/alt_romance_oubliee_liszt.ogg"
+define DAY_NODE_MUSIC = {
+    "village_tree": None,
+    "village_keep": MUSIC_KEEP,
+}
 # 白天曲的音量（音乐声道的相对音量, 1.0 是原样）。凭感觉, 试玩再调
 # 2026-12-02 换成《Fantasia》后作者：海浪太大、BGM 太小。原来 0.35, 环境音原来的音量写在各行后面
 define DAY_MUSIC_VOL = 0.7
@@ -51,7 +58,12 @@ define DAY_AMBIENCE = {
     "village_netyard": ("audio/ambience/amb_waves_beach_long.ogg", 0.18),     # 原来 0.35
     "village_keep": ("audio/ambience/amb_wind_howling.ogg", 0.2),             # 原来 0.35
     "village_herb": ("audio/ambience/amb_forest.mp3", 0.2),                   # 原来 0.3
-    "village_tree": ("audio/ambience/amb_forest.mp3", 0.15),                  # 原来 0.25
+    # 2026-12-06：大树下不放音乐了, 风吹叶子的声音调回 0.25
+    # [改稿前] "village_tree": ("audio/ambience/amb_forest.mp3", 0.15),                  # 原来 0.25
+    "village_tree": ("audio/ambience/amb_forest.mp3", 0.25),
+    # 民兵空地：嘈杂的人声（作者 2026-12-06）。哈根收工以后民兵散了, 换回默认的海浪（area_music 里判断）
+    # 文件还没下载：没有这个文件时也换回默认, 不报错
+    "village_militia": ("audio/ambience/amb_crowd.ogg", 0.2),
 }
 define DAY_AMBIENCE_DEFAULT = ("audio/ambience/amb_waves_beach_long.ogg", 0.1)   # 原来 0.2
 # 配乐和剧中音乐分开（作者已定）：有人在演奏的地方用古乐器；伊斯平一个人想事情的地方用钢琴
@@ -151,12 +163,21 @@ init python:
             return
         # 节庆白天（天黑以前）：小声的白天曲 + 各地点的环境音（2026-12-02）
         if nid in VILLAGE_NODES and "day.dusk" not in visited:
-            play_music(MUSIC_DAY, fade)
+            # [改稿前] play_music(MUSIC_DAY, fade)
+            day_music = DAY_NODE_MUSIC.get(nid, MUSIC_DAY)
+            if day_music:
+                play_music(day_music, fade)
+            else:
+                store.music_now = None
+                renpy.music.stop(channel="music", fadeout=fade)
             # 开场在自家门口和屋里先没有海浪, 推开窗或者出门才第一次响（作者 2026-12-02；home_window、home_auntie 设 home.waves）
             if nid == "village_home" and "home.waves" not in visited:
                 stop_ambience(fade)
                 return
             amb, vol = DAY_AMBIENCE.get(nid, DAY_AMBIENCE_DEFAULT)
+            # 民兵空地：哈根收了工就没人练了（2026-12-06）；人声文件没放进来也用默认
+            if (nid == "village_militia" and hagen_home()) or not renpy.loadable(amb):
+                amb, vol = DAY_AMBIENCE_DEFAULT
             play_ambience(amb, volume=vol)
             return
         if nid in VILLAGE_NODES:

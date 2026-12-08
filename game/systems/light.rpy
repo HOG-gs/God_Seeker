@@ -19,7 +19,9 @@ init python:
 label hint_dark:
     if "hint.dark" not in visited:
         $ visited.add("hint.dark")
-        "{size=-6}{color=#9a8f7e}（黑暗里看不清东西：要用眼睛的检定会更难。有些东西可以伸手摸一摸。有光就好了。）{/color}{/size}"
+        # [改稿前] "{size=-6}{color=#9a8f7e}（黑暗里看不清东西：要用眼睛的检定会更难。有些东西可以伸手摸一摸。有光就好了。）{/color}{/size}"
+        # 2026-12-06：左上角有了火把按钮, 说一声怎么点。【待润色】
+        "{size=-6}{color=#9a8f7e}（黑暗里看不清东西：要用眼睛的检定会更难。有些东西可以伸手摸一摸。有光就好了：点左上角的「黑暗」，用一份木柴点起火把。）{/color}{/size}"
     return
 
 # 用 1 份木材（没有就用 1 份陈年灯油）重新点燃火把, 然后回到当前地点。开场第一次是自动点的, 不花木材（mouth_intro）。
@@ -36,9 +38,14 @@ label light_torch:
     else:
         $ lose_item("lamp_oil")
         "你往火把头上淋了点灯油。火石一擦，呼地就着了，熏得你直咳嗽。"
-    "驾驭光明罢，伊斯平。"
-    "你拉开了与黑暗的距离。"
-    jump expression MAP_NODES[current_node]["hub"]
+    # 那个声音还没出现过（渔村, 2026-12-06）：不说“驾驭光明罢”。【待润色】
+    if current_node and current_node.startswith("village_"):
+        "火光照亮了四周。"
+    else:
+        "驾驭光明罢，伊斯平。"
+        "你拉开了与黑暗的距离。"
+    # torch_return：不在地点主菜单里点的（荆棘堡地窖）, 回到那里
+    jump expression (torch_return or MAP_NODES[current_node]["hub"])
 
 # 自己灭火把, 然后回到当前地点。再点要花 1 份木材。
 # 用法：点左栏的“光亮”按钮（left_panel）。
@@ -47,5 +54,6 @@ label put_out_torch:
     nvl clear
     $ torch_lit = False
     "你把火把往石头上一摁，四周一下子黑了。"
-    "伊斯平，你最好有什么好理由。"
-    jump expression MAP_NODES[current_node]["hub"]
+    if not (current_node and current_node.startswith("village_")):
+        "伊斯平，你最好有什么好理由。"
+    jump expression (torch_return or MAP_NODES[current_node]["hub"])

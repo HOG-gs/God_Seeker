@@ -78,7 +78,7 @@ label jungle_stone_menu:
             $ visited.add("jungle.stone.listen")
             call do_check("performance", 12)
             if _return["result"] == "success":
-                "哨声底下，好像比以前多了一个低音，一直拖着。你伸手在缝前试了试：风是从上面灌下来的，又湿又冷。"
+                "哨声底下，好像比以前多了一个低音，一直拖着。你伸手在缝前试了试：风是从缝里往外冒的，又湿又冷。"
                 jump jungle_stone_tone
             "风声和小时候一样，啥也听不出来。"
             # 原来放在成功后面, 作者说成功了也出现不对（2026-11-20）, 挪到没听出来这里（待作者看）
@@ -225,7 +225,7 @@ label jungle_boar:
         "{color=#e8c170}【物品】{/color}往火把上浇一点灯油" if has_item("lamp_oil"):
             $ lose_item("lamp_oil")
             $ visited.add("jungle.boar.oil")
-            "你拔开罐塞，往火把头上一浇，呼地一下，火苗窜起半人高，黑烟裹着那股冲鼻子的味道往前一扑。"
+            "你掏出火把，拔开罐塞往火把头上一浇，拿火石一打——呼地一下，火苗窜起半人高，黑烟裹着那股冲鼻子的味道往前一扑。"
             "野猪嗷地叫了一声，掉头就跑，猪崽们一个跟着一个滚进了灌木丛。"
             jump jungle_after_boar
 
@@ -307,11 +307,15 @@ label jungle_maze_1:
         # 已经过了的关只给一句（作者已定）
         "你停下来哼那个低音，石头又应和了你。"
         jump jungle_maze_2
-    "林子里的风声忽然多了起来。那个低音还在，可是左边有，右边也有，身后好像也有。怎么感觉哪里都有！"
+    if "jungle.tone" in visited:
+        "林子里的风声忽然多了起来。那个低音还在，可是左边有，右边也有，身后好像也有。怎么感觉哪里都有！"
+    else:
+        "林子里的风声忽然多了起来，底下还夹着一阵低沉的嗡嗡声，左边有，右边也有，身后好像也有。怎么感觉哪里都有！"
 label jungle_maze_1_menu:
     $ tag_north = check_tag("survival", 12)
     $ tag_peek = check_tag("performance", 12)
     $ known = "{color=#e8c170}【已知·那首老歌】{/color}“听见石头在唱歌，你就跟着唱。”" if jungle_maze_loops >= 4 else ""
+    $ hum_opt = "停下来，自己哼那个低音，听听哪边的石头会回应" if "jungle.tone" in visited else "停下来，试着跟着风里的低音哼，听听哪边的石头会回应"
     menu:
         "朝声音最响的地方走":
             jump jungle_maze_lost
@@ -331,7 +335,7 @@ label jungle_maze_1_menu:
         "跟着外乡人的脚印":
             "“他也在这儿转过？”"
             jump jungle_maze_lost
-        "[known]停下来，自己哼那个低音，听听哪边的石头会回应":
+        "[known][hum_opt]":
             $ visited.add("jungle.maze.pass.1")
             jump jungle_maze_2
         "闭上眼睛，分辨哪个声音是真的 [tag_peek]" if 1 not in jungle_maze_peeked:

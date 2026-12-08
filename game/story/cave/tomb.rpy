@@ -112,7 +112,7 @@ label tomb_coffin_menu:
             $ visited.add("tomb.effigy.history_tried")
             call do_check("history", 12, partial=False)
             if _return["result"] == "success":
-                "盾上的王冠——你在故事里听过，这是索兰尼亚骑士里王冠骑士团的纹章。"
+                "盾上的王冠——你在故事里听过，这是古老的王冠骑士团的纹章。"
                 $ gain_clue("crown_order")
                 call tomb_knight_stone
             else:
@@ -157,7 +157,7 @@ label tomb_epitaph_menu:
             $ visited.add("tomb.oath.history_tried")
             call do_check("history", 12, partial=False)
             if _return["result"] == "success":
-                "“荣耀即是吾命”——这是索兰尼亚骑士的誓词。"
+                "“荣耀即是吾命”——这是古老者骑士的誓词。"
                 $ gain_clue("solamnic_oath")
                 call tomb_knight_stone
             else:
@@ -170,7 +170,7 @@ label tomb_epitaph_menu:
 # 两个历史检定都过了：合成“王冠骑士史东”。在拿到第二条的地方调用, 拿齐了才会说话
 label tomb_knight_stone:
     if has_clue("crown_order") and has_clue("solamnic_oath") and not has_clue("knight_stone"):
-        "你明白了，这里葬着的是一位索兰尼亚的王冠骑士，史东。"
+        "你明白了，这里葬着的是一位古老的王冠骑士，史东。"
         "这是一位伟大的骑士，伊斯平。"
         $ gain_clue("knight_stone")
     return

@@ -36,7 +36,9 @@ define gui.about = _p("""
 
 define build.name = "GodSeeker"
 # 发行包和里面文件夹的名字：Godseeker_demo_V2-pc.zip、Godseeker_demo_V2-mac.zip。出新版本时改这里的 V 几
-define build.directory_name = "Godseeker_demo_V2"
+# [改稿前] define build.directory_name = "Godseeker_demo_V2"
+# 2026-12-06：V3 = 第一章渔村（开场到第二天早上出村）
+define build.directory_name = "Godseeker_demo_V4"
 
 
 ## 音效和音乐 #######################################################################
@@ -183,6 +185,11 @@ init python:
     build.classify('音效与音乐/**', None)
     build.classify('跑团内容/**', None)
     build.classify('*.zip', None)
+    # 2026-12-06：项目根目录里新放的参考资料、借来的废都物语图标也不进发行版
+    build.classify('*.pdf', None)
+    build.classify('*.epub', None)
+    build.classify('*.md', None)
+    build.classify('game/images/_ruina_tmp/**', None)
     build.classify('打包/**', None)   # 打好的包放在这里, 下次打包别把它也装进去
     # 安卓的签名密钥和设置：绝不能打进发行版
     build.classify('*.keystore', None)

@@ -233,7 +233,9 @@ screen battle_scene():
                     hbox:
                         spacing 24
                         text injury_text color injury_color size 24
-                        text "灵感 " + "◆" * inspiration size 24
+                        # 灵感进了山洞才显示（2026-12-07）
+                        if insp_shown:
+                            text "灵感 " + "◆" * inspiration size 24
                     text "行动 " + "●" * ap size 24
                     text gear size 22 color "#9a8f7e"
 

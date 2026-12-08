@@ -219,6 +219,23 @@ init python:
         risk_part = "{color=" + '#e8c170' + "}" + risk + "{/color}"
         return "{image=gui/icons/dice.png}" + "[" + name_part + "·" + risk_part + "]"
 
+    # 语气标签：放在对话选项前面, 长得像检定框但不掷骰, 只说你用什么态度开口（作者 2026-12-06, 先用在埃尔多）。
+    # 用法同 check_tag：menu 前先 $ m_kind = mood_tag("kind"), 选项里写 "[m_kind] “……”"
+    # 名字和颜色都是 Claude 先填的占位,【待作者定】
+    def mood_tag(mood):
+        name, color = MOOD_INFO[mood]
+        return "[" + "{color=" + color + "}" + name + "{/color}" + "]"
+
+define MOOD_INFO = {
+    "kind":    ("友善", "#9fc28a"),
+    "joke":    ("打趣", "#e8c170"),
+    "anxious": ("着急", "#e0a060"),
+    "trade":   ("狡黠", "#b39ddb"),
+    "stern":   ("质问", "#8fa8c0"),
+    "calm":    ("冷静", "#9a8f7e"),
+    "angry":   ("愤怒", "#d46a5a"),
+}
+
 # 通用检定流程：掷骰；没完全成功时, 可以花 1 点灵感用同一项技能重掷一次。
 # 用法：call do_check("history", 12), 结果在 _return 里, 和 roll_check 的返回值一样。
 # 攀爬、紧急情况等不允许重掷的检定, 传 can_reroll=False, 或直接用 roll_check。
@@ -240,13 +257,15 @@ label do_check(skill, dc, can_reroll=True, partial=False, sight=None, auto_wait=
     if not partial and check_roll["result"] == "cost":
         $ check_roll["result"] = "fail"
     call check_result(skill, check_roll, auto_wait)
-    if check_roll["result"] != "success" and can_reroll and inspiration > 0:
+    # 灵感进了山洞才有（作者 2026-12-07）：insp_shown 在 mouth_intro 打开, 之前的检定（渔村、丛林）一律不能重掷
+    # [改稿前] if check_roll["result"] != "success" and can_reroll and inspiration > 0:
+    if check_roll["result"] != "success" and can_reroll and insp_shown and inspiration > 0:
         # 勉强成功也能重掷, 但提示语不能说“不如意”
         if check_roll["result"] == "cost":
             $ reroll_prompt = "差一点就成了。"
         else:
             $ reroll_prompt = "结果并不如意。"
-        # 重掷教学：全游戏第一次能重掷时说一句, 灵感也从这时起才显示在状态栏（作者已定, 第一章⑤丛林）
+        # 重掷教学：全游戏第一次能重掷时说一句（2026-12-07 起在山洞里, 灵感从 mouth_intro 才有；原来在第一章⑤丛林）
         if "hint.reroll" not in visited:
             $ visited.add("hint.reroll")
             $ insp_shown = True

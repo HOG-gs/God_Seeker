@@ -530,7 +530,10 @@ label hall_prayer_menu:
             if _return["result"] == "success":
                 "火光斜斜扫过石壁，深一些的笔画投下了细细的影子，连成了几行字。"
                 "[PRAYER_2]"
-                "接得上洞口那一段。你把它也记下了。"
+                if has_clue("prayer_first"):
+                    "接得上洞口那一段。你把它也记下了。"
+                else:
+                    "你把它记下了。"
                 $ gain_clue("prayer_second")
                 jump hall_menu
             "刻痕被水汽泡得发胀，你看了半天也没看出头绪。"
@@ -540,9 +543,14 @@ label hall_prayer_menu:
             $ visited.add("hall.prayer.investigation_tried")
             call do_check("investigation", 12, partial=True)
             if _return["result"] == "success":
-                "你顺着笔画一个字一个字地拼下去，你意识到这些文字用的是和洞口那面墙一样的古体。"
-                "[PRAYER_2]"
-                "好像接得上洞口那一段。你把它也记下了。"
+                if has_clue("prayer_first"):
+                    "你顺着笔画一个字一个字地拼下去，你意识到这些文字用的是和洞口那面墙一样的古体。"
+                    "[PRAYER_2]"
+                    "好像接得上洞口那一段。你把它也记下了。"
+                else:
+                    "你顺着笔画一个字一个字地拼下去，这好像是一段用古体写下的字。"
+                    "[PRAYER_2]"
+                    "你把它记下了。"
                 $ gain_clue("prayer_second")
                 jump hall_menu
             elif _return["result"] == "cost":

@@ -733,7 +733,11 @@ label battle_menu:
     elif cmd == "guard":
         $ ap -= 1
         $ guard_up = True
-        "你压低重心，举盾盯住它的动作。"
+        $ enemy_pronoun = ENEMIES[enemy_id].get("pronoun", "它")
+        if equipped.get("offhand"):
+            "你压低重心，举盾盯住[enemy_pronoun]的动作。"
+        else:
+            "你压低重心，横起武器盯住[enemy_pronoun]的动作。"
 
     # 光芒状态下, 防御变成光芒之盾：这回合 AC +5, 回复 2d4 生命, 黑暗斩打不穿
     elif cmd == "shield":
@@ -1013,7 +1017,8 @@ label battle_attack(strong = False):
         $ enemy_hp -= damage
         $ new_stage = enemy_stage()
         if new_stage != old_stage and enemy_hp > 0 and ENEMIES[enemy_id].get("show_stages", True):
-            "它现在看起来：[new_stage]"
+            $ enemy_pronoun = ENEMIES[enemy_id].get("pronoun", "它")
+            "[enemy_pronoun]现在看起来：[new_stage]"
     else:
         $ result_text = player_text("strong_miss" if strong else "miss")
         $ play_sfx("sword_swing.mp3")
@@ -1146,7 +1151,8 @@ label cast_dawn(chanted=False):
             call enemy_react("dawn_hit")
     $ new_stage = enemy_stage()
     if new_stage != old_stage and enemy_hp > 0 and ENEMIES[enemy_id].get("show_stages", True):
-        "它现在看起来：[new_stage]"
+        $ enemy_pronoun = ENEMIES[enemy_id].get("pronoun", "它")
+        "[enemy_pronoun]现在看起来：[new_stage]"
     return
 
 label battle_react(damage):
@@ -1236,7 +1242,8 @@ label battle_song:
                 $ enemy_mocked = True
                 "它的气势明显弱了几分。"
 
-        "激励语调" if inspiration == 0:
+        # 灵感进了山洞才有（2026-12-07）, 之前的切磋、野猪没有这一项
+        "激励语调" if insp_shown and inspiration == 0:
             $ inspiration += 1
             $ battle_temp_insp += 1
             "你给自己哼了两句打气的调子，脑子一下清醒了不少。"
@@ -1364,7 +1371,7 @@ label stance_change(new):
         "他缓缓转过身去，他的残破身躯开始颤抖，黑暗从他的甲缝中涌了出来。一只手握住了插入地下的巨剑。"
         "“吾祈求数十年，主未曾回应。汝却佩着主的光，大摇大摆走进主的殿堂。”"
         "“……亵渎！”"
-        "紫黑色的黑暗将它包裹，整个身躯都若隐若现。他转过身来，你看到他眼中的火焰也变成了紫色，并熊熊燃烧了起来。那把巨剑被黑暗洗刷而过，锋利如新。"
+        "紫黑色的黑暗将他包裹，整个身躯都若隐若现。他转过身来，你看到他眼中的火焰也变成了紫色，并熊熊燃烧了起来。那把巨剑被黑暗洗刷而过，锋利如新。"
         "他单持巨剑，缓步向你走来，锋利的剑刃在地面划出深深的剑痕。"
         "“你会死，而你的鲜血会装裱主的圣殿。”"
         # 亵渎时神殿还没有回应你（光芒状态要等到吊坠复活, player_down）

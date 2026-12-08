@@ -23,9 +23,9 @@ label seal_enter:
     if "seal.seen" not in visited:
         $ visited.add("seal.seen")
         "你走到通路的尽头。一扇高过头顶的石门堵住了去路，门缝里嵌着暗淡的三枚符文。门中央有一个锁孔。"
-        # ⑥ 第一眼（作者已定）：副歌里“石头做的门”
+        # ⑥ 第一眼（作者已定）：副歌里“石头砌的门”
         if from_village():
-            "“石头做的门……”"
+            "“石头砌的门……”"
 
 label seal_menu:
     if "seal.opened" in visited:
@@ -146,11 +146,11 @@ label seal_open_menu:
 
 
 # 老歌里少了的一段（作者已定加入, 2026-11-21）：只在第一章（从村子来）有。
-# 丰收之歌的古调只有创世的前两段（SONG_ANCIENT 到“护之，而不役之”就完了）, 门顶这一句（幽者不肯起誓）歌里一个字都没有。
+# 丰收之歌的古调只有创世的前两段（SONG_ANCIENT 到“护之，而不驱之”就完了）, 门顶这一句（幽者不肯起誓）歌里一个字都没有。
 # 对上 08-world“那首老歌的写法”：整段缺的第三段就是新信息。文字是 Claude 的占位, 作者已润色 2026-11-21
 label seal_song_missing:
     if from_village() and has_clue("harvest_song") and not has_clue("song_missing_verse"):
         "你在心里把那首歌从头唱到尾。好像根本没有这一句。"
-        "不论你怎么回想，那个老头教的古调到“护之，而不役之”就结束了。"
+        "不论你怎么回想，那个老头教的古调到“护之，而不驱之”就结束了。"
         $ gain_clue("song_missing_verse")
     return

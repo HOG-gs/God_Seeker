@@ -31,8 +31,9 @@ label mouth_intro:
     $ inventory["longsword"] = 1
     $ inventory["small_shield"] = 1
     $ inventory["travel_armor"] = 1
+    $ inventory["lute"] = 1
     $ bag_unlocked = True
-    # 灵感：山洞里一直显示（从渔村来的话, 丛林里第一次重掷时已经打开了）
+    # 灵感：从这里起才有（作者 2026-12-07：挪到山洞开始, 渔村和丛林都没有）。第一次能重掷时 do_check 再教一次
     $ insp_shown = True
     # 地图第一次出现：和提示同时淡入, 玩家一眼就知道它能点。之后一直挂着
     show screen left_panel
